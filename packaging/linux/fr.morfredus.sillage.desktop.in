@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=sillage
+GenericName=Photographic practice analysis
+GenericName[fr]=Analyse de la pratique photographique
+Comment=What was shot with which gear, how it was developed, how complete the metadata is
+Comment[fr]=Ce qui a été pris avec quel matériel, comment c'est développé, à quel point les métadonnées sont complètes
+Exec=sillage
+Icon=@SILLAGE_DESKTOP_ID@
+Terminal=false
+Categories=Graphics;Photography;Qt;
+Keywords=photo;photography;exif;metadata;statistics;sidecar;xmp;darktable;analyse;photographie;métadonnées;
+StartupNotify=true
+StartupWMClass=sillage

@@ -1,0 +1,111 @@
+# API
+
+Le moteur a une seule liste d'opérations et un seul dispatcheur. Les trois façons de l'appeler
+donnent les mêmes réponses, octet pour octet (un test le vérifie à chaque compilation) :
+
+| Forme | Pour | Point d'entrée |
+|---|---|---|
+| C++ | hôtes écrits en C++ | `sillage::Engine` (`api/include/sillage/engine.h`), appels typés et `call(json)` |
+| C | hôtes dans n'importe quel autre langage | `sillage.h` : `sillage_create`, `sillage_call`, `sillage_free_string`, `sillage_destroy` |
+| Ligne de commande | scripts, hôtes qui lancent un processus | `sillage-cli`, une requête JSON par ligne avec `serve --stdio` |
+
+L'interface C fait passer toutes les opérations par une seule fonction : ajouter une opération ne
+change jamais l'en-tête. Seul le contrat JSON ci-dessous évolue, avec son propre numéro de version.
+
+## Requête et réponse
+
+Une requête est un objet JSON, une réponse est un objet JSON, sur une seule ligne en flux.
+
+```json
+{"v":1, "id":"7", "op":"histogram", "dim":"lens",
+ "query":{"filters":{"rejected":["false"], "year":{"from":2020}}}}
+```
+```json
+{"v":1, "id":"7", "ok":true,
+ "result":{"total":2210, "known":1840, "absent":370, "unusable":0,
+           "rows":[{"key":"XF35mmF2","count":912}, {"key":"XF16-55","count":501}]}}
+```
+
+- `v` est la version du contrat (1). Une requête sans `v` vise la version courante ; une autre valeur
+  est refusée avec `unsupported_version`.
+- `id` est renvoyé tel quel (n'importe quelle valeur JSON), pour que l'hôte associe réponses et requêtes.
+- Un échec est `{"ok":false, "error":{"code":..., "message":...}}`. Codes : `bad_json`, `bad_request`,
+  `unsupported_version`, `unknown_op`, `no_dataset`, `bad_dataset`. Rien ne lève d'exception à travers l'interface.
+- Chaque chiffre vient avec son dénominateur. Une valeur qu'aucune photo de l'ensemble ne possède est
+  `null`, jamais `0` : une statistique ne compte que les photos où l'information est connue, et dit combien.
+
+## La requête (`query`)
+
+`query` est facultative (sans elle : toutes les photos).
+
+| Champ | Sens |
+|---|---|
+| `filters` | un nom de dimension et une liste de choix : un OU dans une dimension, un ET entre dimensions |
+| `filters.year` | une liste d'années, ou une période `{"from":2020,"to":2022}` |
+| `filters.<dimension numérique>` | une liste de plages `{"min":33,"max":60}`, bornes incluses |
+| `excluded_cameras`, `owned_cameras` | boîtiers écartés de la pratique, boîtiers possédés ; une photo sans boîtier connu n'est jamais écartée par l'un ni l'autre |
+
+Les choix sont des libellés (texte, entiers, `true` ou `false`) : une requête écrite pour un jeu de
+données se lit pareil sur un autre. Un filtre mal orthographié est une erreur, jamais un filtre vide.
+
+Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
+`rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`. Dimensions numériques :
+`focal_length`, `aperture`, `iso`, `shutter_speed`.
+
+## Opérations
+
+| `op` | Champs | Résultat |
+|---|---|---|
+| `describe` | - | `api_version`, `engine_version`, `loaded`, `rows`, les dimensions, mesures et opérations |
+| `load` | `dataset` (la forme colonnaire) | `rows`, `warnings` ; un jeu refusé laisse le précédent en place |
+| `count` | `query` | `total`, et par dimension combien de photos ont l'information |
+| `histogram` | `query`, `dim`, `ranges` facultatif | `total`, `known`, `absent`, `unusable`, `rows` de `{key, count}` (avec `min`, `max` pour les tranches numériques) |
+| `matrix` | `query`, `rows`, `cols`, `measure` facultatif | `rows`, `cols`, `cells[ligne][colonne]` de `{photos, value, known, total}`, `classified`, `unclassified` |
+| `summary` | `query` | médianes, taux, note moyenne, et focales, objectifs, mots-clés, logiciels, étiquettes les plus fréquents |
+| `compare` | `query_a`, `query_b` | `a` et `b`, deux résumés calculés de la même façon |
+| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`) et `groups` (`group`, `fields`, `complete`, `empty`) |
+
+Mesures : `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
+`average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Les taux vont de 0 à 1.
+
+`keyword` et `color_label` ne peuvent pas être un axe de matrice : une photo tomberait dans plusieurs cases.
+
+### Qualité
+
+`quality` dit, pour les photos retenues, ce que chaque champ contient vraiment, dans les trois états
+d'une valeur : `known` (connue), `absent` (personne ne l'a donnée) et `unusable` (donnée mais illisible).
+Pour chaque champ, les trois nombres font `photos`. Les champs arrivent dans un ordre fixe, en trois groupes :
+
+- `shooting` : `taken_at`, `camera`, `lens`, `focal_length`, `aperture`, `iso`, `shutter_speed_s` ;
+- `place` : `latitude`, `longitude` ;
+- `development` : `rating`, `rejected`, `edited_any`, `picked`, `keywords`, `color_labels`, `source`.
+
+Pour chaque groupe, `complete` compte les photos qui ont tous les champs du groupe et `empty` celles
+qui n'en ont aucun. Dans `development`, une photo vide est une photo dont aucun sidecar ni catalogue ne
+dit rien ; une note de 0 veut dire « non noté » et se lit comme absente, jamais comme une note de zéro. Cela sert à dire sur combien de
+photos repose une statistique avant de l'afficher.
+
+## Ligne de commande
+
+```
+sillage-cli histogram --dataset photos.json --dim lens --filter rejected=false --from 2020
+sillage-cli matrix --dataset photos.json --rows year --cols file_type --measure median_iso
+sillage-cli summary --dataset photos.json --filter focal_length=33:60
+sillage-cli quality --dataset photos.json --from 2020
+sillage-cli serve --stdio --dataset photos.json
+sillage-cli count --catalog catalogue.db
+sillage-cli index catalogue.db --root D:/Photos --folder D:/Photos/2024 --provider xmp
+```
+
+`--catalog` lit les photos directement dans un catalogue (celui de sillage ou de morfPhoto) au lieu d'un jeu de données JSON.
+`index` n'est pas une opération du moteur : il remplit un catalogue (voir `INDEXING.md`) et affiche ses compteurs.
+
+Chaque commande construit une requête et affiche le `result` ; `--raw` affiche la réponse entière.
+Code de sortie 0 en cas de succès, 1 quand le moteur répond par une erreur, 2 pour une erreur d'usage.
+Sous Windows les tubes sont binaires : un message se termine par un saut de ligne, jamais par un
+retour chariot suivi d'un saut de ligne.
+
+## Pas encore là
+
+`apply_delta`, `series`, `drift`, `places` et `index` (voir l'étude d'architecture) ne sont pas
+implémentées. Les schémas JSON des requêtes et réponses restent à publier.

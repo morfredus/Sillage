@@ -1,0 +1,152 @@
+# L'application
+
+`app/` est un programme Qt 6 Widgets, client du moteur. Elle affiche des données et pose des questions ; tout
+calcul appartient au moteur. C'est le seul dossier autorisé à inclure Qt, et il ne se compile que sur demande.
+
+## Compilation
+
+```
+cmake --preset mingw-app      # Windows, MSYS2 UCRT64
+cmake --preset linux-app      # Linux
+cmake --build --preset <le même nom>
+```
+
+Qt 6.4 ou plus récent, avec Widgets et les outils Linguist. Le moteur et ses tests n'en ont pas besoin.
+
+## Utilisation
+
+Ouvrir un catalogue par Fichier, Ouvrir un catalogue (un fichier écrit par `sillage-cli index` ou par morfPhoto),
+en choisir un dans Fichier, Ouvrir un catalogue récent, ou donner son chemin en ligne de commande. Le dernier
+catalogue se rouvre au démarrage suivant. Fichier, Nouveau catalogue demande un nom et un emplacement et ouvre la
+fenêtre d'indexation sur le nouveau fichier ; un nom qui existe est ouvert, jamais écrasé : un catalogue ne fait que
+s'enrichir. Choisir la
+dimension de regroupement ; le graphique montre les vingt valeurs les plus fréquentes et une barre pour toutes
+les autres. Sous le graphique, la légende donne combien de photos ont l'information, ne l'ont pas, ou portent
+une valeur impossible à lire.
+
+## Indexer depuis la fenêtre
+
+Fichier, Indexer des photos (Ctrl+I) ouvre la fenêtre qui lit des dossiers de photos dans un catalogue, la même
+passe que `sillage-cli index`. Elle propose le catalogue en cours (ou n'importe quel fichier, créé s'il manque),
+liste les dossiers que le catalogue surveille déjà, permet d'en ajouter, et propose les sources de sidecars
+(darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee), l'option « relire toutes les photos » et le programme ExifTool (la
+fenêtre dit s'il est trouvé). Démarrer lance la passe dans son propre fil : la fenêtre reste réactive, une barre et
+le compte « X / N photos traitées » avancent après chaque photo (un « ~ » devant N dit que le total peut encore
+bouger), avec le dossier en cours. Arrêter termine la passe après la photo en main ; ce qui a été lu est gardé et
+rien n'est marqué disparu. Quand la passe se termine, la fenêtre principale recharge le catalogue, et le bilan donne
+les photos vues, nouvelles, mises à jour, disparues et en erreur. Fermer la fenêtre pendant une passe l'arrête
+d'abord.
+
+## Graphiques
+
+Les graphiques sont du code QPainter, sans composant graphique propre à tester. `layoutBars` décide de la place
+de chaque barre et `paintBars` la dessine sur n'importe quel peintre : un test dessine dans une image et lit ses
+pixels. Les couleurs viennent de la palette de la fenêtre. Qt Charts n'est pas utilisé : il n'a pas de carte de
+chaleur, dont la matrice croisée a besoin, et une seule couche de dessin garde un seul aspect et une seule façon
+de montrer les valeurs manquantes.
+
+## Catalogues : où ils vivent
+
+Un nouveau catalogue est proposé dans un dossier `catalog` à côté du programme quand ce dossier est inscriptible
+(installation portable : le programme et ses données voyagent ensemble), sinon dans le dossier de données personnel
+du système. L'emplacement se change dans les préférences ; « Par défaut » revient à suivre le programme. Le catalogue
+par défaut, `sillage.db`, est celui sur lequel travaille une demande venue de l'extérieur (voir « Menu du clic droit »)
+quand aucun n'est ouvert.
+
+## Menus et préférences
+
+- **Fichier** : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Indexer des
+  photos (Ctrl+I), Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le même Quitter est un bouton en haut
+  à droite de la barre de menus, dans le style des autres programmes de la famille.
+- **Réglages** : Dossiers surveillés et Préférences (Ctrl+,).
+- **Aide** : Aide (F1), Rechercher des mises à jour, À propos.
+
+Dossiers surveillés liste les dossiers du catalogue ouvert avec leur nombre de photos et leur dernier passage.
+Arrêter de surveiller retire un dossier des analyses comme le fait morfPhoto : rien n'est effacé, ni dans le catalogue
+ni sur le disque, et Surveiller de nouveau le ramène au prochain passage d'indexation.
+
+Les préférences regroupent la langue, l'emplacement des catalogues, la recherche de nouvelle version et l'entrée du
+gestionnaire de fichiers. La langue s'y choisit ; le programme propose chaque fichier de traduction trouvé.
+
+## Nouvelles versions
+
+Désactivé par défaut, puisque le programme n'envoie rien de lui-même. Activé dans les préférences, il interroge les
+releases GitHub du projet une fois par jour, quelques secondes après le démarrage, et ne le dit que si une version
+plus récente existe, avec ses notes de version dans la langue du programme et un lien vers la page de téléchargement.
+Une seconde case annonce aussi les bêtas et les candidates. Aide, Rechercher des mises à jour interroge tout de suite
+et répond toujours. La requête est un simple GET portant le nom et la version du programme, rien sur la personne ni sur
+les photos. Le choix de la release et la comparaison des numéros de version vivent dans le moteur (`sillage::updates`),
+testés sans réseau.
+
+## Menu du clic droit
+
+Avec l'entrée installée depuis les préférences, un clic droit sur un dossier propose « Ajouter à sillage ». Il lance
+`sillage --add-folder CHEMIN...` : quand le programme tourne déjà, la demande est transmise à la fenêtre ouverte (une
+socket locale, une fenêtre par personne) et le second lancement se termine ; la fenêtre passe devant et ouvre la fenêtre
+d'indexation avec les dossiers ajoutés à la liste, prête à démarrer. Sans catalogue ouvert, celui par défaut est créé ou
+ouvert. Sous Windows l'entrée est écrite pour l'utilisateur courant (`HKEY_CURRENT_USER\Software\Classes`) dans le menu
+d'un dossier et dans celui de son arrière-plan. Sous Linux, un script pour Nautilus et un menu de service pour Dolphin
+sont écrits dans les dossiers de l'utilisateur. Retirer l'entrée retire exactement ce qui a été écrit.
+
+## Aide et captures d'écran
+
+L'aide (F1) est une page HTML par langue, `app/help/help_<code>.html`, embarquée dans le programme, avec les captures
+de `app/help/img/<code>/`. Une langue sans page montre l'anglaise. Les captures sont faites par le programme lui-même
+à partir d'un catalogue inventé : rien d'une vraie photothèque n'y apparaît.
+
+```
+python tools/demo-catalog/make-demo-catalog.py demo.db --cli build/cli/sillage-cli
+sillage demo.db --help-shots app/help/img
+```
+
+La seconde commande est un outil de développement : elle ouvre les fenêtres dans chaque langue, les enregistre et se
+termine, avec ses propres réglages pour ne pas toucher ceux de la personne qui la lance. Un test vérifie que chaque
+rubrique existe dans chaque page et que chaque image visée par une page existe, dans la langue de cette page.
+
+## Langues
+
+Les textes sources sont en anglais. Une langue est un fichier, `app/i18n/sillage_<code>.ts`, embarqué dans le
+programme ; la liste de langues des préférences montre les fichiers trouvés, chacun sous son propre nom (la traduction de « English »
+dans le contexte `Languages`). Pour en ajouter une, copier `sillage_fr.ts`, traduire les entrées et recompiler.
+Le moteur ne renvoie jamais une phrase, seulement des clés neutres (`true`, `8`, `xmp`), et la fenêtre les
+transforme en mots : aucune traduction ne peut changer un résultat.
+
+La langue est enregistrée avec les autres réglages du programme et suit celle du système par défaut.
+
+## Filtres
+
+Le panneau de gauche liste, pour chaque catégorie, les valeurs que contient le catalogue avec le nombre de
+photos de chacune. Cocher des valeurs garde les photos qui en ont une dans chaque catégorie cochée ; les deux
+cases d'années bornent les années (la plus basse valeur d'une case veut dire sans limite). Le panneau ne
+sélectionne rien lui-même : il construit un `Filter` du moteur que la fenêtre lui transmet, de sorte que les
+comptages, le graphique, le tableau et le nombre de photos sélectionnées de la barre d'état viennent de la même
+sélection. Effacer les filtres décoche tout.
+
+## Tableau croisé
+
+Choisir les lignes, les colonnes et ce que montre chaque case : le nombre de photos, la médiane d'une focale,
+d'une ouverture, d'un ISO ou d'une vitesse, la note moyenne, ou la part de photos retouchées, rejetées, retenues
+ou avec mots-clés. Les mots-clés et les étiquettes de couleur ne peuvent pas servir d'axe, car une photo peut en
+porter plusieurs. La couleur d'une case suit sa valeur par rapport à la plus grande du tableau. Une case hachurée
+veut dire qu'aucune de ses photos n'a l'information, ce qui n'est pas la même chose que zéro ; la légende donne
+combien de photos n'ont pas pu être placées parce qu'une valeur d'axe manquait ou était inexploitable. Survoler
+une case donne ses photos. La carte est du code QPainter comme le graphique en barres : `layoutHeat` place les
+cases et `paintHeat` les dessine sur n'importe quel peintre, donc un test vérifie les deux dans une image.
+
+## Qualité des données
+
+Une ligne par champ du rapport du moteur (date de prise de vue, boîtier, objectif, focale, ouverture, ISO, vitesse,
+latitude, longitude, note, rejetée, retouchée, retenue, mots-clés, étiquettes de couleur, source des
+métadonnées) : combien de photos sélectionnées ont l'information, combien ne l'ont pas et combien portent une
+valeur impossible à lire, avec la part connue. Absente et inexploitable restent séparées volontairement : une
+valeur absente est une information que personne n'a donnée, une valeur inexploitable est un défaut à regarder
+(elle est écrite en rouge). Sous le tableau, chaque groupe de champs (prise de vue, lieu, développement) dit
+combien de photos sont complètes et combien n'ont rien de connu. L'onglet suit les filtres du panneau de gauche.
+
+## Comparaison
+
+Deux groupes, chacun avec ses propres conditions, résumés côte à côte. Le panneau de gauche est caché sur cet
+onglet, parce que chaque groupe a le sien : les filtres des autres onglets ne s'appliquent pas ici. Les deux
+résumés viennent du même calcul du moteur, donc une différence est une différence entre les photos. Une mesure
+qu'aucune photo d'un groupe n'a se lit « aucune donnée » et n'est jamais écrite zéro ; l'infobulle d'une valeur
+dit sur combien de photos du groupe elle repose.

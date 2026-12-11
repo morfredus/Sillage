@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+// sillage-cli: a client of the engine like any other. Every command builds one JSON request and
+// hands it to the same dispatcher a host would call (Engine::call); no calculation lives here.
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
+#include "sillage/engine.h"
+#include "sillage/indexer.h"
+#include "sillage/version.h"
+
+namespace {
+
+using json = nlohmann::json;
+
+const char* kUsage = R"(sillage-cli - photographic practice analysis (engine without a graphical interface)
+
+  sillage-cli --version
+  sillage-cli serve --stdio [--dataset FILE]     one JSON request per line in, one response per line out
+  sillage-cli call [--dataset FILE] [REQUEST]    one JSON request (argument or standard input)
+  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--full] [--exiftool FILE]
+                                                  index photo folders into a catalog (SQLite file)
+  sillage-cli describe
+  sillage-cli count|summary|quality --dataset FILE|--catalog FILE [filters]
+  sillage-cli histogram --dataset FILE --dim NAME [filters]
+  sillage-cli matrix --dataset FILE --rows NAME --cols NAME [--measure NAME] [filters]
+
+--catalog reads the photos straight from a catalog made by sillage or morfPhoto (no JSON in between).
+Providers of `index` (best first, repeatable): darktable, xmp, dxo, lightcraft, rawtherapee; none switches the library off.
+`index` prints its counts as JSON; progress goes to the error output.
+
+Filters (repeatable): --filter NAME=a,b   --filter focal_length=33:60   --from YEAR   --to YEAR
+                      --exclude-camera NAME   --owned-camera NAME
+Output: the result as JSON; --raw prints the whole response. Exit code 0 on success, 1 when the
+engine answers with an error, 2 on a usage mistake.
+)";
+
+std::string readFile(const std::string& path, bool& ok) {
+    std::ifstream f(path, std::ios::binary);
+    ok = static_cast<bool>(f);
+    std::ostringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+
+std::vector<std::string> split(const std::string& s, char sep) {
+    std::vector<std::string> out;
+    std::string cur;
+    std::istringstream in(s);
+    while (std::getline(in, cur, sep)) out.push_back(cur);
+    return out;
+}
+
+int usageError(const std::string& message) {
+    std::cerr << "sillage-cli: " << message << "\n\n" << kUsage;
+    return 2;
+}
+
+bool loadDataset(sillage::Engine& engine, const std::string& path) {
+    bool ok = false;
+    const std::string text = readFile(path, ok);
+    if (!ok) {
+        std::cerr << "sillage-cli: cannot read " << path << "\n";
+        return false;
+    }
+    const sillage::LoadReport report = engine.loadDatasetJson(text);
+    if (!report.ok) {
+        std::cerr << "sillage-cli: " << report.error << "\n";
+        return false;
+    }
+    for (const std::string& w : report.warnings) std::cerr << "sillage-cli: warning: " << w << "\n";
+    return true;
+}
+
+// `index`: one pass over folders into a catalog. The catalog and the folders it watches persist; a folder given
+// with --folder is added (under --root, which is also the only place files may be read from).
+int runIndexCommand(const std::vector<std::string>& args) {
+    if (args.size() < 2 || args[1].rfind("--", 0) == 0) return usageError("index needs a catalog file");
+    sillage::IndexOptions options;
+    std::vector<std::string> folders;
+    for (std::size_t i = 2; i < args.size(); ++i) {
+        const std::string& a = args[i];
+        const auto value = [&]() -> std::string { return i + 1 < args.size() ? args[++i] : std::string(); };
+        if (a == "--root") options.roots.push_back(value());
+        else if (a == "--folder") folders.push_back(value());
+        else if (a == "--provider") options.providers.push_back(value());
+        else if (a == "--full") options.full = true;
+        else if (a == "--exiftool") options.exif.binary = value();
+        else return usageError("unknown option: " + a);
+    }
+    std::string error;
+    auto db = sillage::Database::open(args[1], sillage::Database::Mode::ReadWrite, &error);
+    if (!db || !db->migrate(&error)) {
+        std::cerr << "sillage-cli: " << error << "\n";
+        return 1;
+    }
+    sillage::Catalog catalog(*db);
+    for (const std::string& folder : folders) {
+        if (options.roots.empty()) return usageError("--folder needs a --root to read from");
+        // The root that holds the folder; the first one is taken when several do.
+        std::string root = options.roots.front();
+        for (const std::string& r : options.roots)
+            if (sillage::isWithinRoots(folder, {r})) { root = r; break; }
+        catalog.addFolder(folder, root, "", true, "");
+    }
+    if (options.roots.empty()) {
+        // No root given: the roots of the folders already in the catalog.
+        for (const sillage::FolderRow& f : catalog.activeFolders()) options.roots.push_back(f.rootPath);
+    }
+    options.trigger = "cli";
+    std::int64_t lastShown = 0;
+    options.progress = [&](const sillage::IndexProgress& p) {
+        if (p.filesSeen - lastShown >= 100) {
+            lastShown = p.filesSeen;
+            std::cerr << p.filesSeen << " / " << (p.filesTotalFinal ? "" : "~") << p.filesTotal << " photos\n";
+        }
+    };
+    const sillage::IndexResult r = sillage::runIndex(catalog, options);
+    if (!r.error.empty()) {
+        std::cerr << "sillage-cli: " << r.error << "\n";
+        return 1;
+    }
+    std::cout << json{{"state", r.state}, {"seen", r.counts.seen}, {"created", r.counts.created}, {"updated", r.counts.updated},
+                      {"missing", r.counts.missing}, {"unavailable", r.counts.unavailable}, {"errors", r.counts.errors}}.dump(2) << "\n";
+    return r.state == "done" ? 0 : 1;
+}
+
+// Reads the photos straight from a catalog, with morfPhoto's own query: no JSON dataset in between.
+bool loadCatalog(sillage::Engine& engine, const std::string& path) {
+    std::string error;
+    auto db = sillage::Database::open(path, sillage::Database::Mode::ReadOnly, &error);
+    if (!db) {
+        std::cerr << "sillage-cli: " << error << "\n";
+        return false;
+    }
+    const sillage::LoadResult loaded = sillage::loadDataset(*db);
+    if (!loaded.dataset) {
+        std::cerr << "sillage-cli: " << loaded.error << "\n";
+        return false;
+    }
+    for (const std::string& w : loaded.warnings) std::cerr << "sillage-cli: warning: " << w << "\n";
+    engine.load(loaded.dataset);
+    return true;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+#ifdef _WIN32
+    // The line protocol is exactly one "\n" per message: no "\r\n" translation on the pipes.
+    _setmode(_fileno(stdin), _O_BINARY);
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    std::vector<std::string> args(argv + 1, argv + argc);
+    if (args.empty() || args[0] == "--help" || args[0] == "-h") {
+        std::cout << kUsage;
+        return args.empty() ? 2 : 0;
+    }
+    if (args[0] == "--version") {
+        std::cout << "sillage " << sillage::version() << " (api " << sillage::Engine::kApiVersion << ")\n";
+        return 0;
+    }
+
+    if (args[0] == "index") return runIndexCommand(args);
+    const std::string command = args[0];
+    std::string datasetPath, catalogPath, rawRequest;
+    json query = json::object();
+    json request = {{"v", sillage::Engine::kApiVersion}, {"op", command}};
+    bool raw = false, stdio = false;
+    for (std::size_t i = 1; i < args.size(); ++i) {
+        const std::string& a = args[i];
+        const auto value = [&]() -> const std::string& {
+            static const std::string none;
+            return i + 1 < args.size() ? args[++i] : none;
+        };
+        if (a == "--dataset") datasetPath = value();
+        else if (a == "--catalog") catalogPath = value();
+        else if (a == "--raw") raw = true;
+        else if (a == "--stdio") stdio = true;
+        else if (a == "--dim") request["dim"] = value();
+        else if (a == "--rows") request["rows"] = value();
+        else if (a == "--cols") request["cols"] = value();
+        else if (a == "--measure") request["measure"] = value();
+        else if (a == "--from") query["filters"]["year"]["from"] = std::atoi(value().c_str());
+        else if (a == "--to") query["filters"]["year"]["to"] = std::atoi(value().c_str());
+        else if (a == "--exclude-camera") query["excluded_cameras"].push_back(value());
+        else if (a == "--owned-camera") query["owned_cameras"].push_back(value());
+        else if (a == "--filter") {
+            const std::string spec = value();
+            const std::size_t eq = spec.find('=');
+            if (eq == std::string::npos) return usageError("--filter wants NAME=value[,value]");
+            const std::string name = spec.substr(0, eq), values = spec.substr(eq + 1);
+            if (values.find(':') != std::string::npos && name != "camera" && name != "lens") {  // a numeric range
+                const std::vector<std::string> ends = split(values, ':');
+                if (ends.size() != 2) return usageError("a range is written min:max");
+                query["filters"][name].push_back({{"min", std::atof(ends[0].c_str())}, {"max", std::atof(ends[1].c_str())}});
+            } else {
+                query["filters"][name] = split(values, ',');
+            }
+        } else if (command == "call" && rawRequest.empty() && !a.empty() && a[0] != '-') rawRequest = a;
+        else return usageError("unknown option: " + a);
+    }
+
+    sillage::Engine engine;
+    if (!datasetPath.empty() && !loadDataset(engine, datasetPath)) return 1;
+    if (!catalogPath.empty() && !loadCatalog(engine, catalogPath)) return 1;
+
+    if (command == "serve") {
+        if (!stdio) return usageError("serve needs --stdio");
+        std::string line;
+        while (std::getline(std::cin, line)) {
+            if (line.empty()) continue;
+            std::cout << engine.call(line) << "\n" << std::flush;
+        }
+        return 0;
+    }
+    if (command == "call") {
+        if (rawRequest.empty()) rawRequest.assign(std::istreambuf_iterator<char>(std::cin), std::istreambuf_iterator<char>());
+        const std::string answer = engine.call(rawRequest);
+        std::cout << answer << "\n";
+        return json::parse(answer, nullptr, false).value("ok", false) ? 0 : 1;
+    }
+    if (command != "describe" && command != "count" && command != "summary" && command != "quality" && command != "histogram" && command != "matrix")
+        return usageError("unknown command: " + command);
+    if (!query.empty()) request["query"] = query;
+
+    const json response = json::parse(engine.call(request.dump()));
+    if (response.value("ok", false)) {
+        std::cout << (raw ? response : response["result"]).dump(2) << "\n";
+        return 0;
+    }
+    std::cerr << "sillage-cli: " << response["error"].value("message", "error") << "\n";
+    if (raw) std::cout << response.dump(2) << "\n";
+    return 1;
+}

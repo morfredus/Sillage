@@ -1,0 +1,808 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="fr_FR">
+<context>
+    <name>sillage::app::MainWindow</name>
+    <message>
+        <source>&amp;File</source>
+        <translation>&amp;Fichier</translation>
+    </message>
+    <message>
+        <source>&amp;New catalog...</source>
+        <translation>&amp;Nouveau catalogue...</translation>
+    </message>
+    <message>
+        <source>&amp;Open catalog...</source>
+        <translation>&amp;Ouvrir un catalogue...</translation>
+    </message>
+    <message>
+        <source>Open &amp;recent</source>
+        <translation>Ouvrir un catalogue &amp;récent</translation>
+    </message>
+    <message>
+        <source>&amp;Index photos...</source>
+        <translation>&amp;Indexer des photos...</translation>
+    </message>
+    <message>
+        <source>Show the catalog in its &amp;folder</source>
+        <translation>Afficher le catalogue dans son &amp;dossier</translation>
+    </message>
+    <message>
+        <source>&amp;Quit</source>
+        <translation>&amp;Quitter</translation>
+    </message>
+    <message>
+        <source>&amp;Settings</source>
+        <translation>&amp;Réglages</translation>
+    </message>
+    <message>
+        <source>&amp;Watched folders...</source>
+        <translation>Dossiers &amp;surveillés...</translation>
+    </message>
+    <message>
+        <source>&amp;Settings...</source>
+        <translation>&amp;Préférences...</translation>
+    </message>
+    <message>
+        <source>&amp;Help</source>
+        <translation>&amp;Aide</translation>
+    </message>
+    <message>
+        <source>Check for &amp;updates...</source>
+        <translation>Rechercher des &amp;mises à jour...</translation>
+    </message>
+    <message>
+        <source>&amp;About sillage</source>
+        <translation>À &amp;propos de sillage</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Quitter</translation>
+    </message>
+    <message>
+        <source>Quit sillage</source>
+        <translation>Quitter sillage</translation>
+    </message>
+    <message>
+        <source>Counts</source>
+        <translation>Comptages</translation>
+    </message>
+    <message>
+        <source>Cross table</source>
+        <translation>Tableau croisé</translation>
+    </message>
+    <message>
+        <source>Data quality</source>
+        <translation>Qualité des données</translation>
+    </message>
+    <message>
+        <source>Comparison</source>
+        <translation>Comparaison</translation>
+    </message>
+    <message>
+        <source>No catalog open: File, New catalog, or Open catalog.</source>
+        <translation>Aucun catalogue ouvert : Fichier, Nouveau catalogue, ou Ouvrir un catalogue.</translation>
+    </message>
+    <message>
+        <source>Open a catalog</source>
+        <translation>Ouvrir un catalogue</translation>
+    </message>
+    <message>
+        <source>Catalogs (*.db *.sqlite);;All files (*)</source>
+        <translation>Catalogues (*.db *.sqlite);;Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>New catalog</source>
+        <translation>Nouveau catalogue</translation>
+    </message>
+    <message>
+        <source>This catalog already exists. It is opened, and nothing is erased.</source>
+        <translation>Ce catalogue existe déjà. Il est ouvert, et rien n'est effacé.</translation>
+    </message>
+    <message>
+        <source>Watched folders</source>
+        <translation>Dossiers surveillés</translation>
+    </message>
+    <message>
+        <source>Open a catalog first: the folders belong to a catalog.</source>
+        <translation>Ouvrir d'abord un catalogue : les dossiers appartiennent à un catalogue.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 photos selected</source>
+        <translation>%1 sur %2 photos sélectionnées</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::PreferencesDialog</name>
+    <message>
+        <source>Settings</source>
+        <translation>Préférences</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Langue</translation>
+    </message>
+    <message>
+        <source>Catalogs</source>
+        <translation>Catalogues</translation>
+    </message>
+    <message>
+        <source>The folder where a new catalog is proposed. By default, a "catalog" folder next to the program when it can be written, otherwise the personal data folder.</source>
+        <translation>Le dossier proposé pour un nouveau catalogue. Par défaut, un dossier « catalog » à côté du programme s'il est inscriptible, sinon le dossier de données personnel.</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Choisir...</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Par défaut</translation>
+    </message>
+    <message>
+        <source>New versions</source>
+        <translation>Nouvelles versions</translation>
+    </message>
+    <message>
+        <source>Look for a new version once a day (asks GitHub; nothing else is sent)</source>
+        <translation>Chercher une nouvelle version une fois par jour (interroge GitHub ; rien d'autre n'est envoyé)</translation>
+    </message>
+    <message>
+        <source>Also tell me about beta and release candidates (otherwise final versions only)</source>
+        <translation>Prévenir aussi des versions bêta et des candidates (sinon, versions finales seulement)</translation>
+    </message>
+    <message>
+        <source>Check now</source>
+        <translation>Vérifier maintenant</translation>
+    </message>
+    <message>
+        <source>File manager</source>
+        <translation>Gestionnaire de fichiers</translation>
+    </message>
+    <message>
+        <source>Add "Add to sillage" to the right-click menu</source>
+        <translation>Ajouter « Ajouter à sillage » au menu du clic droit</translation>
+    </message>
+    <message>
+        <source>Remove it</source>
+        <translation>Le retirer</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Catalogs folder</source>
+        <translation>Dossier des catalogues</translation>
+    </message>
+    <message>
+        <source>The right-click menu of a folder offers "Add to sillage".</source>
+        <translation>Le menu du clic droit d'un dossier propose « Ajouter à sillage ».</translation>
+    </message>
+    <message>
+        <source>A right-click on a folder can offer "Add to sillage": it opens the indexing window with that folder.</source>
+        <translation>Un clic droit sur un dossier peut proposer « Ajouter à sillage » : cela ouvre la fenêtre d'indexation avec ce dossier.</translation>
+    </message>
+    <message>
+        <source>The menu entry could not be written: %1</source>
+        <translation>L'entrée de menu n'a pas pu être écrite : %1</translation>
+    </message>
+    <message>
+        <source>The menu entry could not be removed: %1</source>
+        <translation>L'entrée de menu n'a pas pu être retirée : %1</translation>
+    </message>
+    <message>
+        <source>Add to sillage</source>
+        <translation>Ajouter à sillage</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::AboutDialog</name>
+    <message>
+        <source>About sillage</source>
+        <translation>À propos de sillage</translation>
+    </message>
+    <message>
+        <source>Analysis of a photographic practice: what was shot with which gear, how it was developed, how complete the metadata is. The photos and their sidecars are only read.</source>
+        <translation>Analyse d'une pratique photographique : ce qui a été pris avec quel matériel, comment c'est développé, à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus.</translation>
+    </message>
+    <message>
+        <source>Free software under the GPL-3.0, with a commercial license for products that are sold. No data leaves the computer: the only network request is the new-version check, and only if it is switched on.</source>
+        <translation>Logiciel libre sous GPL-3.0, avec une licence commerciale pour les produits vendus. Aucune donnée ne quitte l'ordinateur : la seule requête réseau est la recherche de nouvelle version, et seulement si elle est activée.</translation>
+    </message>
+    <message>
+        <source>Report a problem or suggest something</source>
+        <translation>Signaler un problème ou faire une suggestion</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::HelpWindow</name>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+</context>
+<context>
+    <name>HelpWindow</name>
+    <message>
+        <source>Getting started</source>
+        <translation>Premiers pas</translation>
+    </message>
+    <message>
+        <source>Catalogs</source>
+        <translation>Catalogues</translation>
+    </message>
+    <message>
+        <source>Indexing photos</source>
+        <translation>Indexer des photos</translation>
+    </message>
+    <message>
+        <source>Watched folders</source>
+        <translation>Dossiers surveillés</translation>
+    </message>
+    <message>
+        <source>Filters</source>
+        <translation>Filtres</translation>
+    </message>
+    <message>
+        <source>Counts</source>
+        <translation>Comptages</translation>
+    </message>
+    <message>
+        <source>Cross table</source>
+        <translation>Tableau croisé</translation>
+    </message>
+    <message>
+        <source>Data quality</source>
+        <translation>Qualité des données</translation>
+    </message>
+    <message>
+        <source>Comparison</source>
+        <translation>Comparaison</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Préférences</translation>
+    </message>
+    <message>
+        <source>Right-click menu</source>
+        <translation>Menu du clic droit</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::FoldersDialog</name>
+    <message>
+        <source>Watched folders</source>
+        <translation>Dossiers surveillés</translation>
+    </message>
+    <message>
+        <source>The folders this catalog reads. Stopping to watch a folder takes its photos out of the analyses; nothing is erased from the catalog or from the disk, and the folder can be watched again.</source>
+        <translation>Les dossiers que ce catalogue lit. Arrêter de surveiller un dossier retire ses photos des analyses ; rien n'est effacé du catalogue ni du disque, et le dossier peut être surveillé de nouveau.</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Photos</source>
+        <translation>Photos</translation>
+    </message>
+    <message>
+        <source>Last pass</source>
+        <translation>Dernier passage</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>État</translation>
+    </message>
+    <message>
+        <source>Add folders...</source>
+        <translation>Ajouter des dossiers...</translation>
+    </message>
+    <message>
+        <source>Stop watching</source>
+        <translation>Arrêter de surveiller</translation>
+    </message>
+    <message>
+        <source>Watch again</source>
+        <translation>Surveiller de nouveau</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation>jamais</translation>
+    </message>
+    <message>
+        <source>Not watched</source>
+        <translation>Non surveillé</translation>
+    </message>
+    <message>
+        <source>Watched</source>
+        <translation>Surveillé</translation>
+    </message>
+    <message>
+        <source>Stop watching %1?
+
+Its photos leave the analyses. Nothing is deleted: the folder can be watched again.</source>
+        <translation>Arrêter de surveiller %1 ?
+
+Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être surveillé de nouveau.</translation>
+    </message>
+    <message>
+        <source>The folder is watched again. Its photos come back at the next indexing pass.</source>
+        <translation>Le dossier est de nouveau surveillé. Ses photos reviennent au prochain passage d'indexation.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateCheck</name>
+    <message>
+        <source>Update check</source>
+        <translation>Recherche de mises à jour</translation>
+    </message>
+    <message>
+        <source>Could not check for updates: %1</source>
+        <translation>La recherche de mises à jour a échoué : %1</translation>
+    </message>
+    <message>
+        <source>This version is up to date.</source>
+        <translation>Cette version est à jour.</translation>
+    </message>
+    <message>
+        <source>A new version is available: %1 (this one is %2). Open the download page?</source>
+        <translation>Une nouvelle version est disponible : %1 (celle-ci est la %2). Ouvrir la page de téléchargement ?</translation>
+    </message>
+    <message>
+        <source>What changes:</source>
+        <translation>Ce qui change :</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::IndexDialog</name>
+    <message>
+        <source>Index photos</source>
+        <translation>Indexer des photos</translation>
+    </message>
+    <message>
+        <source>Catalog:</source>
+        <translation>Catalogue :</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Choisir...</translation>
+    </message>
+    <message>
+        <source>Folders:</source>
+        <translation>Dossiers :</translation>
+    </message>
+    <message>
+        <source>Add a folder...</source>
+        <translation>Ajouter un dossier...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Sidecars:</source>
+        <translation>Sidecars :</translation>
+    </message>
+    <message>
+        <source>Read every photo again (slower)</source>
+        <translation>Relire toutes les photos (plus lent)</translation>
+    </message>
+    <message>
+        <source>ExifTool:</source>
+        <translation>ExifTool :</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Démarrer</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Catalog to index into</source>
+        <translation>Catalogue où indexer</translation>
+    </message>
+    <message>
+        <source>Catalogs (*.db *.sqlite);;All files (*)</source>
+        <translation>Catalogues (*.db *.sqlite);;Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>Add a folder</source>
+        <translation>Ajouter un dossier</translation>
+    </message>
+    <message>
+        <source>ExifTool program</source>
+        <translation>Programme ExifTool</translation>
+    </message>
+    <message>
+        <source>%1 found.</source>
+        <translation>%1 trouvé.</translation>
+    </message>
+    <message>
+        <source>ExifTool not found: choose the program above, or install it (exiftool.org).</source>
+        <translation>ExifTool introuvable : choisir le programme ci-dessus, ou l'installer (exiftool.org).</translation>
+    </message>
+    <message>
+        <source>Choose the catalog file to index into.</source>
+        <translation>Choisir le fichier de catalogue où indexer.</translation>
+    </message>
+    <message>
+        <source>Add at least one folder to index.</source>
+        <translation>Ajouter au moins un dossier à indexer.</translation>
+    </message>
+    <message>
+        <source>Starting...</source>
+        <translation>Démarrage...</translation>
+    </message>
+    <message>
+        <source>%1 / %2%3 photos processed</source>
+        <translation>%1 / %2%3 photos traitées</translation>
+    </message>
+    <message>
+        <source>%1 photos processed</source>
+        <translation>%1 photos traitées</translation>
+    </message>
+    <message>
+        <source>The indexing could not start: %1</source>
+        <translation>L'indexation n'a pas pu démarrer : %1</translation>
+    </message>
+    <message>
+        <source>Stopped. </source>
+        <translation>Arrêtée. </translation>
+    </message>
+    <message>
+        <source>Interrupted: a source became unavailable. </source>
+        <translation>Interrompue : une source est devenue indisponible. </translation>
+    </message>
+    <message>
+        <source>%1 photos seen, %2 new, %3 updated, %4 gone, %5 errors.</source>
+        <translation>%1 photos vues, %2 nouvelles, %3 mises à jour, %4 disparues, %5 erreurs.</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::FilterPanel</name>
+    <message>
+        <source>Years:</source>
+        <translation>Années :</translation>
+    </message>
+    <message>
+        <source>Clear filters</source>
+        <translation>Effacer les filtres</translation>
+    </message>
+    <message>
+        <source>any</source>
+        <translation>toutes</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::CountsView</name>
+    <message>
+        <source>Group by:</source>
+        <translation>Regrouper par :</translation>
+    </message>
+    <message>
+        <source>Open a catalog (File, Open catalog) to start.</source>
+        <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
+    </message>
+    <message>
+        <source>Other values (%1)</source>
+        <translation>Autres valeurs (%1)</translation>
+    </message>
+    <message>
+        <source>%1 photos. Known: %2, absent: %3, unusable: %4.</source>
+        <translation>%1 photos. Connues : %2, absentes : %3, inexploitables : %4.</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::MatrixView</name>
+    <message>
+        <source>Rows:</source>
+        <translation>Lignes :</translation>
+    </message>
+    <message>
+        <source>Columns:</source>
+        <translation>Colonnes :</translation>
+    </message>
+    <message>
+        <source>Cell value:</source>
+        <translation>Valeur des cases :</translation>
+    </message>
+    <message>
+        <source>Open a catalog (File, Open catalog) to start.</source>
+        <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
+    </message>
+    <message>
+        <source>%1 photos placed in the table, %2 left out because a value is missing or unusable.</source>
+        <translation>%1 photos placées dans le tableau, %2 écartées car une valeur manque ou est inexploitable.</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::QualityView</name>
+    <message>
+        <source>Field</source>
+        <translation>Champ</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <translation>Groupe</translation>
+    </message>
+    <message>
+        <source>Known</source>
+        <translation>Connues</translation>
+    </message>
+    <message>
+        <source>Absent</source>
+        <translation>Absentes</translation>
+    </message>
+    <message>
+        <source>Unusable</source>
+        <translation>Inexploitables</translation>
+    </message>
+    <message>
+        <source>Known share</source>
+        <translation>Part connue</translation>
+    </message>
+    <message>
+        <source>Open a catalog (File, Open catalog) to start.</source>
+        <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
+    </message>
+    <message>
+        <source>%1: %2 photos complete, %3 with nothing known.</source>
+        <translation>%1 : %2 photos complètes, %3 sans rien de connu.</translation>
+    </message>
+    <message>
+        <source>%1 photos. Absent: nobody says it. Unusable: it is there but cannot be read.</source>
+        <translation>%1 photos. Absente : personne ne la donne. Inexploitable : elle est là mais ne se lit pas.</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::ComparisonView</name>
+    <message>
+        <source>Group A</source>
+        <translation>Groupe A</translation>
+    </message>
+    <message>
+        <source>Group B</source>
+        <translation>Groupe B</translation>
+    </message>
+    <message>
+        <source>Measure</source>
+        <translation>Mesure</translation>
+    </message>
+    <message>
+        <source>Open a catalog (File, Open catalog) to start.</source>
+        <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
+    </message>
+    <message>
+        <source>Each group has its own conditions; the filters of the other tabs are not applied here.</source>
+        <translation>Chaque groupe a ses propres conditions ; les filtres des autres onglets ne s'appliquent pas ici.</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::HeatMap</name>
+    <message>
+        <source>%1 / %2: %3 photos</source>
+        <translation>%1 / %2 : %3 photos</translation>
+    </message>
+</context>
+<context>
+    <name>Labels</name>
+    <message>
+        <source>Camera</source>
+        <translation>Boîtier</translation>
+    </message>
+    <message>
+        <source>Lens</source>
+        <translation>Objectif</translation>
+    </message>
+    <message>
+        <source>File type</source>
+        <translation>Type de fichier</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Context</source>
+        <translation>Contexte</translation>
+    </message>
+    <message>
+        <source>Subject</source>
+        <translation>Sujet</translation>
+    </message>
+    <message>
+        <source>Year</source>
+        <translation>Année</translation>
+    </message>
+    <message>
+        <source>Month</source>
+        <translation>Mois</translation>
+    </message>
+    <message>
+        <source>Rating</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Rejected</source>
+        <translation>Rejetée</translation>
+    </message>
+    <message>
+        <source>Picked</source>
+        <translation>Retenue</translation>
+    </message>
+    <message>
+        <source>Edited</source>
+        <translation>Retouchée</translation>
+    </message>
+    <message>
+        <source>Metadata source</source>
+        <translation>Source des métadonnées</translation>
+    </message>
+    <message>
+        <source>Color label</source>
+        <translation>Étiquette de couleur</translation>
+    </message>
+    <message>
+        <source>Keyword</source>
+        <translation>Mot-clé</translation>
+    </message>
+    <message>
+        <source>Focal length</source>
+        <translation>Focale</translation>
+    </message>
+    <message>
+        <source>Aperture</source>
+        <translation>Ouverture</translation>
+    </message>
+    <message>
+        <source>ISO</source>
+        <translation>ISO</translation>
+    </message>
+    <message>
+        <source>Shutter speed</source>
+        <translation>Vitesse d'obturation</translation>
+    </message>
+    <message>
+        <source>Number of photos</source>
+        <translation>Nombre de photos</translation>
+    </message>
+    <message>
+        <source>Median focal length</source>
+        <translation>Focale médiane</translation>
+    </message>
+    <message>
+        <source>Median aperture</source>
+        <translation>Ouverture médiane</translation>
+    </message>
+    <message>
+        <source>Median ISO</source>
+        <translation>ISO médian</translation>
+    </message>
+    <message>
+        <source>Median shutter speed</source>
+        <translation>Vitesse médiane</translation>
+    </message>
+    <message>
+        <source>Average rating</source>
+        <translation>Note moyenne</translation>
+    </message>
+    <message>
+        <source>Share edited</source>
+        <translation>Part retouchée</translation>
+    </message>
+    <message>
+        <source>Share rejected</source>
+        <translation>Part rejetée</translation>
+    </message>
+    <message>
+        <source>Share picked</source>
+        <translation>Part retenue</translation>
+    </message>
+    <message>
+        <source>Share with keywords</source>
+        <translation>Part avec mots-clés</translation>
+    </message>
+    <message>
+        <source>Date taken</source>
+        <translation>Date de prise de vue</translation>
+    </message>
+    <message>
+        <source>Latitude</source>
+        <translation>Latitude</translation>
+    </message>
+    <message>
+        <source>Longitude</source>
+        <translation>Longitude</translation>
+    </message>
+    <message>
+        <source>Keywords</source>
+        <translation>Mots-clés</translation>
+    </message>
+    <message>
+        <source>Color labels</source>
+        <translation>Étiquettes de couleur</translation>
+    </message>
+    <message>
+        <source>Shooting</source>
+        <translation>Prise de vue</translation>
+    </message>
+    <message>
+        <source>Place</source>
+        <translation>Lieu</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Développement</translation>
+    </message>
+    <message>
+        <source>no data</source>
+        <translation>aucune donnée</translation>
+    </message>
+    <message>
+        <source>Most used focal lengths</source>
+        <translation>Focales les plus utilisées</translation>
+    </message>
+    <message>
+        <source>Most used lenses</source>
+        <translation>Objectifs les plus utilisés</translation>
+    </message>
+    <message>
+        <source>Most used keywords</source>
+        <translation>Mots-clés les plus utilisés</translation>
+    </message>
+    <message>
+        <source>Metadata sources</source>
+        <translation>Sources des métadonnées</translation>
+    </message>
+    <message>
+        <source>known on %1 of %2 photos</source>
+        <translation>connue sur %1 photos sur %2</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Oui</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Non</translation>
+    </message>
+    <message>
+        <source>%1 mm</source>
+        <translation>%1 mm</translation>
+    </message>
+    <message>
+        <source>f/%1</source>
+        <translation>f/%1</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>1/%1 s</source>
+        <translation>1/%1 s</translation>
+    </message>
+</context>
+<context>
+    <name>Languages</name>
+    <message>
+        <source>English</source>
+        <translation>Français</translation>
+    </message>
+</context>
+</TS>

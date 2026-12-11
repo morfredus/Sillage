@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+#pragma once
+
+#include <QWidget>
+
+#include "sillage/engine.h"
+
+class QComboBox;
+class QLabel;
+
+namespace sillage::app {
+
+class BarChart;
+
+// Counts of the selected photos, grouped by one dimension or by the buckets of a number.
+class CountsView : public QWidget {
+    Q_OBJECT
+public:
+    explicit CountsView(QWidget* parent = nullptr);
+    void show(const Engine* engine, const Filter& filter);
+
+protected:
+    void changeEvent(QEvent* event) override;
+
+private:
+    void refresh();
+    void retranslate();
+
+    const Engine* engine_ = nullptr;
+    Filter filter_;
+    QLabel* groupLabel_ = nullptr;
+    QComboBox* group_ = nullptr;
+    BarChart* chart_ = nullptr;
+    QLabel* caption_ = nullptr;
+};
+
+}  // namespace sillage::app

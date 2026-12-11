@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+#include <nlohmann/json.hpp>
+#include <string>
+
+#include "check.h"
+#include "fixture.h"
+#include "sillage/engine.h"
+
+using nlohmann::json;
+using sillage::Engine;
+
+static json run(Engine& e, const std::string& request) { return json::parse(e.call(request)); }
+
+static json load(Engine& e) {
+    json req = {{"v", 1}, {"id", "1"}, {"op", "load"}, {"dataset", json::parse(kApiFixture)}};
+    return run(e, req.dump());
+}
+
+static std::string errorCode(const json& r) { return r["ok"].get<bool>() ? "" : r["error"]["code"].get<std::string>(); }
+
+int main() {
+    Engine e;
+
+    // Without a dataset only describe and load answer; the rest says so.
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"histogram","dim":"lens"})")), std::string("no_dataset"));
+    const json d0 = run(e, R"({"v":1,"id":7,"op":"describe"})");
+    CHECK(d0["ok"].get<bool>());
+    CHECK_EQ(d0["id"].get<int>(), 7);  // the id comes back as it was sent
+    CHECK(!d0["result"]["loaded"].get<bool>());
+
+    // Loading.
+    const json l = load(e);
+    CHECK(l["ok"].get<bool>());
+    CHECK_EQ(l["result"]["rows"].get<int>(), 6);
+    CHECK_EQ(l["id"].get<std::string>(), std::string("1"));
+    CHECK_EQ(run(e, R"({"op":"describe"})")["result"]["rows"].get<int>(), 6);  // no "v": the current version
+
+    // Errors never throw and always carry a code.
+    CHECK_EQ(errorCode(run(e, "{not json")), std::string("bad_json"));
+    CHECK_EQ(errorCode(run(e, "[1]")), std::string("bad_request"));
+    CHECK_EQ(errorCode(run(e, R"({"v":2,"op":"describe"})")), std::string("unsupported_version"));
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"dance"})")), std::string("unknown_op"));
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"histogram"})")), std::string("bad_request"));
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"histogram","dim":"nope"})")), std::string("bad_request"));
+    // A misspelled filter must not silently select every photo.
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"histogram","dim":"lens","query":{"filters":{"camra":["Cam A"]}}})")), std::string("bad_request"));
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"matrix","rows":"keyword","cols":"year"})")), std::string("bad_request"));
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"load","dataset":{"count":2}})")), std::string("bad_dataset"));
+    CHECK_EQ(run(e, R"({"op":"describe"})")["result"]["rows"].get<int>(), 6);  // the failed load kept the dataset
+
+    // Histogram of a category, through JSON and through the typed call: same numbers.
+    const json h = run(e, R"({"v":1,"op":"histogram","dim":"camera","query":{"filters":{"year":{"from":2021}}}})");
+    CHECK(h["ok"].get<bool>());
+    sillage::Filter f;
+    f.yearFrom = 2021;
+    const sillage::Counts typed = e.count(f, sillage::Dim::Camera);
+    CHECK_EQ(h["result"]["total"].get<std::size_t>(), typed.total);
+    CHECK_EQ(h["result"]["known"].get<std::size_t>(), typed.known);
+    CHECK_EQ(h["result"]["rows"].size(), typed.rows.size());
+    CHECK_EQ(h["result"]["rows"][0]["key"].get<std::string>(), typed.rows[0].label);
+    CHECK_EQ(h["result"]["rows"][0]["count"].get<std::size_t>(), typed.rows[0].count);
+
+    // Numeric histogram with a filter written as a list of labels and one as ranges.
+    const json hf = run(e, R"({"v":1,"op":"histogram","dim":"focal_length","query":{"filters":{"camera":["Cam A"],"iso":[{"min":0,"max":500}]}}})");
+    CHECK(hf["ok"].get<bool>());
+    CHECK_EQ(hf["result"]["total"].get<int>(), 2);  // rows 0 and 1: Cam A with iso up to 500
+    CHECK(!hf["result"]["rows"][0].contains("label"));  // the text of a row is under "key"
+    CHECK_EQ(hf["result"]["rows"][0]["key"].get<std::string>(), std::string("35 mm"));
+    CHECK(hf["result"]["rows"][0].contains("min"));
+
+    // Matrix: cells carry their denominators; a missing value is null, not 0.
+    const json m = run(e, R"({"v":1,"op":"matrix","rows":"camera","cols":"year","measure":"median_iso"})");
+    CHECK(m["ok"].get<bool>());
+    CHECK_EQ(m["result"]["rows"].size(), 2u);
+    CHECK_EQ(m["result"]["cols"].size(), 3u);
+    CHECK_EQ(m["result"]["unclassified"].get<int>(), 2);  // the undated photo and the one without camera
+    CHECK(m["result"]["cells"][0][0]["value"].is_number());
+
+    // Summary and comparison.
+    const json s = run(e, R"({"v":1,"op":"summary"})");
+    CHECK_EQ(s["result"]["photos"].get<int>(), 6);
+    CHECK_EQ(s["result"]["rejected_rate"]["known"].get<int>(), 5);
+    const json c = run(e, R"({"v":1,"op":"compare","query_a":{"filters":{"year":{"to":2020}}},"query_b":{"filters":{"year":{"from":2021}}}})");
+    CHECK_EQ(c["result"]["a"]["photos"].get<int>(), 2);
+    CHECK_EQ(c["result"]["b"]["photos"].get<int>(), 3);
+
+    // Quality: three states per field, and complete / empty photos per group.
+    const json q = run(e, R"({"v":1,"op":"quality"})");
+    CHECK_EQ(q["result"]["photos"].get<int>(), 6);
+    CHECK_EQ(q["result"]["fields"][0]["field"].get<std::string>(), std::string("taken_at"));
+    CHECK_EQ(q["result"]["fields"][0]["known"].get<int>(), 5);
+    CHECK_EQ(q["result"]["fields"][0]["absent"].get<int>(), 1);
+    CHECK_EQ(q["result"]["fields"][0]["unusable"].get<int>(), 0);
+    CHECK_EQ(q["result"]["groups"][0]["group"].get<std::string>(), std::string("shooting"));
+    CHECK_EQ(q["result"]["groups"][0]["complete"].get<int>(), 0);  // the fixture has no aperture or shutter speed
+    CHECK_EQ(q["result"]["groups"][2]["empty"].get<int>(), 1);     // one photo no sidecar speaks about
+    CHECK_EQ(run(e, R"({"v":1,"op":"quality","query":{"filters":{"year":{"from":2021}}}})")["result"]["photos"].get<int>(), 3);
+
+    // Count: how many photos, and how many have each piece of information.
+    const json n = run(e, R"({"v":1,"op":"count"})");
+    CHECK_EQ(n["result"]["total"].get<int>(), 6);
+    CHECK_EQ(n["result"]["known"]["camera"].get<int>(), 5);
+    CHECK_EQ(n["result"]["known"]["year"].get<int>(), 5);
+    return TEST_RESULT();
+}

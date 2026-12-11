@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+#include "sillage/indexer.h"
+
+#include <algorithm>
+#include <chrono>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <set>
+#include <unordered_map>
+#include <unordered_set>
+
+#include "sha1.h"
+#include "sillage/text.h"
+
+namespace fs = std::filesystem;
+
+namespace sillage {
+
+namespace {
+
+constexpr std::size_t kBatchFiles = 200;
+constexpr std::int64_t kBatchMs = 1000;
+constexpr std::size_t kMaxSidecarBytes = 16u * 1024u * 1024u;  // the same limit as the sidecar readers
+
+std::string nowIso() {
+    const std::time_t t = std::time(nullptr);
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &t);
+#else
+    gmtime_r(&t, &tm);
+#endif
+    char buf[32];
+    std::strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%SZ", &tm);
+    return buf;
+}
+
+// The file's bytes, or one byte more than the limit when it is bigger (the sidecar readers refuse that).
+std::optional<std::string> readSmallFile(const std::string& path) {
+    std::ifstream in(fs::u8path(path), std::ios::binary | std::ios::ate);
+    if (!in) return std::nullopt;
+    const auto size = static_cast<std::size_t>(std::max<std::streamoff>(in.tellg(), 0));
+    std::string bytes(std::min(size, kMaxSidecarBytes + 1), '\0');
+    in.seekg(0);
+    in.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    bytes.resize(static_cast<std::size_t>(in.gcount()));
+    return bytes;
+}
+
+// The whole pass lives here so each helper shares the same state without long argument lists.
+class Pass {
+public:
+    Pass(Catalog& c, ExifToolSession& x, const IndexOptions& o) : cat_(c), exif_(x), opt_(o), library_(!o.providers.empty()) {}
+
+    IndexResult run(const std::vector<int>& folderIds) {
+        IndexResult res;
+        const std::int64_t estimate = cat_.lastFilesSeen();
+        res.runId = cat_.startRun(opt_.full ? "full" : "incremental", opt_.trigger, nowIso());
+        runId_ = res.runId;
+        std::vector<FolderRow> folders = cat_.activeFolders();
+        if (!folderIds.empty()) {
+            std::set<int> wanted(folderIds.begin(), folderIds.end());
+            folders.erase(std::remove_if(folders.begin(), folders.end(), [&](const FolderRow& f) { return !wanted.count(f.id); }), folders.end());
+        }
+        progress_.phase = "indexing";
+        progress_.foldersTotal = static_cast<int>(folders.size());
+        progress_.filesTotal = estimate > 0 ? estimate : -1;
+        report();
+        bool interrupted = false;
+        if (folders.empty()) {
+            progress_.filesTotal = 0;
+            progress_.filesTotalFinal = true;
+            report();
+        }
+        for (const FolderRow& folder : folders) {
+            if (cancelled()) {
+                interrupted = true;
+                break;
+            }
+            progress_.currentFolder = folder.path;
+            report();
+            if (reconcile(folder)) interrupted = true;
+            ++progress_.foldersDone;
+            if (progress_.foldersDone >= progress_.foldersTotal) {
+                progress_.filesTotal = discovered_;  // the last folder is listed: the total is exact
+                progress_.filesTotalFinal = true;
+            }
+            report();
+        }
+        res.state = interrupted ? "interrupted" : "done";
+        res.counts = counts_;
+        cat_.finishRun(runId_, res.state, counts_, nowIso());
+        return res;
+    }
+
+private:
+    bool cancelled() const { return opt_.cancelled && opt_.cancelled(); }
+    void report() {
+        progress_.filesSeen = counts_.seen;
+        if (opt_.progress) opt_.progress(progress_);
+    }
+    void fail(const std::string& path, const std::string& stage, const std::string& message) {
+        cat_.logError(runId_, path, stage, message, nowIso());
+    }
+    bool within(const FileEntry& f) {
+        if (f.isSymlink) return isWithinRoots(f.path, opt_.roots);
+        auto it = withinCache_.find(f.directory);
+        if (it == withinCache_.end()) it = withinCache_.emplace(f.directory, isWithinRoots(f.directory, opt_.roots)).first;
+        return it->second;
+    }
+    // Reads one file's shooting values; a failure is logged and counted, the caller keeps going.
+    bool extract(const std::string& path, ExifRecord& out) {
+        out = exif_.extract(path);
+        report();  // the slow step: the counter must move after each file, not only every few
+        if (!out.ok) {
+            fail(path, "exif", out.error);
+            ++counts_.errors;
+            return false;
+        }
+        return true;
+    }
+
+    // True when the folder was left unfinished (the source went away), which marks the pass interrupted.
+    bool reconcile(const FolderRow& folder) {
+        if (!isWithinRoots(folder.path, {folder.rootPath})) {
+            fail(folder.path, "scan", "selection outside its allowed root, ignored");
+            ++counts_.errors;
+            return false;
+        }
+        if (unavailableRoots_.count(folder.rootPath)) {
+            ++counts_.unavailable;
+            return true;
+        }
+        if (!probeAccessible(folder.rootPath, opt_.probeTimeoutMs)) {
+            unavailableRoots_.insert(folder.rootPath);
+            fail(folder.rootPath, "availability", "root unavailable at the start of the scan (source unreachable), selection ignored");
+            ++counts_.unavailable;
+            return true;
+        }
+
+        const auto known = cat_.knownFiles(folder.id);
+        if (!contextsLoaded_) { contextMtimes_ = cat_.knownContextMtimes(); contextsLoaded_ = true; }
+        std::set<std::string> directories;  // the folders that held photos: where a context file is looked for
+        const auto libraryBefore = library_ ? cat_.libraryState(folder.id) : std::unordered_map<std::string, LibraryState>();
+        std::unordered_set<std::string> touched, seen;  // touched: new or read again in this pass
+
+        ScanOptions so;
+        so.recursive = folder.recursive;
+        so.collectSidecars = library_;
+        so.stillAvailable = [&] { return probeAccessible(folder.rootPath, opt_.probeTimeoutMs); };
+        const ScanResult scan = scanFolder(folder.path, so);
+
+        std::int64_t here = 0;
+        for (const FileEntry& f : scan.files)
+            if (within(f)) ++here;
+        discovered_ += here;
+        if (progress_.filesTotal < 0 || discovered_ > progress_.filesTotal) progress_.filesTotal = discovered_;
+        report();
+
+        // Writes go in batches (one transaction per 200 files or per second); a batch is closed around the slow
+        // ExifTool reads so the base is never locked while waiting for them.
+        bool open = cat_.begin();
+        std::size_t inBatch = 0;
+        auto last = std::chrono::steady_clock::now();
+        auto flush = [&](bool force) {
+            if (!open) return;
+            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - last).count();
+            if (!force && ++inBatch < kBatchFiles && ms < kBatchMs) return;
+            cat_.commit();
+            open = force ? false : cat_.begin();
+            inBatch = 0;
+            last = std::chrono::steady_clock::now();
+        };
+        auto suspend = [&] { if (open) { cat_.commit(); open = false; inBatch = 0; } };
+        auto resume = [&] { if (!open) { open = cat_.begin(); last = std::chrono::steady_clock::now(); } };
+        auto readExif = [&](const FileEntry& f, ExifRecord& exif) {
+            suspend();
+            const bool ok = extract(f.path, exif);
+            resume();
+            return ok;
+        };
+
+        bool stopped = false;
+        for (const FileEntry& f : scan.files) {
+            if (cancelled()) {
+                stopped = true;
+                break;
+            }
+            if (!within(f)) continue;
+            ++counts_.seen;
+            seen.insert(f.path);
+            directories.insert(f.directory);
+            if (counts_.seen % 25 == 0) report();
+            const auto it = known.find(f.path);
+            ExifRecord exif;
+            if (it == known.end()) {
+                const bool ok = readExif(f, exif);
+                cat_.insertFile(folder.id, f, exif, ok, nowIso());
+                ++counts_.created;
+                touched.insert(f.path);
+            } else if (opt_.full || it->second.size != f.size || it->second.mtime != f.mtime) {
+                const bool ok = readExif(f, exif);
+                cat_.updateFile(it->second.id, f, exif, ok, nowIso());
+                ++counts_.updated;
+                touched.insert(f.path);
+            } else if (library_ && libraryBefore.count(f.path) && libraryBefore.at(f.path).fingerprint.empty()) {
+                // The library was switched on after this file was read: its embedded tags were never asked for.
+                const bool ok = readExif(f, exif);
+                cat_.updateFile(it->second.id, f, exif, ok, nowIso());
+                touched.insert(f.path);
+            } else {
+                cat_.touchSeen(it->second.id, nowIso());
+            }
+            flush(false);
+        }
+        flush(true);  // the batch in progress is valid before any verdict of disappearance
+        if (stopped) return true;  // cancelled: only a part of the folder was seen, so nothing is marked gone
+
+        // The source went away mid-pass: what was listed is a part only. Nothing is marked gone.
+        if (!scan.completed || !probeAccessible(folder.rootPath, opt_.probeTimeoutMs)) {
+            unavailableRoots_.insert(folder.rootPath);
+            fail(folder.rootPath, "availability", "root became unavailable during the scan: partial reconciliation, no file marked gone");
+            ++counts_.unavailable;
+            return true;
+        }
+
+        refreshContexts(directories);
+        if (library_) refreshLibrary(folder, scan, touched);
+
+        if (!folder.removable) {  // a removable disk's absence is normal: its files are never marked gone
+            std::vector<int> gone;
+            for (const auto& kv : known)
+                if (!seen.count(kv.first) && kv.second.state != "missing") gone.push_back(kv.second.id);
+            if (!gone.empty()) {
+                cat_.begin();
+                cat_.markMissing(gone, nowIso());
+                cat_.commit();
+                counts_.missing += static_cast<int>(gone.size());
+            }
+        }
+        cat_.setFolderScanned(folder.id, nowIso());
+        return false;
+    }
+
+    // For each folder of photos: read its context file when it is new or changed, forget it when it is gone.
+    void refreshContexts(const std::set<std::string>& directories) {
+        cat_.begin();
+        for (const std::string& dir : directories) {
+            const std::string path = dir + "/" + kContextFileName;
+            const std::optional<std::int64_t> mtime = fileModifiedTime(path);
+            if (!mtime) {
+                if (contextMtimes_.erase(dir)) cat_.deleteContext(dir);
+                continue;
+            }
+            const auto known = contextMtimes_.find(dir);
+            if (known != contextMtimes_.end() && known->second == *mtime) continue;  // unchanged since the last reading
+            const std::optional<std::string> bytes = readSmallFile(path);
+            if (!bytes) {
+                fail(path, "context", "cannot read the context file");
+                ++counts_.errors;
+                continue;
+            }
+            FolderContext fc = parseContext(*bytes);
+            fc.directory = dir;
+            fc.sourceMtime = *mtime;
+            cat_.upsertContext(fc, nowIso());
+            contextMtimes_[dir] = *mtime;
+            if (fc.status == "invalid") {
+                fail(path, "context", fc.error);
+                ++counts_.errors;
+            } else if (!fc.warnings.empty()) {
+                fail(path, "context", "warnings: " + text::join(fc.warnings, ','));
+            }
+        }
+        cat_.commit();
+    }
+
+    void refreshLibrary(const FolderRow& folder, const ScanResult& scan, const std::unordered_set<std::string>& touched) {
+        std::unordered_map<std::string, std::vector<SidecarFile>> sidecarsByDir;
+        for (const SidecarFile& s : scan.sidecars) sidecarsByDir[s.directory].push_back(s);
+        std::unordered_map<std::string, std::set<std::string>> imagesByDir;  // lower-cased names, to settle copy numbers
+        for (const FileEntry& f : scan.files) {
+            imagesByDir[f.directory].insert(text::lowerAscii(f.filename));
+        }
+        const auto state = cat_.libraryState(folder.id);
+        static const std::vector<SidecarFile> none;
+        static const std::set<std::string> noImages;
+        cat_.begin();
+        int written = 0;
+        for (const FileEntry& f : scan.files) {
+            if (!within(f)) continue;
+            const auto st = state.find(f.path);
+            if (st == state.end()) continue;
+            const auto sd = sidecarsByDir.find(f.directory);
+            const auto im = imagesByDir.find(f.directory);
+            const std::vector<SidecarRef> refs = matchSidecars(f.filename, f.directory, sd == sidecarsByDir.end() ? none : sd->second,
+                                                               im == imagesByDir.end() ? noImages : im->second);
+            const std::string fingerprint = libraryFingerprint(refs, opt_.providers);
+            if (!touched.count(f.path) && st->second.fingerprint == fingerprint) continue;  // nothing moved: nothing reopened
+            readLibraryFile(st->second.id, fingerprint, refs);
+            if (++written % 200 == 0) {
+                cat_.commit();
+                cat_.begin();
+            }
+        }
+        cat_.commit();
+    }
+
+    void readLibraryFile(int fileId, const std::string& fingerprint, const std::vector<SidecarRef>& refs) {
+        const std::string raw = cat_.rawExif(fileId);
+        const ProviderRead embedded = raw.empty() ? ProviderRead() : readEmbedded(raw);
+        LibraryResult result = readLibrary(refs, opt_.providers, [](const SidecarRef& r) { return readSmallFile(r.path); },
+                                           embedded.source.empty() ? nullptr : &embedded);
+        for (const SidecarEntry& e : result.sidecars)
+            if (!e.readable)
+                for (const SidecarRef& r : refs)
+                    if (r.name == e.name) fail(r.path, "library", "unreadable sidecar");
+        cat_.writeLibrary(fileId, fingerprint, result);
+    }
+
+    Catalog& cat_;
+    ExifToolSession& exif_;
+    const IndexOptions& opt_;
+    const bool library_;
+    int runId_ = -1;
+    RunCounts counts_;
+    IndexProgress progress_;
+    std::int64_t discovered_ = 0;
+    std::unordered_set<std::string> unavailableRoots_;
+    std::unordered_map<std::string, bool> withinCache_;
+    std::unordered_map<std::string, std::int64_t> contextMtimes_;
+    bool contextsLoaded_ = false;
+};
+
+}  // namespace
+
+std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::vector<std::string>& providers) {
+    std::vector<std::string> parts;
+    for (const SidecarRef& s : refs) parts.push_back(s.name + "|" + std::to_string(s.size) + "|" + std::to_string(s.mtime));
+    std::sort(parts.begin(), parts.end());
+    return detail::sha1Hex("lib2;" + text::join(providers, ',') + ";" + text::join(parts, ';'));
+}
+
+IndexResult runIndex(Catalog& catalog, const IndexOptions& options, const std::vector<int>& folderIds) {
+    IndexResult res;
+    ExifSessionOptions eo = options.exif;
+    eo.libraryTags = !options.providers.empty();
+    std::string why;
+    if (!ExifToolSession::probe(eo.binary, &why)) {
+        res.error = "ExifTool is not available: " + why;
+        return res;
+    }
+    ExifToolSession session(eo);
+    Pass pass(catalog, session, options);
+    return pass.run(folderIds);
+}
+
+}  // namespace sillage

@@ -1,0 +1,19 @@
+# Code style of the project. Run `clang-format -i` on the C++ files before committing.
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++17
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+PointerAlignment: Left
+InsertBraces: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Inline
+BreakBeforeBraces: Attach
+IndentCaseLabels: true
+NamespaceIndentation: None
+FixNamespaceComments: true
+ReflowComments: false
+SpacesBeforeTrailingComments: 2
+SortIncludes: CaseSensitive

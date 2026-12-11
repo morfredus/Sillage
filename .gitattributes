@@ -1,0 +1,18 @@
+# One rule for every text file: LF in the repository and in the working tree, on every system.
+* text=auto eol=lf
+
+# Windows scripts keep CRLF (workspace rule).
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.zip binary
+
+# Vendored sources: not shown in diffs, not counted as the project's code.
+third_party/sqlite/sqlite3.c -diff linguist-vendored
+third_party/sqlite/sqlite3.h -diff linguist-vendored

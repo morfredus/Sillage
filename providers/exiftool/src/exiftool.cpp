@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+#include "sillage/exiftool.h"
+
+#include <cmath>
+#include <cstdio>
+#include <nlohmann/json.hpp>
+
+#include "sillage/datetime.h"
+#include "sillage/text.h"
+
+namespace sillage {
+
+using json = nlohmann::json;
+
+namespace {
+
+// Tags asked of ExifTool. The `#` suffix forces the raw NUMERIC value (not the readable conversion).
+// Several aliases for the lens and the date: not every camera names them the same way.
+const char* const kTags[] = {
+    "-DateTimeOriginal", "-CreateDate", "-Make", "-Model", "-LensModel", "-LensID", "-Lens",
+    "-FocalLength#", "-FocalLengthIn35mmFormat#", "-FNumber#",
+    "-ExposureTime#",  // numeric shutter speed, in seconds
+    "-ShutterSpeed",   // readable shutter speed, "1/250"
+    // ISO: the standard EXIF tag, explicitly. A bare "-ISO#" lets ExifTool pick among duplicates, and on
+    // Ricoh and Pentax it returns the maker note's raw index (9 for ISO 200) instead of the value.
+    "-ExifIFD:ISO#", "-ExposureCompensation#", "-Rating#", "-GPSLatitude#", "-GPSLongitude#",
+};
+
+// XMP tags of the library, read only when it is enabled. Explicit groups: without them "Title" or
+// "Description" also exist in IPTC and EXIF and ExifTool would choose.
+const char* const kLibraryTags[] = {
+    "-XMP-xmp:Label", "-XMP-dc:Subject", "-XMP-lr:HierarchicalSubject", "-IPTC:Keywords",
+    "-XMP-dc:Title", "-XMP-dc:Description", "-XMP-dc:Creator", "-XMP-dc:Rights",
+};
+
+constexpr const char* kDateFormat = "%Y-%m-%d %H:%M:%S";  // "2024-06-15 14:23:01"
+
+// First alias that holds a non-empty text.
+std::optional<std::string> firstStr(const json& o, std::initializer_list<const char*> keys) {
+    for (const char* k : keys) {
+        const auto it = o.find(k);
+        if (it == o.end() || !it->is_string()) continue;
+        std::string s = text::trim(it->get<std::string>());
+        if (!s.empty()) return s;
+    }
+    return std::nullopt;
+}
+
+// A number: a JSON number, or a text that converts; anything else is not known.
+std::optional<double> numVar(const json& o, const char* key) {
+    const auto it = o.find(key);
+    if (it == o.end()) return std::nullopt;
+    if (it->is_number()) return it->get<double>();
+    if (it->is_string()) return text::toDouble(text::trim(it->get<std::string>()));
+    return std::nullopt;
+}
+
+std::optional<int> intVar(const json& o, const char* key) {
+    const std::optional<double> n = numVar(o, key);
+    if (!n || !std::isfinite(*n) || std::fabs(*n) > 2e9) return std::nullopt;
+    return static_cast<int>(std::llround(*n));  // half away from zero, as the original
+}
+
+// What a tag holds, as a list of texts: one text, or a list. A number is written with 6 significant digits,
+// as morfPhoto does: exiftool prints a keyword such as 2024 as a number.
+std::string numberText(double d) {
+    char buf[64];
+    std::snprintf(buf, sizeof buf, "%g", d);
+    return buf;
+}
+std::vector<std::string> tagList(const json& o, const char* key) {
+    std::vector<std::string> out;
+    const auto it = o.find(key);
+    if (it == o.end()) return out;
+    if (it->is_string()) out.push_back(it->get<std::string>());
+    else if (it->is_number()) out.push_back(numberText(it->get<double>()));
+    else if (it->is_array())
+        for (const json& x : *it) out.push_back(x.is_string() ? x.get<std::string>() : numberText(x.is_number() ? x.get<double>() : 0.0));
+    return out;
+}
+
+std::optional<std::string> nonEmpty(const std::string& s) {
+    std::string t = text::trim(s);
+    if (t.empty()) return std::nullopt;
+    return t;
+}
+
+}  // namespace
+
+std::vector<std::string> exifArguments(const std::string& path, bool libraryTags, bool endOfOptions) {
+    std::vector<std::string> args = {"-json", "-charset", "filename=UTF8", "-d", kDateFormat};
+    for (const char* t : kTags) args.push_back(t);
+    if (libraryTags)
+        for (const char* t : kLibraryTags) args.push_back(t);
+    if (endOfOptions) args.push_back("--");
+    args.push_back(path);
+    return args;
+}
+
+std::string exifPathProblem(const std::string& path, bool stayOpen) {
+    if (path.find('\n') != std::string::npos || path.find('\r') != std::string::npos)
+        return "file name with a line break refused";
+    if (stayOpen && !path.empty() && path[0] == '-') return "file name starting with a dash refused";
+    return std::string();
+}
+
+int exifMarkerPos(std::string_view buffer, std::string_view marker) {
+    std::size_t from = 0;
+    while ((from = buffer.find(marker, from)) != std::string_view::npos) {
+        const bool lineStart = from == 0 || buffer[from - 1] == '\n';
+        const std::size_t end = from + marker.size();
+        const bool lineEnd = end < buffer.size() && (buffer[end] == '\n' || buffer[end] == '\r');
+        if (lineStart && lineEnd) return static_cast<int>(from);
+        ++from;
+    }
+    return -1;
+}
+
+ExifRecord parseExifOutput(std::string_view input) {
+    ExifRecord r;
+    const json doc = json::parse(input.begin(), input.end(), nullptr, /*allow_exceptions=*/false);
+    if (doc.is_discarded() || !doc.is_array() || doc.empty() || !doc.front().is_object()) {
+        r.error = "ExifTool: unreadable output";
+        return r;
+    }
+    json o = doc.front();
+    if (const auto e = o.find("Error"); e != o.end()) {
+        r.error = "ExifTool: " + (e->is_string() ? e->get<std::string>() : std::string("error"));
+        return r;
+    }
+    r.ok = true;
+    r.takenAt = firstStr(o, {"DateTimeOriginal", "CreateDate"});
+    r.make = firstStr(o, {"Make"});
+    r.model = firstStr(o, {"Model"});
+    r.lens = firstStr(o, {"LensModel", "LensID", "Lens"});
+    r.focalLength = numVar(o, "FocalLength");
+    r.focalLength35 = numVar(o, "FocalLengthIn35mmFormat");
+    r.aperture = numVar(o, "FNumber");
+    r.shutterText = firstStr(o, {"ShutterSpeed"});
+    r.shutterSeconds = numVar(o, "ExposureTime");
+    r.iso = intVar(o, "ISO");
+    r.exposureCompensation = numVar(o, "ExposureCompensation");
+    r.rating = intVar(o, "Rating");
+    r.latitude = numVar(o, "GPSLatitude");
+    r.longitude = numVar(o, "GPSLongitude");
+    o.erase("SourceFile");
+    r.rawJson = o.dump();
+    return r;
+}
+
+ProviderRead readEmbedded(std::string_view rawJson) {
+    ProviderRead r;
+    r.version = 0;
+    const json raw = json::parse(rawJson.begin(), rawJson.end(), nullptr, false);
+    if (raw.is_discarded() || !raw.is_object()) return r;
+    bool any = false;
+
+    // Rating: -1 is a rejection, 0..5 the stars; anything else says nothing.
+    bool ratingOk = false;
+    if (const auto it = raw.find("Rating"); it != raw.end() && it->is_number()) {
+        const long rating = std::lround(it->get<double>());
+        ratingOk = true;
+        if (rating < 0) r.rejected = true;
+        else if (rating <= 5) r.rating = static_cast<int>(rating);
+        else ratingOk = false;
+    }
+    any = any || ratingOk;
+
+    const std::vector<std::string> label = tagList(raw, "Label");
+    if (!label.empty()) {
+        r.hasLabels = true;
+        r.labels = labelMaskFromName(label.front());
+        any = true;
+    }
+
+    // Keywords: hierarchical first, then the flat XMP list, then IPTC.
+    std::vector<std::string> keywords;
+    for (const char* key : {"HierarchicalSubject", "Subject", "Keywords"}) {
+        if (!raw.contains(key)) continue;
+        for (const std::string& v : tagList(raw, key)) keywords.push_back(normalizeKeyword(v, '|'));
+        r.hasKeywords = true;
+        break;
+    }
+    std::vector<std::string> seen;
+    for (const std::string& k : keywords) {
+        const std::string t = text::trim(k);
+        if (t.empty() || t == "darktable" || text::startsWith(t, "darktable | ")) continue;
+        bool dup = false;
+        for (const std::string& s : seen) dup = dup || s == t;
+        if (!dup) seen.push_back(t);
+    }
+    r.keywords = seen;
+    any = any || r.hasKeywords;
+
+    const auto first = [&raw](const char* key) { const auto l = tagList(raw, key); return l.empty() ? std::string() : l.front(); };
+    r.title = nonEmpty(first("Title"));
+    r.description = nonEmpty(first("Description"));
+    std::string creator;
+    for (const std::string& c : tagList(raw, "Creator")) {
+        const std::string t = text::trim(c);
+        if (!t.empty()) creator += (creator.empty() ? "" : ", ") + t;
+    }
+    r.creator = nonEmpty(creator);
+    r.rights = nonEmpty(first("Rights"));
+    any = any || r.title || r.description || r.creator || r.rights;
+
+    if (any) r.source = embeddedProviderId();
+    return r;
+}
+
+void applyExif(Photo& p, const ExifRecord& r) {
+    const auto text = [&r](const std::optional<std::string>& v) {
+        return v ? Value<std::string>::known(*v) : (r.ok ? Value<std::string>::absent() : Value<std::string>::unusable());
+    };
+    const auto num = [&r](const std::optional<double>& v) {
+        return v ? Value<double>::known(*v) : (r.ok ? Value<double>::absent() : Value<double>::unusable());
+    };
+    p.camera = text(r.model);
+    p.lens = text(r.lens);
+    p.focalLength = num(r.focalLength);
+    p.focalLength35 = num(r.focalLength35);
+    p.aperture = num(r.aperture);
+    p.shutterSpeedS = num(r.shutterSeconds);
+    p.iso = r.iso ? Value<double>::known(*r.iso) : (r.ok ? Value<double>::absent() : Value<double>::unusable());
+    p.latitude = num(r.latitude);
+    p.longitude = num(r.longitude);
+    if (r.takenAt) {
+        const std::optional<std::int64_t> t = parseLocalDateTime(*r.takenAt);
+        p.takenAt = t ? Value<std::int64_t>::known(*t) : Value<std::int64_t>::unusable();
+    } else {
+        p.takenAt = r.ok ? Value<std::int64_t>::absent() : Value<std::int64_t>::unusable();
+    }
+}
+
+}  // namespace sillage

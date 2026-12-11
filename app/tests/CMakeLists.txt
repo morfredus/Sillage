@@ -1,0 +1,25 @@
+# The charts are drawn into an image without any window, and the panels run on the platform plugin that needs no
+# screen.
+set(SILLAGE_OFFSCREEN "QT_QPA_PLATFORM=offscreen")
+
+sillage_add_test(test_barchart test_barchart.cpp sillage_charts)
+sillage_add_test(test_heatmap test_heatmap.cpp sillage_charts)
+sillage_add_test(test_labels test_labels.cpp sillage_labels)
+sillage_add_test(test_filterpanel test_filterpanel.cpp sillage_filter sillage_labels)
+sillage_add_test(test_indexjob test_indexjob.cpp sillage_indexjob sillage::exiftool sillage::sqlite)
+
+# Settings, file manager entry, new-version check, single instance: no window, a core application is enough.
+sillage_add_test(test_location test_location.cpp sillage_location)
+sillage_add_test(test_shell test_shell.cpp sillage_shell)
+sillage_add_test(test_update test_update.cpp sillage_update sillage_languages)
+sillage_add_test(test_single test_single.cpp sillage_single)
+# The real windows, offscreen.
+sillage_add_test(test_folders test_folders.cpp sillage_window)
+sillage_add_test(test_mainwindow test_mainwindow.cpp sillage_window)
+sillage_add_test(test_help test_help.cpp sillage_window)
+target_compile_definitions(test_help PRIVATE SILLAGE_APP_DIR="${CMAKE_SOURCE_DIR}/app")
+foreach(t test_barchart test_heatmap test_labels test_filterpanel test_indexjob test_location test_shell test_update test_single
+          test_folders test_mainwindow test_help)
+    target_include_directories(${t} PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+    set_tests_properties(${t} PROPERTIES ENVIRONMENT "${SILLAGE_OFFSCREEN}")
+endforeach()

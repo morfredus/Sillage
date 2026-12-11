@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+#pragma once
+
+#include <QMainWindow>
+
+#include "sillage/engine.h"
+
+class QActionGroup;
+class QLabel;
+class QMenu;
+class QTabWidget;
+class QToolButton;
+
+namespace sillage::app {
+
+class ComparisonView;
+class CountsView;
+class FilterPanel;
+class HelpWindow;
+class MatrixView;
+class QualityView;
+class UpdateChecker;
+
+// The window asks the engine and shows what comes back. No calculation lives here.
+class MainWindow : public QMainWindow {
+    Q_OBJECT
+public:
+    explicit MainWindow(QWidget* parent = nullptr);
+    bool openCatalog(const QString& path);
+    // A request from the file manager ("Add to sillage") or from a second launch: come forward and, for folders, open
+    // the indexing window with them. The catalog in use is kept; with none, the default one is created or opened.
+    void handleRequest(const QStringList& folders);
+    // Looks for a new release when the settings ask for it and it has not been done today.
+    void startUpdateCheck();
+
+protected:
+    void changeEvent(QEvent* event) override;
+
+private:
+    void buildMenus();
+    void retranslate();
+    void refresh();
+    void chooseCatalog();
+    void newCatalog();
+    void indexPhotos(const QStringList& folders = {});
+    void watchedFolders();
+    void preferences();
+    void checkUpdates(bool manual);
+    void updateRecentMenu();
+    QIcon exitIcon() const;
+    QString ensureCatalog();
+
+    Engine engine_;
+    QString catalog_;
+    UpdateChecker* updater_ = nullptr;
+    HelpWindow* help_ = nullptr;
+    FilterPanel* filters_ = nullptr;
+    QTabWidget* tabs_ = nullptr;
+    CountsView* counts_ = nullptr;
+    MatrixView* matrix_ = nullptr;
+    QualityView* quality_ = nullptr;
+    ComparisonView* comparison_ = nullptr;
+    QLabel* selection_ = nullptr;
+    QToolButton* quitButton_ = nullptr;
+    QMenu* fileMenu_ = nullptr;
+    QMenu* recentMenu_ = nullptr;
+    QMenu* settingsMenu_ = nullptr;
+    QMenu* helpMenu_ = nullptr;
+    QAction* newAction_ = nullptr;
+    QAction* openAction_ = nullptr;
+    QAction* indexAction_ = nullptr;
+    QAction* showFolderAction_ = nullptr;
+    QAction* quitAction_ = nullptr;
+    QAction* foldersAction_ = nullptr;
+    QAction* preferencesAction_ = nullptr;
+    QAction* helpAction_ = nullptr;
+    QAction* updatesAction_ = nullptr;
+    QAction* aboutAction_ = nullptr;
+};
+
+}  // namespace sillage::app

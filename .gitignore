@@ -1,0 +1,11 @@
+# Build folders (one per preset)
+/build/
+/build-arm64/
+/build-mingw/
+/build-app/
+/build-mingw-app/
+/out/
+# Local outputs
+/dist/
+/.cache/
+*.user

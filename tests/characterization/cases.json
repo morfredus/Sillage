@@ -1,0 +1,49 @@
+{
+  "focal_buckets": [
+    [14, 15, "14 mm"], [15.5, 17, "16 mm"], [17.5, 19, "18 mm"], [19, 22, "20 mm"],
+    [23, 25, "24 mm"], [26, 30, "28 mm"], [33, 37, "35 mm"], [38, 42, "40 mm"],
+    [47, 53, "50 mm"], [58, 62, "60 mm"], [66, 72, "70 mm"], [83, 90, "85 mm"],
+    [98, 105, "100 mm"], [130, 140, "135 mm"], [195, 210, "200 mm"], [290, 310, "300 mm"]
+  ],
+  "scenarios": [
+    {"name": "all"},
+    {"name": "cam-b", "cat": {"cam": ["Cam B"]}},
+    {"name": "two-cameras-one-lens", "cat": {"cam": ["Cam A", "Cam D"], "lens": ["Prime 35"]}},
+    {"name": "period", "from": 2018, "to": 2021},
+    {"name": "open-ended-from", "from": 2020},
+    {"name": "open-ended-to", "to": 2015},
+    {"name": "focal-normal", "ranges": {"focal": [[33, 60, "n"]]}},
+    {"name": "iso-high", "ranges": {"iso": [[1601, 3200, "a"], [3201, 6400, "b"]]}},
+    {"name": "aperture-and-shutter", "ranges": {"aperture": [[1.9, 2.9, "a"]], "shutter": [[0.001, 0.008, "s"]]}},
+    {"name": "keyword-and-year", "cat": {"kw": ["People | Alice"]}, "from": 2016},
+    {"name": "two-keywords", "cat": {"kw": ["Nature | Birds", "Places | Coast"]}},
+    {"name": "type-and-period", "cat": {"type": ["jpeg"]}, "to": 2016},
+    {"name": "excluded-camera", "excl": ["Cam A"]},
+    {"name": "owned-cameras", "owned": ["Cam A", "Cam C"]},
+    {"name": "excluded-and-owned", "excl": ["Cam D"], "owned": ["Cam A", "Cam B"]},
+    {"name": "rating-1", "cat": {"rate": ["1"]}},
+    {"name": "not-rejected", "cat": {"rej": ["false"]}},
+    {"name": "rejected", "cat": {"rej": ["true"]}},
+    {"name": "picked", "cat": {"pick": ["true"]}},
+    {"name": "edited", "cat": {"edit": ["true"]}},
+    {"name": "source-xmp", "cat": {"src": ["xmp"]}},
+    {"name": "sources-dxo-lightcraft", "cat": {"src": ["dxo", "lightcraft"]}},
+    {"name": "color-label", "cat": {"lbl": ["red"]}},
+    {"name": "context-and-subject", "cat": {"ctx": ["TRAVEL", "FREE"], "subj": ["ANIMALS"]}},
+    {"name": "folder", "cat": {"folder": ["/lib/2020"]}},
+    {"name": "months-in-period", "cat": {"month": ["6", "7"]}, "from": 2018, "to": 2021},
+    {"name": "camera-focal-year", "cat": {"cam": ["Cam C"]}, "ranges": {"focal": [[23, 25, "w"], [47, 53, "n"]]}, "from": 2021},
+    {"name": "no-match", "cat": {"cam": ["Cam C"]}, "to": 2015}
+  ],
+  "matrices": {
+    "pairs": [["cam", "focal"], ["year", "month"], ["lens", "iso"], ["type", "year"], ["ctx", "subj"],
+              ["folder", "aperture"], ["rate", "year"], ["src", "edit"], ["shutter", "cam"]],
+    "measures": ["count", "medfocal", "medaperture", "mediso", "medshutter", "avgrate", "edrate"]
+  },
+  "groups": {
+    "all": {},
+    "year-2019": {"from": 2019, "to": 2019},
+    "first-lens": {"lens": "Zoom 24-70"},
+    "period-2015-2017": {"from": 2015, "to": 2017}
+  }
+}

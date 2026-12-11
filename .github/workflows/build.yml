@@ -1,0 +1,170 @@
+# CI: build and test (Linux, Linux ARM64, Windows) on every pull request, every push to main, dev/ or fix/,
+# every tag and on demand. The first job proves the rule that structures the project: the engine builds
+# and passes its tests without Qt, and no Qt include lives outside app/. The packages of a release (.deb amd64 and
+# arm64, AppImage, Windows zip and installer) are run artifacts: the release script of the workspace downloads them
+# from the run of the tagged commit, so that what is published is exactly what was built and tested here.
+name: Build
+
+on:
+  push:
+    branches: [main, 'dev/**', 'fix/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine-without-qt:
+    name: Engine without Qt (guard + build + tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: No Qt outside app/
+        run: |
+          if grep -rEn '#include *<Q|\bQString\b|\bQObject\b' --include='*.h' --include='*.cpp' \
+               core providers api cli tests 2>/dev/null; then
+            echo "Qt must not appear outside app/ (see CONTRIBUTING.md)"; exit 1
+          fi
+      - name: Dependencies (no Qt on purpose)
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
+      - name: Build
+        run: cmake --preset linux -DSILLAGE_WERROR=ON && cmake --build --preset linux
+      - name: Tests
+        run: ctest --preset linux
+
+  linux-arm64:
+    # Native ARM64 build (public repositories only: skipped on a private repository). The arm64 .deb of a release
+    # comes from here, no cross build needed.
+    name: Linux ARM64 (build + tests + .deb)
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dependencies
+        run: >-
+          sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
+          qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools appstream desktop-file-utils
+      - name: Build
+        run: cmake --preset linux-app -DSILLAGE_WERROR=ON && cmake --build --preset linux-app
+      - name: Tests
+        run: ctest --preset linux-app
+      - name: .deb package
+        run: scripts/linux/package-deb.sh --build build-app
+      - name: Install the .deb (dependencies resolved by apt)
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          test -x /usr/bin/sillage
+          ! ldd /usr/bin/sillage | grep 'not found'
+          sillage-cli --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-arm64-deb
+          path: dist/*.deb
+
+  app-linux:
+    # The Qt application, on the oldest Qt the project supports (Ubuntu 24.04 ships Qt 6.4).
+    name: Application (Linux, Qt 6.4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dependencies
+        run: >-
+          sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
+          qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools appstream desktop-file-utils
+      - name: Build
+        run: cmake --preset linux-app -DSILLAGE_WERROR=ON && cmake --build --preset linux-app
+      - name: Tests
+        run: ctest --preset linux-app
+      - name: AppStream and desktop files (the ones the .deb and the AppImage ship)
+        run: |
+          appstreamcli validate --no-net build-app/app/fr.morfredus.sillage.metainfo.xml
+          desktop-file-validate build-app/app/fr.morfredus.sillage.desktop
+      - name: .deb package
+        run: scripts/linux/package-deb.sh --build build-app
+      - name: Install the .deb (dependencies resolved by apt)
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          test -x /usr/bin/sillage
+          ! ldd /usr/bin/sillage | grep 'not found'
+          sillage-cli --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-deb
+          path: dist/*.deb
+
+  appimage:
+    # Oldest Ubuntu LTS runner: an AppImage uses the glibc of the machine that runs it. Qt 6.5 comes from
+    # install-qt-action because Ubuntu 22.04 ships Qt 6.2 and the project needs 6.4.
+    name: Linux (AppImage, glibc 2.35)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dependencies
+        run: >-
+          sudo apt-get update && sudo apt-get install -y cmake ninja-build g++-12 libgl1-mesa-dev
+          libxkbcommon-x11-0 libxcb-cursor0 libfuse2 zsync
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.5.3
+      - name: Build
+        run: cmake --preset linux-app -DCMAKE_CXX_COMPILER=g++-12 && cmake --build --preset linux-app
+      - name: AppImage
+        run: scripts/linux/package-appimage.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-appimage
+          path: |
+            dist/*.AppImage
+            dist/*.AppImage.zsync
+
+  windows:
+    name: Windows (MSYS2 UCRT64, build + tests)
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: "MSYS2 (UCRT64 only, workspace rule)"
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-tools
+      - name: Build and tests
+        shell: msys2 {0}
+        run: |
+          cmake --preset mingw-app -DSILLAGE_WERROR=ON
+          cmake --build --preset mingw-app
+          ctest --preset mingw-app
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+      - name: Packages (zip and installer)
+        shell: pwsh
+        env:
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        run: powershell -ExecutionPolicy Bypass -File scripts\windows\package-win.ps1 -SkipBuild
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-dist
+          path: |
+            dist/*.zip
+            dist/*-setup.exe

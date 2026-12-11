@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "linux",
+      "displayName": "sillage (Linux x86_64 natif)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux-arm64",
+      "displayName": "sillage (Linux ARM64 natif)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-arm64",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "mingw",
+      "displayName": "sillage (Windows, MSYS2 UCRT64)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-mingw",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_COMPILER": "g++.exe",
+        "CMAKE_MAKE_PROGRAM": "ninja.exe"
+      }
+    },
+    {
+      "name": "linux-app",
+      "displayName": "sillage avec l'application Qt (Linux x86_64 natif)",
+      "inherits": "linux",
+      "binaryDir": "${sourceDir}/build-app",
+      "cacheVariables": { "SILLAGE_BUILD_APP": "ON" }
+    },
+    {
+      "name": "mingw-app",
+      "displayName": "sillage avec l'application Qt (Windows, MSYS2 UCRT64)",
+      "inherits": "mingw",
+      "binaryDir": "${sourceDir}/build-mingw-app",
+      "cacheVariables": { "SILLAGE_BUILD_APP": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "linux", "configurePreset": "linux" },
+    { "name": "linux-arm64", "configurePreset": "linux-arm64" },
+    { "name": "mingw", "configurePreset": "mingw" },
+    { "name": "linux-app", "configurePreset": "linux-app" },
+    { "name": "mingw-app", "configurePreset": "mingw-app" }
+  ],
+  "testPresets": [
+    { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } },
+    { "name": "linux-arm64", "configurePreset": "linux-arm64", "output": { "outputOnFailure": true } },
+    { "name": "mingw", "configurePreset": "mingw", "output": { "outputOnFailure": true } },
+    { "name": "linux-app", "configurePreset": "linux-app", "output": { "outputOnFailure": true } },
+    { "name": "mingw-app", "configurePreset": "mingw-app", "output": { "outputOnFailure": true } }
+  ]
+}

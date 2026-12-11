@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+#include "Labels.h"
+
+#include <cmath>
+
+#include <QCoreApplication>
+#include <QLocale>
+
+namespace sillage::app {
+
+namespace {
+
+constexpr Choice kNumericBase = 1000;
+
+struct DimName {
+    Dim dim;
+    const char* name;
+};
+const DimName kDims[] = {
+    {Dim::Camera, QT_TRANSLATE_NOOP("Labels", "Camera")},
+    {Dim::Lens, QT_TRANSLATE_NOOP("Labels", "Lens")},
+    {Dim::FileType, QT_TRANSLATE_NOOP("Labels", "File type")},
+    {Dim::Folder, QT_TRANSLATE_NOOP("Labels", "Folder")},
+    {Dim::Context, QT_TRANSLATE_NOOP("Labels", "Context")},
+    {Dim::Subject, QT_TRANSLATE_NOOP("Labels", "Subject")},
+    {Dim::Year, QT_TRANSLATE_NOOP("Labels", "Year")},
+    {Dim::Month, QT_TRANSLATE_NOOP("Labels", "Month")},
+    {Dim::Rating, QT_TRANSLATE_NOOP("Labels", "Rating")},
+    {Dim::Rejected, QT_TRANSLATE_NOOP("Labels", "Rejected")},
+    {Dim::Picked, QT_TRANSLATE_NOOP("Labels", "Picked")},
+    {Dim::Edited, QT_TRANSLATE_NOOP("Labels", "Edited")},
+    {Dim::Source, QT_TRANSLATE_NOOP("Labels", "Metadata source")},
+    {Dim::ColorLabel, QT_TRANSLATE_NOOP("Labels", "Color label")},
+    {Dim::Keyword, QT_TRANSLATE_NOOP("Labels", "Keyword")},
+};
+
+struct NumName {
+    NumDim num;
+    const char* name;
+};
+const NumName kNums[] = {
+    {NumDim::FocalLength, QT_TRANSLATE_NOOP("Labels", "Focal length")},
+    {NumDim::Aperture, QT_TRANSLATE_NOOP("Labels", "Aperture")},
+    {NumDim::Iso, QT_TRANSLATE_NOOP("Labels", "ISO")},
+    {NumDim::ShutterSpeed, QT_TRANSLATE_NOOP("Labels", "Shutter speed")},
+};
+
+struct MeasureName {
+    Measure measure;
+    const char* name;
+};
+const MeasureName kMeasures[] = {
+    {Measure::Count, QT_TRANSLATE_NOOP("Labels", "Number of photos")},
+    {Measure::MedianFocalLength, QT_TRANSLATE_NOOP("Labels", "Median focal length")},
+    {Measure::MedianAperture, QT_TRANSLATE_NOOP("Labels", "Median aperture")},
+    {Measure::MedianIso, QT_TRANSLATE_NOOP("Labels", "Median ISO")},
+    {Measure::MedianShutterSpeed, QT_TRANSLATE_NOOP("Labels", "Median shutter speed")},
+    {Measure::AverageRating, QT_TRANSLATE_NOOP("Labels", "Average rating")},
+    {Measure::EditedRate, QT_TRANSLATE_NOOP("Labels", "Share edited")},
+    {Measure::RejectedRate, QT_TRANSLATE_NOOP("Labels", "Share rejected")},
+    {Measure::PickedRate, QT_TRANSLATE_NOOP("Labels", "Share picked")},
+    {Measure::KeywordRate, QT_TRANSLATE_NOOP("Labels", "Share with keywords")},
+};
+
+QString tr(const char* text) { return QCoreApplication::translate("Labels", text); }
+
+struct Named {
+    const char* key;
+    const char* name;
+};
+const Named kFields[] = {
+    {"taken_at", QT_TRANSLATE_NOOP("Labels", "Date taken")},
+    {"camera", QT_TRANSLATE_NOOP("Labels", "Camera")},
+    {"lens", QT_TRANSLATE_NOOP("Labels", "Lens")},
+    {"focal_length", QT_TRANSLATE_NOOP("Labels", "Focal length")},
+    {"aperture", QT_TRANSLATE_NOOP("Labels", "Aperture")},
+    {"iso", QT_TRANSLATE_NOOP("Labels", "ISO")},
+    {"shutter_speed_s", QT_TRANSLATE_NOOP("Labels", "Shutter speed")},
+    {"latitude", QT_TRANSLATE_NOOP("Labels", "Latitude")},
+    {"longitude", QT_TRANSLATE_NOOP("Labels", "Longitude")},
+    {"rating", QT_TRANSLATE_NOOP("Labels", "Rating")},
+    {"rejected", QT_TRANSLATE_NOOP("Labels", "Rejected")},
+    {"edited_any", QT_TRANSLATE_NOOP("Labels", "Edited")},
+    {"picked", QT_TRANSLATE_NOOP("Labels", "Picked")},
+    {"keywords", QT_TRANSLATE_NOOP("Labels", "Keywords")},
+    {"color_labels", QT_TRANSLATE_NOOP("Labels", "Color labels")},
+    {"source", QT_TRANSLATE_NOOP("Labels", "Metadata source")},
+};
+const Named kGroups[] = {
+    {"shooting", QT_TRANSLATE_NOOP("Labels", "Shooting")},
+    {"place", QT_TRANSLATE_NOOP("Labels", "Place")},
+    {"development", QT_TRANSLATE_NOOP("Labels", "Development")},
+};
+
+QString noData() { return tr("no data"); }
+
+QString statText(Measure measure, const Stat& stat) { return stat.value ? formatMeasure(measure, *stat.value) : noData(); }
+
+// "35 mm (120), 50 mm (80)": the values most often met, each with its photos.
+QString topText(const std::vector<CountRow>& rows) {
+    if (rows.empty()) return noData();
+    QStringList parts;
+    const QLocale locale;
+    for (const CountRow& r : rows)
+        parts << QStringLiteral("%1 (%2)").arg(QString::fromStdString(r.label), locale.toString(static_cast<qulonglong>(r.count)));
+    return parts.join(QStringLiteral(", "));
+}
+
+}  // namespace
+
+Choice choiceOf(Dim dim) { return static_cast<Choice>(dim); }
+Choice choiceOf(NumDim num) { return kNumericBase + static_cast<Choice>(num); }
+bool isNumeric(Choice choice) { return choice >= kNumericBase; }
+Dim dimOf(Choice choice) { return static_cast<Dim>(choice); }
+
+Axis axisOf(Choice choice) {
+    return isNumeric(choice) ? Axis::buckets(static_cast<NumDim>(choice - kNumericBase)) : Axis::category(dimOf(choice));
+}
+
+QString choiceName(Choice choice) {
+    if (isNumeric(choice)) {
+        for (const NumName& n : kNums)
+            if (choiceOf(n.num) == choice) return tr(n.name);
+        return {};
+    }
+    return dimName(dimOf(choice));
+}
+
+QVector<Choice> countChoices() {
+    QVector<Choice> out;
+    for (Dim d : {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Year, Dim::Month, Dim::Rating, Dim::Rejected, Dim::Picked,
+                  Dim::Edited, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword})
+        out.append(choiceOf(d));
+    for (const NumName& n : kNums) out.append(choiceOf(n.num));
+    return out;
+}
+
+QVector<Choice> axisChoices() {
+    QVector<Choice> out;
+    for (Choice c : countChoices())
+        if (c != choiceOf(Dim::Keyword) && c != choiceOf(Dim::ColorLabel)) out.append(c);
+    return out;
+}
+
+QVector<Dim> filterDims() {
+    return {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Context, Dim::Subject, Dim::Rating,
+            Dim::Rejected, Dim::Picked, Dim::Edited, Dim::Source, Dim::ColorLabel};
+}
+
+QString dimName(Dim dim) {
+    for (const DimName& d : kDims)
+        if (d.dim == dim) return tr(d.name);
+    return {};
+}
+
+QString measureName(Measure measure) {
+    for (const MeasureName& m : kMeasures)
+        if (m.measure == measure) return tr(m.name);
+    return {};
+}
+
+QVector<Measure> measures() {
+    QVector<Measure> out;
+    for (const MeasureName& m : kMeasures) out.append(m.measure);
+    return out;
+}
+
+QString fieldName(const std::string& field) {
+    for (const Named& f : kFields)
+        if (field == f.key) return tr(f.name);
+    return QString::fromStdString(field);
+}
+
+QString groupName(const std::string& group) {
+    for (const Named& g : kGroups)
+        if (group == g.key) return tr(g.name);
+    return QString::fromStdString(group);
+}
+
+QStringList summaryLabels() {
+    QStringList out;
+    for (Measure m : measures()) out << measureName(m);  // the ten measures, in the order of summaryValues
+    out << tr("Most used focal lengths") << tr("Most used lenses") << tr("Most used keywords") << tr("Metadata sources") << tr("Color labels");
+    return out;
+}
+
+QStringList summaryValues(const Summary& s) {
+    return {formatMeasure(Measure::Count, static_cast<double>(s.photos)),
+            statText(Measure::MedianFocalLength, s.focalLength),
+            statText(Measure::MedianAperture, s.aperture),
+            statText(Measure::MedianIso, s.iso),
+            statText(Measure::MedianShutterSpeed, s.shutterSpeed),
+            statText(Measure::AverageRating, s.rating),
+            statText(Measure::EditedRate, s.edited),
+            statText(Measure::RejectedRate, s.rejected),
+            statText(Measure::PickedRate, s.picked),
+            statText(Measure::KeywordRate, s.keyword),
+            topText(s.topFocalLengths),
+            topText(s.topLenses),
+            topText(s.topKeywords),
+            topText(s.topSources),
+            topText(s.topColorLabels)};
+}
+
+QString knownText(const Stat& stat) {
+    const QLocale locale;
+    return tr("known on %1 of %2 photos").arg(locale.toString(static_cast<qulonglong>(stat.known)), locale.toString(static_cast<qulonglong>(stat.total)));
+}
+
+QString categoryLabel(Dim dim, const std::string& key) {
+    const QString text = QString::fromStdString(key);
+    if (dim == Dim::Month) return QLocale().monthName(text.toInt(), QLocale::ShortFormat);
+    if (dim == Dim::Rejected || dim == Dim::Picked || dim == Dim::Edited) {
+        if (key == "true") return tr("Yes");
+        if (key == "false") return tr("No");
+    }
+    return text;
+}
+
+QString formatMeasure(Measure measure, double value) {
+    const QLocale locale;
+    switch (measure) {
+        case Measure::Count:
+            return locale.toString(static_cast<qlonglong>(std::llround(value)));
+        case Measure::MedianFocalLength:
+            return tr("%1 mm").arg(locale.toString(value, 'g', 4));
+        case Measure::MedianAperture:
+            return tr("f/%1").arg(locale.toString(value, 'g', 3));
+        case Measure::MedianIso:
+            return locale.toString(value, 'f', 0);
+        case Measure::MedianShutterSpeed:
+            if (value >= 1) return tr("%1 s").arg(locale.toString(value, 'g', 3));
+            return tr("1/%1 s").arg(locale.toString(static_cast<qlonglong>(std::llround(1.0 / value))));
+        case Measure::AverageRating:
+            return locale.toString(value, 'f', 1);
+        case Measure::EditedRate:
+        case Measure::RejectedRate:
+        case Measure::PickedRate:
+        case Measure::KeywordRate:
+            return locale.toString(value * 100, 'f', 0) + locale.percent();
+    }
+    return {};
+}
+
+}  // namespace sillage::app

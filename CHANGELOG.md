@@ -1,0 +1,222 @@
+# Changelog
+
+All notable changes to the project are recorded in this file.
+The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
+
+## [Unreleased]
+
+## [0.10.0-beta.1] - 2026-12-11
+
+First public pre-release.
+
+### Added
+
+- Packages, built by the CI and attached to a release by the release script of the workspace: a Windows installer
+  and a portable zip, a Debian package (amd64, and arm64 on a public repository) and an AppImage with its `.zsync`
+  file for AppImageUpdate. The Linux packages and `SHA256SUMS.txt` carry a detached GPG signature (`.asc`).
+- Windows packages bundle every library the program needs, found by following the dependencies of each program,
+  library and plugin (Qt itself, but also harfbuzz, freetype, ICU, the MinGW runtime...). They were checked on a
+  `PATH` without MSYS2. The installer is per-user by default and offers the right-click menu and the new-version
+  check as optional tasks; uninstalling removes its registry keys and keeps the user's catalogs and settings.
+- Linux installation rules (`cmake --install`): programs, desktop entry, AppStream description and icons, named
+  after `fr.morfredus.sillage`. The CI validates the desktop file and the AppStream file, installs the `.deb` with
+  `apt` and runs `sillage-cli --version` from it.
+- `scripts/linux/package-deb.sh`, `scripts/linux/package-appimage.sh` (linuxdeploy and its Qt plugin, pinned by
+  version and SHA-256), `scripts/windows/package-win.ps1` and `installer/sillage.iss`.
+- `docs/en/PACKAGING.md` and `docs/fr/PACKAGING.md`: what each package holds, how to build it, how to verify a
+  download (checksums and GPG signature).
+
+## [0.9.0] - 2026-12-11
+
+### Added
+
+- Application menus, as in the other programs of the family: File (New catalog, Open, Open recent, Index photos,
+  Show the catalog in its folder, Quit), Settings (Watched folders, Settings), Help (Help, Check for updates, About),
+  and a Quit button at the top right of the menu bar.
+- New catalog: asks for a name and a place and opens the indexing window; a name that exists is opened, never
+  overwritten. Catalogs are proposed in a `catalog` folder next to the program when it can be written, otherwise in
+  the personal data folder, or wherever the settings say. A catalog with no photo opens without trouble.
+- Watched folders window: lists the folders of the catalog, stops watching one (its photos leave the analyses,
+  nothing is erased) and watches it again. New in the catalog layer: `allFolders`, `removeFolder`, `restoreFolder`.
+- Settings window: the language (moved out of its own menu), the place of the catalogs, the new-version check and
+  the file manager entry.
+- New-version check against the GitHub releases, off by default, once a day, with an option for betas and release
+  candidates and a "check now" in the Help menu. The release choice and version comparison are in the engine
+  (`sillage::updates`) and tested without a network.
+- Right-click "Add to sillage" on a folder (Windows registry for the current user, Nautilus script and Dolphin
+  service menu on Linux), with a single running window that receives the folders (`sillage --add-folder PATH...`).
+- Help (F1): one page per language with screenshots, made from a made-up catalog by `tools/demo-catalog` and the
+  developer option `sillage CATALOG --help-shots DIR`. A test keeps the topics and the images complete in every page.
+- Tests for the catalog location, the file manager entry (on a throwaway registry key or home), the update check (a
+  local server), the single instance, the watched folders window, the main window and the help pages.
+
+### Changed
+
+- The application is split into a library of windows and a small `main`, so a test can build the real window.
+
+## [0.8.0] - 2026-12-11
+
+### Added
+
+- RawTherapee sidecars (`IMG.ARW.pp3`): the stars (a `Rank` of 0 is "not ranked" and says nothing), the color
+  label, the trash flag as a rejection, and the keywords of the metadata panel. New provider `rawtherapee`, with a
+  box in the indexing window and in `sillage-cli index`; the folder walk keeps `.pp3` files as sidecars. Read from
+  real RawTherapee 5.6 to 5.9 files.
+
+### Changed
+
+- SQLite 3.55.0 (public domain) is vendored in `third_party/sqlite` and compiled with the project, without dynamic
+  extension loading. A build and a package no longer need SQLite installed, every platform runs the same version,
+  and the executables carry no SQLite library. The checksum of the download is in `third_party/sqlite/README.md`.
+  CI no longer installs `libsqlite3-dev` nor the MSYS2 SQLite package.
+
+## [0.7.0] - 2026-12-11
+
+### Added
+
+- The application indexes from its window (File, Index photos, Ctrl+I): choose the catalog, add folders, pick the
+  sidecar sources and the ExifTool program, then Start. The pass runs in its own thread with a bar and the count
+  "X / N photos processed"; Stop ends it after the photo in hand, and the main window loads the catalog again when it
+  ends. The pass is an `IndexJob` with no window of its own, tested apart (`test_indexjob`).
+- `IndexOptions::cancelled`: a pass can be stopped between two files. It ends "interrupted", keeps what it read and
+  marks nothing gone.
+
+## [0.6.1] - 2026-12-11
+
+### Added
+
+- The application has its icon: the window, the taskbar and, on Windows, the executable itself (PNG files from 16 to 256 pixels embedded as resources, plus `app/resources/sillage.ico` and a resource script). The files are generated from `assets/sillage-icon.svg` (the 512-pixel PNG is kept for packaging).
+
+### Changed
+
+- The logo and the application icon are the hand-finished versions: the trail now starts at the center of the iris and flows in front of the lens. In the logo, the camera outline and the lettering take their color from a variable that follows the reader's color scheme (dark ink on a light background, light ink on a dark one).
+
+## [0.6.0] - 2026-12-11
+
+### Changed
+
+- A rating of 0 now means "not rated": the dataset builder stores it as absent, so it no longer counts as a
+  rating of zero in the average rating, the rating distribution, the rating filter or the data quality report
+  (a catalog or an XMP file writes 0 for an unrated photo). This is the one deliberate difference from the Photo
+  page of morfAnalytics, which counts it; the characterization oracle applies the same rule to the data it feeds the
+  page, and `golden.json` is regenerated (only the rating figures move).
+
+### Added
+
+- `assets/sillage-logo.svg` (logo: camera, iris and trail, with the name drawn as vector paths, dark or light ink following the viewer's color scheme) and `assets/sillage-icon.svg` (application icon, 512 by 512).
+- The application (`app/`, Qt 6 Widgets, built with `-DSILLAGE_BUILD_APP=ON` or the `mingw-app` and `linux-app` presets): a first window that opens a catalog written by `sillage-cli index` (or by morfPhoto), groups the photos by any dimension of the engine and shows the counts as a bar chart, with the number of known, absent and unusable photos below. It asks the engine and calculates nothing.
+- Charts drawn with plain QPainter (`sillage_charts`), without Qt Charts: the layout of the bars is computed apart from the painting and tested, and the drawing is checked in an image without any window. Colours follow the palette, so a dark theme works.
+- English and French interface. The source texts are English; each other language is one `app/i18n/sillage_<code>.ts` file embedded in the program, found by itself by the Language menu. The engine returns neutral keys and the window chooses the words, month names included.
+- Filter panel: it lists, for each category (camera, lens, file type, context, subject, rating, rejected, picked, edited, metadata source, color label), the values the catalog really holds with their counts, and a range of years. What it gives back is an engine `Filter`, so the selection is the engine's. The checks are kept when the list is rebuilt, and the number of photos selected is shown in the status bar.
+- Cross table tab: any two groupings crossed (the categories of the engine, or the buckets of focal length, aperture, ISO and shutter speed) with one measure in each cell (number of photos, medians, average rating, shares), drawn as a heat map in QPainter. A cell where no photo has the information is hatched, never drawn as zero, and the caption says how many photos were left out because a value was missing or unusable.
+- Counts tab: the numeric dimensions (focal length, aperture, ISO, shutter speed) can be grouped too, with their buckets in natural order.
+- The words a person reads (units such as `35 mm`, `f/2.8`, `1/250 s`, `42%`, month names, Yes and No) live in one place, `Labels`, and are tested without a window.
+- Data quality tab: for every field of the engine's report, how many of the selected photos have it, lack it (absent) or carry a value that cannot be read (unusable, in red), with the known share, and for each group of fields how many photos are complete and how many have nothing known. It follows the filters of the left panel.
+- Comparison tab: two groups of photos, each with its own conditions (the same panel as the filters, the left panel is hidden here), summarised side by side by the engine: number of photos, medians of focal length, aperture, ISO and shutter speed, average rating, shares of edited, rejected, picked and keyworded photos, and the most used focal lengths, lenses, keywords, metadata sources and color labels. A value that no photo of the group has reads "no data", never zero, and its tooltip says on how many photos it stands.
+- CI: a Linux job builds and tests the application on Qt 6.4, and the Windows job builds it with the engine.
+
+## [0.5.2] - 2026-12-11
+
+### Changed
+
+- Windows folder walk: it now uses the system's own listing (`FindFirstFileEx` with large fetches), which gives name, kind, size and date in one call. About 63,000 files of a real library take about 0.5 s instead of about 16 s, with exactly the same files, types, sizes and dates (compared with the previous walk, itself identical to morfPhoto's Qt scanner). Links and other reparse points still go through the standard library, so they are judged as before. Linux keeps the standard library's walk; both share the code that sorts a file into images and sidecars.
+
+## [0.5.1] - 2026-12-11
+
+Code cleanup and one speed fix; no change of behaviour.
+
+### Changed
+
+- The text helpers (`trim`, `lowerAscii`, `upperAscii`, `join`, `split`, number parsing, UTF-8 repair) now live in the core (`sillage/text.h`) and are shared by the providers. The context reader, the folder walk and the indexer no longer carry their own copies, and the context reader trims Unicode white space like the sidecar readers do.
+- The indexing pass reads a file once through one helper instead of three copies of the same four lines; the comma and semicolon joins are one function.
+- Section banners made of dashes are plain comments. The tests share one `tests/testfiles.h` (temporary folder, file read and write, test JPEG) instead of six copies of the same lines.
+
+### Fixed
+
+- Reading a sidecar or a context file allocated and cleared 16 MB each time, whatever the file's size; it now reads only what the file holds. A year of a real library (2,045 photos) is indexed in about 63 s instead of about 107 s, with the same dataset as morfPhoto's.
+
+## [0.5.0] - 2026-12-11
+
+Stage D: the engine indexes photo folders on its own.
+
+### Added
+
+- Indexing pass (`index/`, no Qt): `runIndex` walks the active folders, reads new or changed files with ExifTool (all of them in full mode), reads each photo's sidecars when their digest changed, and writes the catalog, with morfPhoto's rules step for step. A source that vanishes mid-pass leaves its folder as it is (nothing marked gone, pass "interrupted"); a failed read keeps the old values; a removable disk's files are never marked gone; writes go in batches closed around each slow read; the progress callback moves after each file read. The library digest is morfPhoto's own (SHA-1 of the providers and each sidecar's name, size and date). The context files (`.morfphoto.json`) are read too: see below.
+- Catalog writes (`providers/sqlite`, `Catalog`): folders, files, runs and errors, the library, transactions; a base opened for writing has foreign keys on and the WAL journal, as morfPhoto's.
+- Tests: `test_indexer` (a whole pass with a real ExifTool: first pass, idempotence, changed, vanished and returned files, full mode, unreachable source, chosen folders, roots, library off, ExifTool missing; SHA-1 vectors) and a manual differential check (`tools/index-diff`): a year of a real library indexed by sillage gives the same dataset as morfPhoto's own export of the same photos, 1,237 photos, every cell and state identical.
+- `docs/en|fr/INDEXING.md`.
+- Folder walk (`providers/fs`, standard C++17, no Qt): `scanFolder` lists the images and the sidecar files (`.xmp`, `.dop` by default, configurable) of a watched folder with type, size and date, using morfPhoto's rules (23 RAW extensions plus JPEG, TIFF, HEIC, PNG and WebP; extension after the last dot, lowercase; a link to a file counts, a dead link does not). An interrupted walk (the source vanishes, or the file system fails) is reported incomplete with its reason, never as a short full list. Also `isWithinRoots` (`..` and links resolved, case-insensitive on Windows) and `probeAccessible` (a timeout around a possibly dead network mount). File dates are seconds since 1970 whatever the file system's clock.
+- Tests: `test_scanner` (a built tree, the interruption, roots, reachability, links where they can be made) and a manual differential check (`tools/scan-diff`) against morfPhoto's own Qt scanner on a real library: 63,566 files and sidecars, the same set with the same types, sizes and dates. On Windows the walk is slower than Qt's (about 16 s against 1.4 s for 63,000 files), noted in `docs/en|fr/SCANNER.md`.
+- Catalog database (`providers/sqlite`, system SQLite, no Qt): morfPhoto's schema, version 8, table for table (migrations 1 to 8, each in its own transaction with the version sealed inside, a newer base refused), opened read-only without ever modifying the file or read-write. `loadDataset` turns the analysable photos of a base into an engine dataset with morfPhoto's own query (NULL is absent, an unreadable date is unusable, labels and keywords known only when the main version's sidecar carries them, the image's position first then a sidecar's, folder labels), and the shot fingerprint (FNV-1a 64 bits, name lowercased with the simple Unicode mappings). A base older than 8 loads without the library, with a warning.
+- Tests: `test_sqlite` (a base filled by hand) and a manual differential check (`tools/dataset-diff`) of the dataset read from a real morfPhoto base against morfPhoto's own JSON export of the same base: 26,203 photos, every cell and state, no difference.
+- `docs/en|fr/DATABASE.md`. The CI installs the SQLite development files (apt on Linux, pacman on Windows).
+- ExifTool provider (`providers/exiftool`, standard C++, no Qt, no process): the arguments to send (the same tag list as morfPhoto), guards for file names that would inject arguments or be read as options, the end-of-answer marker, reading of the JSON answer (date, make, model, lens, focal lengths, aperture, shutter speed readable and numeric, ISO, compensation, rating, position), the embedded XMP (`file` provider) read from the raw tags, and `applyExif` which fills the engine's fields with the three states (answered and present, answered and missing, could not be read or understood).
+- Tests on invented answers (`test_exiftool`), and a manual differential check (`tools/exiftool-diff`) against morfPhoto's original Qt code on real ExifTool output: 8,033 images from seven makes, no difference (reading and embedded XMP).
+- `ExifToolSession` (`sillage/exiftool_session.h`): runs ExifTool as one persistent process (`-stay_open`) and reads files one by one, with `probe` to check the binary at startup. The process is started with the operating system's own API (`posix_spawn` on Linux, `CreateProcess` on Windows): no Qt, and no change to the host's signal handling (a write to a dead process cannot raise SIGPIPE in the host). An answer ends at a numbered marker; without an answer in time, or when the process disappears, it is killed and a new one starts for the next file, so one bad file cannot shift the answers after it. Without `-stay_open`, or when the persistent process cannot start, each file gets its own process with the arguments sent on its input: on Windows ExifTool does not read a non-ASCII file name from the command line.
+- Tests: `test_exiftool_session` (a real ExifTool on tiny JPEG files written by the test, both modes, accents, spaces and a marker lookalike in the names; skipped when ExifTool is not installed) and `test_exiftool_fake` (POSIX: a stand-in shell script that speaks the protocol, covering 50 files in a row, an error answer, a process that dies, a process that stops answering).
+- `docs/en|fr/EXIFTOOL.md`.
+
+- Folder context (`providers/context`, standard C++, no Qt): `parseContext` reads a `.morfphoto.json` with morfPhoto's contract (`morfphoto-context/2`) and rules: `schema` and `context` required, `subject` too from schema 2, text trimmed and upper-cased, a value outside the 7 contexts and 6 subjects kept and warned, a newer schema read as well as possible. The indexing pass reads a folder's file when it is new or its date changed, forgets it when gone, and logs an invalid file as a `context` error; `Catalog` writes the `folder_contexts` table. `fileModifiedTime` in `providers/fs`. Test `test_context`; `test_indexer` covers a changed, a removed and a broken context file. Checked against morfPhoto's export on a year of a real library that holds context files: 2,045 photos, every cell identical, context and subject included.
+- `sillage-cli index CATALOG --root DIR [--folder DIR] [--provider NAME] [--full] [--exiftool FILE]`: one indexing pass into a catalog, counts printed as JSON. `--catalog FILE` on the analysis commands reads the photos straight from a catalog made by sillage or morfPhoto. Test `test_cli_index`.
+- Documentation: `INDEXING.md` and `API.md` (en, fr) cover the context file and the two commands.
+
+### Fixed
+
+- Tests: temporary folders were named with `std::rand()`, which repeats from one run to the next; they now use the clock. A test held a reference into a dataset whose owner was already gone, which crashed about one run in four on Windows.
+
+### Documentation
+
+- Architecture: new "Origin of the engine" section (en, fr): the sidecar and merge rules come from morfPhoto, the statistics from the Photo page of morfAnalytics; what is new in the engine.
+
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- Sidecar readers (`providers/sidecars`, standard C++, no Qt, no file access: the caller hands over the bytes): a bounded XMP reader (namespaces, entities, CDATA, ISO-8859-1 declared in the prolog; a truncated document keeps what was read), darktable and generic XMP (rating, rejected, color labels, hierarchical keywords, edited, position, title, rights), Lightcraft (`lc:flag`), DxO PhotoLab (`.dop` nested tables), matching of sidecars to images by name (`IMG.ARW.xmp`, `IMG.xmp`, darktable copies `IMG_02.ARW.xmp`, `IMG.ARW.dop`), and the field-by-field merge of providers with the same rules as morfPhoto (best ranked provider first; one "rejected" or "edited" wins).
+- `applyLibrary`: fills the engine's library fields from a merged result. A field nobody states stays Absent, but becomes Unusable when one of the photo's sidecars could not be read, so the quality report tells "no sidecar says it" from "a sidecar says something we cannot read".
+- Tests on invented sidecars (`test_sidecars`), and a manual differential check (`tools/sidecar-diff`) against morfPhoto's original Qt reader: on a real library of 26,547 images with 36,894 sidecars (darktable and generic XMP, Lightcraft, DxO), both give the same result for every image (sidecars found and readable, merged versions, sources, position). 37 sidecars are unreadable in both.
+- `docs/en|fr/SIDECARS.md`: providers, merge rules, the three states, limits.
+
+## [0.3.0] - 2026-12-11
+
+Second milestone: the engine is checked against the page it replaces, and tells how complete the data is.
+
+### Added
+
+- Non-regression test against the Photo page of morfAnalytics (`test_characterization`): 28 filter scenarios, 63 cross tabulations (9 pairs of axes with 7 measures) and 4 group summaries, run through the engine and compared with the numbers the original page code gives on a synthetic dataset of 600 invented photos with missing values on purpose. Nothing real is stored, and the test needs no JavaScript.
+- `tools/oracle/`: `make-synthetic.js` (the dataset, fixed seed) and `run-oracle.js` (runs the functions of the page, read from a morfAnalytics checkout and not copied, and writes `golden.json`). The page labels are translated to the neutral keys the engine returns.
+- `docs/en/TESTING.md` and `docs/fr/TESTING.md`: how the comparison works and how to refresh the expected results.
+- Data quality (`quality`): for any set of photos, how many have each field (`taken_at`, `camera`, `lens`, `focal_length`, `aperture`, `iso`, `shutter_speed_s`, `latitude`, `longitude`, `rating`, `rejected`, `edited_any`, `picked`, `keywords`, `color_labels`, `source`) as known, absent or unusable, and per group (shooting, place, development) how many photos have all its fields and how many have none. Typed (`quality`), JSON (`op: quality`) and command line (`sillage-cli quality`), identical through the three ways.
+- Architecture note on sidecars: universal, one provider per format, merged field by field; first readers planned are those of morfPhoto (darktable, generic XMP, DxO PhotoLab, Lightcraft, embedded XMP), RawTherapee as first candidate.
+- Architecture note on languages: the interface is bilingual (English, French) and open to more, the engine only returns neutral keys.
+
+## [0.2.0] - 2026-12-11
+
+First milestone: the engine without interface, fed by a dataset and reachable four ways.
+
+### Added
+
+- Engine data model (`core`): a value is Known, Absent or Unusable (`Value<T>`), and statistics will only use the first. Columnar `Dataset` (immutable snapshot, one state per row and column, dictionaries for text, lists for keywords and labels), `Photo` row and `DatasetBuilder` for hosts.
+- Shooting time as wall-clock seconds with strict parsing (`parseLocalDateTime`): date or date and time, `-` or `:` separators, no time zone guessed, impossible dates refused.
+- JSON dataset import (`providers/json-dataset`): reads the columnar form published by morfPhoto. Null is Absent; a wrong type, a code out of range or a malformed date is Unusable; a column of the wrong length refuses the whole document; skipped columns and folder entries are reported as warnings. Checked on a real library of 26 203 photos: no error, no unusable value, 132 ms.
+- Vendored nlohmann/json 3.12.0 (MIT), listed in `THIRD_PARTY_NOTICES.md`.
+- First calculations (`core/analysis.h`): `select` (a `Filter` with several choices per dimension as an OR and the dimensions together as an AND, numeric ranges, a year period, cameras left out of the practice or owned), `countBy` (one row per value, a photo with several keywords or labels counts once per value) and `histogram` (default buckets for focal length, aperture, ISO and shutter speed, or buckets given by the caller). Every result says how many photos lack the information and why (absent or unusable), so a percentage can say what it was computed on.
+- Measures (`measure`): median focal length, aperture, ISO and shutter speed, average rating, and the edited, rejected, picked and keyword rates. Each comes with the number of photos that had the information, and with no value at all (never a 0) when none had.
+- Cross tabulation (`crossTab`): two axes among the text and integer dimensions or numeric buckets, one measure per cell, rows and columns in a natural order (numeric for year, month and rating, bucket order for ranges). A photo whose value is missing on either axis is counted as unclassified instead of being dropped silently. Keyword and color label cannot be an axis.
+- Group summary (`summarize`): the same figures for any set of photos (medians, rates, top three focal lengths, lenses, keywords, sources and labels), so two groups are compared with one way of counting.
+- Public interface (`api/`): `sillage::Engine` with typed calls (count, histogram, matrix, summary) and one JSON dispatcher (`call`) with the operations `describe`, `load`, `count`, `histogram`, `matrix`, `summary` and `compare`. The JSON form is built on the typed form, not beside it. A misspelled filter is an error, never an empty filter; failures carry a code and never throw through the interface. Documented in `docs/en/API.md` and `docs/fr/API.md`.
+- C interface (`sillage.h`, shared library `sillage_c`): `sillage_create`, `sillage_call`, `sillage_free_string`, `sillage_destroy`, with one function for every operation so the header never changes when an operation is added. No C++ runtime to ship next to it on Windows.
+- Command line `sillage-cli`: `describe`, `count`, `histogram`, `matrix`, `summary`, `call` and `serve --stdio` (one JSON request per line). It is a client of the dispatcher like any other. On Windows its pipes are binary, so a message ends with a line feed and never a carriage return. About 0.2 s on a library of 26 203 photos, loading included.
+- Tests: the typed and JSON forms agree, the C header compiles as C, and the same requests give identical answers through C++, the C interface and the command line.
+- Year and month are derived from the shooting time when a photo is added, with its state.
+- Checked against the Photo page of morfAnalytics on a real library of 26 203 photos: 17 filter scenarios (camera, period, rating, keyword, folder, type, context and subject, focal length, ISO, picked, edited, source, cameras left out or owned, month in a period), 323 comparisons of counts and histograms, 63 cross tabulations with their 7 measures and 4 group summaries, no difference.
+- Tests: dates, dataset, calculations, and the import with a synthetic five-row dataset covering every state.
+
+## [0.1.0] - 2026-12-11
+
+### Added
+
+- Repository skeleton: CMake project and presets (`linux`, `linux-arm64`, `mingw`), an empty C++17 engine library (`sillage_core`) that exposes only its version, and a smoke test.
+- Continuous integration: engine built and tested without Qt (with a guard against Qt includes outside `app/`), Linux ARM64 on public repositories, Windows (MSYS2 UCRT64).
+- Community files: contributing guide, security policy, code of conduct, issue forms (bug, feature, integration, new metadata source, question, documentation), pull request template, dependabot for the workflow actions. English and French.
+- Licensing policy: GPL-3.0-only or a commercial license, described in `LICENSING.md` (draft).

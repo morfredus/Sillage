@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+"""Builds a made-up catalog for the screenshots of the help: no real photo, no real path, no real person.
+
+The catalog is created by the program itself (an empty pass over an empty folder gives the current schema), then
+filled with invented photos taken with invented cameras. The same seed always gives the same catalog.
+
+    make-demo-catalog.py CATALOG --cli PATH_TO_sillage-cli
+"""
+import argparse
+import json
+import os
+import random
+import sqlite3
+import subprocess
+import sys
+import tempfile
+
+CAMERAS = [  # make, model, lens, focal range, weight
+    ("Demo", "Alpha 1", "Demo 35mm F1.8", (35, 35), 5),
+    ("Demo", "Alpha 1", "Demo 24-70mm F2.8", (24, 70), 4),
+    ("Demo", "Beta Mark II", "Demo 85mm F1.4", (85, 85), 3),
+    ("Demo", "Beta Mark II", "Demo 70-200mm F4", (70, 200), 2),
+    ("Sample", "Pocket R", "Sample 18.3mm F2.8", (18, 18), 4),
+]
+KEYWORDS = ["street", "portrait", "landscape", "family", "travel", "night", "macro"]
+SOURCES = ["xmp", "darktable", "dop"]
+FOLDERS = ["Photos/2022", "Photos/2023", "Photos/2024", "Photos/2025"]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("catalog")
+    ap.add_argument("--cli", required=True)
+    ap.add_argument("--photos", type=int, default=1800)
+    args = ap.parse_args()
+    if os.path.exists(args.catalog):
+        sys.exit("refusing to overwrite " + args.catalog)
+
+    # The program creates the catalog: an empty folder is enough to get the whole schema.
+    with tempfile.TemporaryDirectory() as empty:
+        subprocess.run([args.cli, "index", args.catalog, "--root", empty], check=True, stdout=subprocess.DEVNULL)
+
+    rnd = random.Random(2026)
+    db = sqlite3.connect(args.catalog)
+    now = "2026-12-01 10:00:00"
+    db.execute("DELETE FROM folders")
+    for i, name in enumerate(FOLDERS, 1):
+        db.execute("INSERT INTO folders (id, path, root_path, label, recursive, enabled, added_at, last_scan_at)"
+                   " VALUES (?,?,?,?,1,1,?,?)", (i, "D:/Photos/" + name.split("/")[1], "D:/Photos", name.split("/")[1], now, now))
+    weights = [c[4] for c in CAMERAS]
+    for n in range(args.photos):
+        folder = rnd.randint(1, len(FOLDERS))
+        year = 2021 + folder
+        make, model, lens, (f0, f1), _ = rnd.choices(CAMERAS, weights)[0]
+        focal = float(rnd.choice([f0, f1, (f0 + f1) // 2]) if f0 != f1 else f0)
+        taken = "%d-%02d-%02d %02d:%02d:%02d" % (year, rnd.randint(1, 12), rnd.randint(1, 28), rnd.randint(7, 21), rnd.randint(0, 59), rnd.randint(0, 59))
+        iso = rnd.choice([100, 200, 400, 800, 1600, 3200])
+        aperture = rnd.choice([1.4, 1.8, 2.8, 4.0, 5.6, 8.0])
+        shutter_s = rnd.choice([1 / 1000, 1 / 500, 1 / 250, 1 / 125, 1 / 60, 1 / 30])
+        path = "D:/Photos/%d/IMG_%04d.ARW" % (year, n)
+        cur = db.execute(
+            "INSERT INTO files (folder_id, path, directory, filename, extension, file_type, size, mtime, state, exif_ok,"
+            " first_seen_at, last_seen_at, last_indexed_at, taken_at, make, camera_model, lens, focal_length, focal_length_35mm,"
+            " aperture, shutter_speed, shutter_speed_s, iso, rating)"
+            " VALUES (?,?,?,?,'arw','raw',1000000,1,'present',1,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (folder, path, "D:/Photos/%d" % year, "IMG_%04d.ARW" % n, now, now, now, taken, make, model, lens, focal, focal,
+             aperture, "1/%d" % round(1 / shutter_s), shutter_s, iso, rnd.choice([0, 0, 0, 3, 4, 5])))
+        fid = cur.lastrowid
+        edited = rnd.random() < 0.35
+        rejected = rnd.random() < 0.08
+        src = rnd.choice(SOURCES) if (edited or rejected or rnd.random() < 0.3) else None
+        vid = db.execute(
+            "INSERT INTO library_versions (file_id, version, is_copy, rating, rejected, labels, edited, sources, picked)"
+            " VALUES (?,0,0,?,?,0,?,?,?)",
+            (fid, rnd.choice([None, 3, 4, 5]), int(rejected) if src else None, int(edited) if src else None,
+             json.dumps({"rating": src, "keywords": src, "color_labels": src} if src else {}), None)).lastrowid
+        for k in rnd.sample(KEYWORDS, rnd.randint(0, 3)):
+            db.execute("INSERT OR IGNORE INTO library_keywords (version_id, keyword) VALUES (?,?)", (vid, k))
+        db.execute("INSERT INTO library_files (file_id, fingerprint, versions, main_source) VALUES (?,?,1,?)", (fid, "%016x" % n, src))
+        if src:
+            db.execute("INSERT INTO library_sidecars (file_id, name, source, readable) VALUES (?,?,?,?)",
+                       (fid, "IMG_%04d.ARW.xmp" % n, src, 0 if rnd.random() < 0.02 else 1))
+    db.commit()
+    db.close()
+    print("demo catalog:", args.catalog, args.photos, "photos")
+
+
+if __name__ == "__main__":
+    main()

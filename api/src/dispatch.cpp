@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+// The JSON form of the engine: parses a request into the typed calls of Engine and writes the
+// result back. Nothing is calculated here.
+#include <nlohmann/json.hpp>
+
+#include "sillage/engine.h"
+#include "sillage/version.h"
+
+namespace sillage {
+
+namespace {
+
+using json = nlohmann::json;
+
+struct RequestError {
+    std::string code;
+    std::string message;
+};
+
+// Names used on the wire
+
+struct DimName { const char* name; Dim dim; };
+constexpr DimName kDims[] = {
+    {"camera", Dim::Camera},   {"lens", Dim::Lens},       {"file_type", Dim::FileType},
+    {"folder", Dim::Folder},   {"context", Dim::Context}, {"subject", Dim::Subject},
+    {"year", Dim::Year},       {"month", Dim::Month},     {"rating", Dim::Rating},
+    {"rejected", Dim::Rejected}, {"picked", Dim::Picked}, {"edited", Dim::Edited},
+    {"source", Dim::Source},   {"color_label", Dim::ColorLabel}, {"keyword", Dim::Keyword}};
+
+struct NumName { const char* name; NumDim dim; };
+constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"aperture", NumDim::Aperture},
+                             {"iso", NumDim::Iso}, {"shutter_speed", NumDim::ShutterSpeed}};
+
+struct MeasureName { const char* name; Measure what; };
+constexpr MeasureName kMeasures[] = {
+    {"count", Measure::Count},
+    {"median_focal_length", Measure::MedianFocalLength},
+    {"median_aperture", Measure::MedianAperture},
+    {"median_iso", Measure::MedianIso},
+    {"median_shutter_speed", Measure::MedianShutterSpeed},
+    {"average_rating", Measure::AverageRating},
+    {"edited_rate", Measure::EditedRate},
+    {"rejected_rate", Measure::RejectedRate},
+    {"picked_rate", Measure::PickedRate},
+    {"keyword_rate", Measure::KeywordRate}};
+
+constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "quality"};
+
+const Dim* dimByName(const std::string& n) {
+    for (const DimName& e : kDims) if (n == e.name) return &e.dim;
+    return nullptr;
+}
+const NumDim* numByName(const std::string& n) {
+    for (const NumName& e : kNums) if (n == e.name) return &e.dim;
+    return nullptr;
+}
+
+[[noreturn]] void fail(const char* code, const std::string& message) { throw RequestError{code, message}; }
+
+// Reading a request
+
+std::vector<std::string> readStrings(const json& v, const std::string& where) {
+    if (!v.is_array()) fail("bad_request", where + " must be an array");
+    std::vector<std::string> out;
+    for (const json& e : v) {
+        if (e.is_string()) out.push_back(e.get<std::string>());
+        else if (e.is_boolean()) out.push_back(e.get<bool>() ? "true" : "false");
+        else if (e.is_number_integer()) out.push_back(std::to_string(e.get<long long>()));
+        else fail("bad_request", where + " holds a value that is not a text, a whole number or a boolean");
+    }
+    return out;
+}
+
+std::vector<Range> readRanges(const json& v, const std::string& where) {
+    if (!v.is_array()) fail("bad_request", where + " must be an array of {min, max, label}");
+    std::vector<Range> out;
+    for (const json& e : v) {
+        if (!e.is_object() || !e.contains("min") || !e.contains("max") || !e["min"].is_number() || !e["max"].is_number())
+            fail("bad_request", where + " holds a range without numeric min and max");
+        Range r;
+        r.min = e["min"].get<double>();
+        r.max = e["max"].get<double>();
+        r.label = e.value("label", std::string());
+        out.push_back(r);
+    }
+    return out;
+}
+
+Filter readQuery(const json& q) {
+    Filter f;
+    if (q.is_null()) return f;  // no query: every photo
+    if (!q.is_object()) fail("bad_request", "query must be an object");
+    for (const auto& entry : q.items()) {
+        const std::string& key = entry.key();
+        const json& v = entry.value();
+        if (key == "excluded_cameras") f.excludedCameras = readStrings(v, key);
+        else if (key == "owned_cameras") f.ownedCameras = readStrings(v, key);
+        else if (key == "filters") {
+            if (!v.is_object()) fail("bad_request", "filters must be an object");
+            for (const auto& fe : v.items()) {
+                const std::string& name = fe.key();
+                if (name == "year" && fe.value().is_object()) {  // a period rather than a list of years
+                    const json& p = fe.value();
+                    if (p.contains("from")) f.yearFrom = p["from"].get<int>();
+                    if (p.contains("to")) f.yearTo = p["to"].get<int>();
+                } else if (const Dim* d = dimByName(name)) {
+                    f.categories[*d] = readStrings(fe.value(), "filters." + name);
+                } else if (const NumDim* n = numByName(name)) {
+                    f.ranges[*n] = readRanges(fe.value(), "filters." + name);
+                } else {
+                    fail("bad_request", "unknown filter: " + name);
+                }
+            }
+        } else {
+            fail("bad_request", "unknown query field: " + key);
+        }
+    }
+    return f;
+}
+
+Axis readAxis(const json& req, const char* field) {
+    if (!req.contains(field) || !req[field].is_string()) fail("bad_request", std::string(field) + " is required (a dimension name)");
+    const std::string name = req[field].get<std::string>();
+    if (const Dim* d = dimByName(name)) return Axis::category(*d);
+    if (const NumDim* n = numByName(name)) return Axis::buckets(*n);
+    fail("bad_request", "unknown dimension: " + name);
+}
+
+// Writing a result
+
+json statJson(const Stat& s) {
+    return {{"value", s.value ? json(*s.value) : json(nullptr)}, {"known", s.known}, {"total", s.total}};
+}
+
+json rowsJson(const std::vector<CountRow>& rows) {
+    json a = json::array();
+    for (const CountRow& r : rows) {
+        json o = {{"key", r.label}, {"count", r.count}};
+        if (r.range) { o["min"] = r.range->min; o["max"] = r.range->max; }
+        a.push_back(o);
+    }
+    return a;
+}
+
+json countsJson(const Counts& c) {
+    return {{"total", c.total}, {"known", c.known}, {"absent", c.absent}, {"unusable", c.unusable}, {"rows", rowsJson(c.rows)}};
+}
+
+json summaryJson(const Summary& s) {
+    return {{"photos", s.photos},
+            {"median_focal_length", statJson(s.focalLength)}, {"median_aperture", statJson(s.aperture)},
+            {"median_iso", statJson(s.iso)}, {"median_shutter_speed", statJson(s.shutterSpeed)},
+            {"average_rating", statJson(s.rating)}, {"edited_rate", statJson(s.edited)},
+            {"rejected_rate", statJson(s.rejected)}, {"picked_rate", statJson(s.picked)},
+            {"keyword_rate", statJson(s.keyword)},
+            {"top_focal_lengths", rowsJson(s.topFocalLengths)}, {"top_lenses", rowsJson(s.topLenses)},
+            {"top_keywords", rowsJson(s.topKeywords)}, {"top_sources", rowsJson(s.topSources)},
+            {"top_color_labels", rowsJson(s.topColorLabels)}};
+}
+
+json qualityJson(const Quality& q) {
+    json fields = json::array(), groups = json::array();
+    for (const FieldQuality& f : q.fields)
+        fields.push_back({{"field", f.field}, {"group", f.group}, {"known", f.known}, {"absent", f.absent}, {"unusable", f.unusable}});
+    for (const GroupQuality& g : q.groups)
+        groups.push_back({{"group", g.group}, {"fields", g.fields}, {"complete", g.complete}, {"empty", g.empty}});
+    return {{"photos", q.photos}, {"fields", fields}, {"groups", groups}};
+}
+
+json matrixJson(const Matrix& m) {
+    json cells = json::array();
+    const std::size_t cols = m.colLabels.size();
+    for (std::size_t r = 0; r < m.rowLabels.size(); ++r) {
+        json line = json::array();
+        for (std::size_t c = 0; c < cols; ++c) {
+            const Cell& cell = m.cells[r * cols + c];
+            json o = statJson(cell.stat);
+            o["photos"] = cell.photos;
+            line.push_back(o);
+        }
+        cells.push_back(line);
+    }
+    return {{"rows", m.rowLabels}, {"cols", m.colLabels}, {"cells", cells},
+            {"classified", m.classified}, {"unclassified", m.unclassified}};
+}
+
+}  // namespace
+
+std::string Engine::call(std::string_view text) {
+    json id = nullptr;
+    const auto reply = [&id](bool ok, json body) {
+        json r = {{"v", kApiVersion}, {"id", id}, {"ok", ok}};
+        r[ok ? "result" : "error"] = std::move(body);
+        return r.dump();
+    };
+    try {
+        const json req = json::parse(text.begin(), text.end(), nullptr, false);
+        if (req.is_discarded()) fail("bad_json", "the request is not valid JSON");
+        if (!req.is_object()) fail("bad_request", "the request must be an object");
+        if (req.contains("id")) id = req["id"];
+        if (req.contains("v") && (!req["v"].is_number_integer() || req["v"].get<int>() != kApiVersion))
+            fail("unsupported_version", "this engine speaks version " + std::to_string(kApiVersion));
+        if (!req.contains("op") || !req["op"].is_string()) fail("bad_request", "op is required");
+        const std::string op = req["op"].get<std::string>();
+        const json noQuery = nullptr;
+        const auto query = [&](const char* field) { return readQuery(req.contains(field) ? req[field] : noQuery); };
+
+        if (op == "describe") {
+            json dims = json::array(), nums = json::array(), meas = json::array(), ops = json::array();
+            for (const DimName& e : kDims) dims.push_back(e.name);
+            for (const NumName& e : kNums) nums.push_back(e.name);
+            for (const MeasureName& e : kMeasures) meas.push_back(e.name);
+            for (const char* e : kOperations) ops.push_back(e);
+            return reply(true, {{"api_version", kApiVersion}, {"engine_version", version()},
+                                {"loaded", data_ != nullptr}, {"rows", data_ ? data_->rows() : 0},
+                                {"dimensions", dims}, {"numeric_dimensions", nums},
+                                {"measures", meas}, {"operations", ops}});
+        }
+        if (op == "load") {
+            if (!req.contains("dataset")) fail("bad_request", "dataset is required");
+            const LoadReport rep = loadDatasetJson(req["dataset"].dump());
+            if (!rep.ok) fail("bad_dataset", rep.error);
+            return reply(true, {{"rows", rep.rows}, {"warnings", rep.warnings}});
+        }
+        if (!data_) fail("no_dataset", "load a dataset first");
+
+        if (op == "count") {
+            const Filter f = query("query");
+            json known = json::object();
+            std::size_t total = 0;
+            for (const DimName& e : kDims) {
+                const Counts c = count(f, e.dim);
+                known[e.name] = c.known;
+                total = c.total;
+            }
+            return reply(true, {{"total", total}, {"known", known}});
+        }
+        if (op == "histogram") {
+            const Filter f = query("query");
+            if (!req.contains("dim") || !req["dim"].is_string()) fail("bad_request", "dim is required");
+            const std::string name = req["dim"].get<std::string>();
+            if (const NumDim* n = numByName(name))
+                return reply(true, countsJson(histogram(f, *n, req.contains("ranges") ? readRanges(req["ranges"], "ranges") : std::vector<Range>{})));
+            if (const Dim* d = dimByName(name)) return reply(true, countsJson(count(f, *d)));
+            fail("bad_request", "unknown dimension: " + name);
+        }
+        if (op == "matrix") {
+            const Filter f = query("query");
+            Measure what = Measure::Count;
+            if (req.contains("measure")) {
+                bool found = false;
+                for (const MeasureName& e : kMeasures)
+                    if (req["measure"] == e.name) { what = e.what; found = true; }
+                if (!found) fail("bad_request", "unknown measure");
+            }
+            const Matrix m = matrix(f, readAxis(req, "rows"), readAxis(req, "cols"), what);
+            if (!m.error.empty()) fail("bad_request", m.error);
+            return reply(true, matrixJson(m));
+        }
+        if (op == "summary") return reply(true, summaryJson(summary(query("query"))));
+        if (op == "quality") return reply(true, qualityJson(quality(query("query"))));
+        if (op == "compare")
+            return reply(true, {{"a", summaryJson(summary(query("query_a")))}, {"b", summaryJson(summary(query("query_b")))}});
+        fail("unknown_op", "unknown operation: " + op);
+    } catch (const RequestError& e) {
+        return reply(false, {{"code", e.code}, {"message", e.message}});
+    } catch (const std::exception& e) {  // for instance a number of the wrong type inside a valid request
+        return reply(false, {{"code", "bad_request"}, {"message", e.what()}});
+    }
+}
+
+}  // namespace sillage

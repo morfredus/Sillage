@@ -1,0 +1,84 @@
+# La passe d'indexation
+
+`runIndex` met le catalogue à jour d'après les dossiers surveillés. Il orchestre les fournisseurs (le parcours des
+dossiers, ExifTool, les lecteurs de sidecars, le catalogue) et n'applique aucune règle photographique qui lui soit
+propre : les règles sont celles de morfPhoto, pas à pas, pour que les deux programmes puissent indexer la même
+bibliothèque dans la même base.
+
+## Une passe
+
+Pour chaque dossier actif, dans l'ordre :
+
+1. **Vérifications** : le dossier est sous sa racine autorisée ; la racine est joignable (réponse dans un délai).
+2. **Parcours** : les images et les fichiers sidecar sont listés. Un fichier hors des racines autorisées est
+   ignoré.
+3. **Lecture** : un fichier neuf est lu par ExifTool puis inséré. Un fichier connu est relu quand sa taille ou sa
+   date a changé (toujours, en mode complet) ; sinon il est seulement marqué vu. Un fichier dont la lecture échoue
+   est compté et journalisé, et garde ses anciennes valeurs : un accroc n'efface jamais ce qui est connu.
+4. **Bibliothèque** (quand des fournisseurs sont donnés) : les sidecars de chaque image sont appariés par le nom, et
+   relus seulement quand l'empreinte de leurs noms, tailles et dates a changé, ou quand l'image elle-même a été
+   relue. Le XMP embarqué vient de la réponse d'ExifTool déjà stockée, sans seconde lecture de l'image.
+5. **Fichiers disparus** : un fichier qui n'est plus listé est marqué disparu, sauf sur un disque amovible (son
+   absence est normale).
+
+## Ce qu'elle ne fait jamais
+
+- **Marquer des fichiers disparus après un parcours partiel.** Si la source disparaît en cours de passe, ou si le
+  système de fichiers échoue, le dossier est laissé tel quel et la passe se termine « interrompue ». Idem pour une
+  racine injoignable dès le départ.
+- **Garder la base verrouillée pendant qu'ExifTool travaille.** Les écritures vont par lots (200 fichiers ou une
+  seconde), et un lot est fermé autour de chaque lecture lente : un autre programme peut écrire entre deux fichiers.
+- **Modifier une photo ou un sidecar.** La passe ne fait que les lire.
+
+## Arrêter une passe
+
+`IndexOptions::cancelled` est demandée avant chaque dossier et avant chaque fichier ; quand elle rend vrai, la passe
+s'arrête, se termine « interrompue », garde ce qu'elle a lu et ne marque rien disparu (une partie d'un dossier ne dit
+rien du reste). Le bouton Arrêter de l'application s'en sert. La passe suivante reprend là où les données s'arrêtent.
+
+## La progression
+
+Le rappel reçoit le dossier en cours, les fichiers traités et le total. Le total est une estimation (le compte de la
+passe précédente) jusqu'à ce que le dernier dossier soit listé, puis exact. Le compteur avance après chaque fichier
+lu par ExifTool, pas tous les quelques fichiers : un partage lent ne paraît jamais bloqué.
+
+## L'empreinte de la bibliothèque
+
+La bibliothèque d'une photo n'est relue que si son empreinte change : SHA-1 des fournisseurs utilisés et du nom, de
+la taille et de la date de chaque sidecar apparié, écrit comme morfPhoto l'écrit. Une base faite par l'un des deux
+programmes est donc comprise par l'autre, et un nouveau fournisseur ou un sidecar touché est remarqué.
+
+## Contexte d'un dossier
+
+Chaque dossier de photos peut contenir un `.morfphoto.json` (contrat `morfphoto-context/2`) : le genre de sortie
+(contexte) et ce qu'elle montre (sujet), avec en option un motif et une description. La passe le lit quand il est
+nouveau ou que sa date a changé, et l'oublie quand il a disparu. `schema` et `context` sont obligatoires, `subject`
+aussi à partir du schéma 2 : s'il manque, le fichier est invalide et une erreur `context` est journalisée. Une valeur
+hors vocabulaire (7 contextes, 6 sujets) est conservée telle quelle, en majuscules, et journalisée comme
+avertissement : elle n'est jamais convertie. Un schéma plus récent est lu au mieux. Le fichier reste la vérité ; le
+catalogue n'en garde qu'une copie reconstructible.
+
+## En ligne de commande
+
+```
+sillage-cli index catalogue.db --root D:/Photos --folder D:/Photos/2024 --provider darktable --provider xmp
+sillage-cli count --catalog catalogue.db
+```
+
+`index` crée ou migre le catalogue, ajoute les dossiers donnés avec `--folder` (ils sont retenus pour la passe
+suivante), lance une passe et imprime ses compteurs en JSON ; la progression va sur la sortie d'erreur. Sans
+`--folder`, les dossiers déjà présents dans le catalogue sont réindexés. `--full` relit tous les fichiers,
+`--exiftool FICHIER` désigne le binaire. `--catalog` permet aux commandes d'analyse de lire les photos directement
+dans un catalogue fait par sillage ou morfPhoto, sans jeu de données JSON entre les deux.
+
+## Pas encore couvert
+
+La surveillance des dossiers : une passe se lance quand on la demande.
+
+## Comment c'est vérifié
+
+`test_indexer` exécute toute la passe avec un vrai ExifTool sur de minuscules JPEG : première passe, rien de relu à
+la seconde, un fichier modifié, un fichier disparu puis revenu, le mode complet, une source injoignable, des
+dossiers choisis, les racines autorisées, la bibliothèque éteinte, ExifTool absent. Un contrôle manuel
+(`tools/index-diff`) indexe une année d'une vraie bibliothèque et compare le jeu de données avec l'export de
+morfPhoto des mêmes photos : 1 237 photos appariées par empreinte, chaque cellule et chaque état identiques.

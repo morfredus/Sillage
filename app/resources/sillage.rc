@@ -1,0 +1,2 @@
+// The icon of the Windows executable (what Explorer and the taskbar show). The first icon of a program is the one it uses.
+IDI_SILLAGE ICON "sillage.ico"

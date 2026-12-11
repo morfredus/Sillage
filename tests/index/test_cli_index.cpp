@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+// The command line end to end: `sillage-cli index` fills a catalog from a folder, `count --catalog` reads the
+// photos straight from it, and the answer is the one the engine gives for the same photos. Skipped (success)
+// without ExifTool.
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+
+#include <nlohmann/json.hpp>
+
+#include "check.h"
+#include "testfiles.h"
+#include "sillage/exiftool_session.h"
+
+#ifndef SILLAGE_CLI_PATH
+#error "SILLAGE_CLI_PATH is set by CMake"
+#endif
+
+using namespace sillage::testing;
+namespace fs = std::filesystem;
+
+namespace {
+// The whole command line is wrapped in one more pair of quotes: that is how cmd.exe keeps quoted paths.
+int run(const std::string& args, const fs::path& out, const fs::path& err) {
+    const std::string cmd = "\"\"" + std::string(SILLAGE_CLI_PATH) + "\" " + args + " > \"" + out.string() + "\" 2> \"" + err.string() + "\"\"";
+    return std::system(cmd.c_str());
+}
+}  // namespace
+
+int main() {
+    const char* env = std::getenv("SILLAGE_EXIFTOOL");
+    const std::string binary = env && *env ? env : "exiftool";
+    std::string detail;
+    if (!sillage::ExifToolSession::probe(binary, &detail)) {
+        std::cout << "SKIP: ExifTool not available (" << detail << ")\n";
+        return 0;
+    }
+    const fs::path root = tempDir("sillage-cli-index-test-");
+    fs::create_directories(root / "photos");
+    writeFile(root / "photos" / "a.jpg", jpegWith("Cam A", "2024:06:15 14:23:01"));
+    writeFile(root / "photos" / "b.jpg", jpegWith("Cam B", "2023:01:02 10:00:00"));
+    const fs::path out = root / "out.txt", err = root / "err.txt", catalog = root / "catalog.db";
+
+    // Index: the counts come back as JSON.
+    const std::string base = "index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --folder \"" + (root / "photos").string() +
+                             "\" --provider xmp --exiftool \"" + binary + "\"";
+    CHECK_EQ(run(base, out, err), 0);
+    nlohmann::json counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    CHECK(counts.is_object() && counts.value("state", "") == "done" && counts.value("created", -1) == 2 && counts.value("errors", -1) == 0);
+
+    // Again: the folder is remembered, nothing is read twice.
+    CHECK_EQ(run("index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --provider xmp --exiftool \"" + binary + "\"", out, err), 0);
+    counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    CHECK(counts.value("seen", -1) == 2 && counts.value("created", -1) == 0 && counts.value("updated", -1) == 0);
+
+    // Analyse straight from the catalog.
+    CHECK_EQ(run("count --catalog \"" + catalog.string() + "\"", out, err), 0);
+    const nlohmann::json counted = nlohmann::json::parse(slurp(out), nullptr, false);
+    CHECK(counted.is_object() && counted.dump().find("2") != std::string::npos);
+    CHECK_EQ(run("histogram --catalog \"" + catalog.string() + "\" --dim camera", out, err), 0);
+    const std::string hist = slurp(out);
+    CHECK(hist.find("Cam A") != std::string::npos && hist.find("Cam B") != std::string::npos);
+
+    // Mistakes are usage errors or clean failures, never a crash.
+    CHECK_EQ(run("index", out, err), 2);
+    CHECK(run("count --catalog \"" + (root / "nope.db").string() + "\"", out, err) != 0);
+
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    return TEST_RESULT();
+}

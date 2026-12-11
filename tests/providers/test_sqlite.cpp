@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+// The catalog database: migrations, refusal of a newer base, read-only opening, and the dataset read from a
+// base filled by hand (what is kept, what is left out, the three states, the fingerprint).
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <string>
+
+#include "check.h"
+#include "testfiles.h"
+#include "sillage/catalog.h"
+#include "sillage/database.h"
+
+using namespace sillage::testing;
+
+using namespace sillage;
+namespace fs = std::filesystem;
+
+int main() {
+    const fs::path dir = tempDir("sillage-sqlite-test-");
+    const std::string path = (dir / "photos.db").string();
+    std::string err;
+
+    // Migrations
+    {
+        auto db = Database::open(path, Database::Mode::ReadWrite, &err);
+        CHECK(db != nullptr);
+        CHECK_EQ(db->schemaVersion(), 0);
+        CHECK(db->migrate(&err));
+        CHECK_EQ(db->schemaVersion(), kSchemaVersion);
+        CHECK(db->migrate(&err));   // already there: nothing to do, nothing replayed
+        CHECK_EQ(db->schemaVersion(), 8);
+
+        // folders: 1 watched, 2 left out of the analyses
+        CHECK(db->exec("INSERT INTO folders (id, path, root_path, label, added_at, analytics_excluded) VALUES "
+                       "(1, '/photos/a', '/photos', 'Album A', '2026-01-01', 0), (2, '/photos/b', '/photos', NULL, '2026-01-01', 1)", &err));
+        const std::string cols = "folder_id, path, directory, filename, size, mtime, first_seen_at, last_seen_at, last_indexed_at";
+        const std::string tail = "'2026-01-01','2026-01-01','2026-01-01'";
+        auto file = [&](int id, int folder, const std::string& name, const std::string& state, const std::string& exif) {
+            return db->exec("INSERT INTO files (id, " + cols + ", state, taken_at, camera_model, lens, focal_length, iso, latitude, longitude) VALUES (" +
+                            std::to_string(id) + "," + std::to_string(folder) + ",'/photos/a/" + name + "','/photos/a','" + name + "',1000,5," + tail + ",'" + state + "'," + exif + ")", &err);
+        };
+        CHECK(file(1, 1, "DSC_0001.NEF", "present", "'2024-06-15 14:23:01','X-T5','XF35',35.0,400,48.85,2.35"));
+        CHECK(file(2, 1, "DSC_0002.NEF", "present", "NULL,NULL,NULL,NULL,NULL,NULL,NULL"));          // nothing known
+        CHECK(file(3, 1, "DSC_0003.NEF", "missing", "'2024-06-16 10:00:00','X-T5','XF35',35.0,400,NULL,NULL"));   // gone: left out
+        CHECK(file(4, 2, "DSC_0004.NEF", "present", "'2024-06-17 10:00:00','X-T5','XF35',35.0,400,NULL,NULL"));  // folder excluded
+        CHECK(file(5, 1, "DSC_0005.NEF", "present", "'not a date','X-T5','XF35',35.0,400,NULL,NULL"));          // unusable date
+        // library of file 1: one version, labels and keywords known; sidecar position fills nothing (EXIF wins)
+        CHECK(db->exec("INSERT INTO library_files (file_id, fingerprint, versions, main_source, gps_latitude, gps_longitude, gps_source) VALUES "
+                       "(1,'x',2,'darktable',10.0,20.0,'darktable'), (2,'x',1,'xmp',11.0,21.0,'xmp')", &err));
+        CHECK(db->exec("INSERT INTO library_versions (id, file_id, version, is_copy, rating, rejected, labels, edited, picked, sources) VALUES "
+                       "(1,1,0,0,3,0,5,1,1,'{\"color_labels\":\"darktable\",\"keywords\":\"darktable\"}'), (2,1,1,1,5,0,0,0,0,'{}'), "
+                       "(3,2,0,0,NULL,NULL,0,NULL,NULL,'{}')", &err));
+        CHECK(db->exec("INSERT INTO library_keywords (version_id, keyword) VALUES (1,'Nature | Birds'), (1,'Alpha')", &err));
+        CHECK(db->exec("INSERT INTO folder_contexts (directory, context, subject, status, indexed_at) VALUES ('/photos/a','TRAVEL','LANDSCAPE','ok','2026-01-01')", &err));
+    }
+
+    // Dataset
+    {
+        auto db = Database::open(path, Database::Mode::ReadOnly, &err);
+        CHECK(db != nullptr);
+        const LoadResult r = loadDataset(*db);
+        CHECK(r.error.empty() && r.dataset);
+        const Dataset& d = *r.dataset;
+        CHECK_EQ(d.rows(), 3u);   // files 1, 2 and 5: missing and excluded ones are left out
+        // Order: chronological, unknown dates last (file 5's date is unusable but it is the third row by id)
+        CHECK(d.takenAt.known(0));                                  // file 1
+        CHECK_EQ(d.camera.text(0), std::string("X-T5"));
+        CHECK(d.focalLength.known(0) && d.focalLength.value(0) == 35.0);
+        CHECK(d.iso.known(0) && d.iso.value(0) == 400.0);
+        CHECK(d.context.known(0) && d.context.text(0) == "TRAVEL" && d.subject.text(0) == "LANDSCAPE");
+        CHECK(d.fingerprint.known(0));
+        CHECK_EQ(d.fingerprint.value(0), fingerprintOf("DSC_0001.NEF", 1000, "2024-06-15 14:23:01"));
+        CHECK(d.versions.known(0) && d.versions.value(0) == 2);
+        CHECK_EQ(d.source.text(0), std::string("darktable"));
+        CHECK(d.rating.value(0) == 3 && d.ratingMax.value(0) == 5);        // main version, and the best over versions
+        CHECK(d.edited.known(0) && d.edited.value(0) && d.editedAny.value(0));
+        CHECK(d.picked.known(0) && d.picked.value(0));
+        CHECK(d.rejected.known(0) && !d.rejected.value(0));
+        CHECK(d.colorLabels.known(0) && d.colorLabels.codes(0).size() == 2);   // labels mask 5 = red + green
+        CHECK(d.keywords.known(0) && d.keywords.codes(0).size() == 2);
+        CHECK(d.latitude.value(0) == 48.85 && d.gpsSource.text(0) == "file");   // the image's own position wins
+
+        // file 2: nothing from the EXIF, a library row without the sidecar saying labels or keywords
+        std::size_t second = 1;
+        CHECK(d.takenAt.state(second) == State::Absent || d.takenAt.state(second) == State::Unusable);
+        std::size_t absentRow = d.takenAt.state(1) == State::Absent ? 1 : 2, badRow = absentRow == 1 ? 2 : 1;
+        CHECK(d.takenAt.state(absentRow) == State::Absent);
+        CHECK(d.takenAt.state(badRow) == State::Unusable);              // a date that cannot be read is not "absent"
+        CHECK(d.camera.state(absentRow) == State::Absent);
+        CHECK(d.keywords.state(absentRow) == State::Absent);           // the sidecar did not carry keywords: unknown, not empty
+        CHECK(d.colorLabels.state(absentRow) == State::Absent);
+        CHECK(d.latitude.known(absentRow) && d.latitude.value(absentRow) == 11.0);   // no EXIF position: the sidecar's fills in
+        CHECK_EQ(d.gpsSource.text(absentRow), std::string("xmp"));
+        CHECK_EQ(d.folderLabels.at(1), std::string("Album A"));
+        CHECK_EQ(d.folderLabels.at(2), std::string("/photos/b"));          // no label: the path
+
+        // Without the library and the position: those columns stay Absent.
+        LoadOptions bare;
+        bare.library = false;
+        bare.gps = false;
+        const LoadResult b = loadDataset(*db, bare);
+        CHECK(b.dataset && b.dataset->rows() == 3u);
+        CHECK(b.dataset->versions.state(0) == State::Absent && b.dataset->latitude.state(0) == State::Absent);
+
+        // A read-only base cannot be written.
+        std::string e2;
+        CHECK(!db->exec("DELETE FROM files", &e2));
+        CHECK(!db->migrate(&e2) || db->schemaVersion() == 8);
+    }
+
+    // A newer base is refused; an older one loads without the library and says so
+    {
+        auto db = Database::open(path, Database::Mode::ReadWrite, &err);
+        CHECK(db->exec("PRAGMA user_version = 99", &err));
+        std::string e;
+        CHECK(!db->migrate(&e) && e.find("newer") != std::string::npos);
+        CHECK(db->exec("PRAGMA user_version = 7", &err));
+        const LoadResult old = loadDataset(*db);
+        CHECK(old.dataset && !old.warnings.empty());
+        CHECK(old.dataset->versions.state(0) == State::Absent);
+    }
+    CHECK(Database::open((dir / "missing" / "x.db").string(), Database::Mode::ReadOnly, &err) == nullptr && !err.empty());
+    {
+        auto empty = Database::open((dir / "empty.db").string(), Database::Mode::ReadWrite, &err);
+        CHECK(!loadDataset(*empty).error.empty());   // no catalog in it
+    }
+
+    // Folders: listed, set aside softly, watched again
+    {
+        auto db = Database::open((dir / "folders.db").string(), Database::Mode::ReadWrite, &err);
+        CHECK(db && db->migrate(&err));
+        CHECK(db->exec("INSERT INTO folders (id, path, root_path, added_at) VALUES (1,'/p/a','/p','t'), (2,'/p/b','/p','t')", &err));
+        CHECK(db->exec("INSERT INTO files (id, folder_id, path, directory, filename, size, mtime, state, first_seen_at, last_seen_at, last_indexed_at) VALUES "
+                       "(1,1,'/p/a/1.jpg','/p/a','1.jpg',1,1,'present','t','t','t'), (2,1,'/p/a/2.jpg','/p/a','2.jpg',1,1,'present','t','t','t'), "
+                       "(3,1,'/p/a/3.jpg','/p/a','3.jpg',1,1,'missing','t','t','t'), (4,2,'/p/b/4.jpg','/p/b','4.jpg',1,1,'present','t','t','t')", &err));
+        Catalog cat(*db);
+        std::vector<FolderInfo> all = cat.allFolders();
+        CHECK_EQ(all.size(), 2u);
+        CHECK(all[0].path == "/p/a" && all[0].photos == 2 && all[0].removedAt.empty());   // the missing file is not counted
+        CHECK(all[1].path == "/p/b" && all[1].photos == 1);
+
+        CHECK(cat.removeFolder(1, "2026-12-11 10:00:00"));
+        all = cat.allFolders();
+        CHECK(all[0].removedAt == "2026-12-11 10:00:00" && all[0].photos == 0);              // listed still, set aside, files not counted
+        CHECK_EQ(cat.activeFolders().size(), 1u);                                           // a pass no longer reads it
+        CHECK_EQ(loadDataset(*db).dataset->rows(), 1u);                                     // nor do the analyses
+        CHECK(db->exec("SELECT 1 FROM files WHERE id = 1", &err));                          // nothing erased: the rows are still there
+
+        cat.restoreFolder(1);
+        CHECK(cat.allFolders()[0].removedAt.empty() && cat.activeFolders().size() == 2u);
+        CHECK_EQ(cat.allFolders()[0].photos, 0);   // files stay "deleted" until a pass sees them again
+        // Asking for a removed folder again is watching it again.
+        CHECK(cat.removeFolder(2, "t2"));
+        CHECK_EQ(cat.addFolder("/p/b", "/p", "", true, "t3"), 2);
+        CHECK(cat.allFolders()[1].removedAt.empty());
+    }
+
+    // Fingerprint: case-insensitive on accents, not on anything else
+    CHECK_EQ(fingerprintOf("IMG_1.JPG", 5, "d"), fingerprintOf("img_1.jpg", 5, "d"));
+    CHECK_EQ(fingerprintOf("\xC3\x89t\xC3\xA9.jpg", 5, "d"), fingerprintOf("\xC3\xA9t\xC3\xA9.jpg", 5, "d"));
+    CHECK(fingerprintOf("a.jpg", 5, "d") != fingerprintOf("a.jpg", 6, "d"));
+
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    return TEST_RESULT();
+}

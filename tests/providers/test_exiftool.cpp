@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+// ExifTool provider on invented answers: arguments, protocol guards, reading, embedded XMP, and the
+// three states of the resulting fields.
+#include <string>
+
+#include "check.h"
+#include "sillage/exiftool.h"
+
+using namespace sillage;
+
+int main() {
+    // Arguments
+    const auto plain = exifArguments("/p/a.jpg", false, false);
+    CHECK_EQ(plain.front(), std::string("-json"));
+    CHECK_EQ(plain.back(), std::string("/p/a.jpg"));
+    const auto once = exifArguments("/p/a.jpg", false, true);
+    CHECK_EQ(once.size(), plain.size() + 1);
+    CHECK_EQ(once[once.size() - 2], std::string("--"));          // one-shot run only
+    CHECK(exifArguments("x", true, false).size() > plain.size());  // library tags are extra
+    bool hasIso = false;
+    for (const std::string& a : plain) hasIso = hasIso || a == "-ExifIFD:ISO#";   // never a bare -ISO#
+    CHECK(hasIso);
+
+    // Protocol guards
+    CHECK(exifPathProblem("/p/a.jpg", true).empty());
+    CHECK(!exifPathProblem("/p/a\n-overwrite_original.jpg", true).empty());   // would inject an argument
+    CHECK(!exifPathProblem("/p/a\r.jpg", false).empty());
+    CHECK(!exifPathProblem("-execute.jpg", true).empty());       // a leading dash is an option in -stay_open
+    CHECK(exifPathProblem("-execute.jpg", false).empty());       // one-shot runs protect it with `--`
+    CHECK_EQ(exifMarkerPos("[{}]\n{ready3}\n", "{ready3}"), 5);
+    CHECK_EQ(exifMarkerPos("{\"SourceFile\": \"a{ready3}b\"}\n", "{ready3}"), -1);   // a name must not end the read
+    CHECK_EQ(exifMarkerPos("{ready3}", "{ready3}"), -1);          // not followed by a line end yet: wait
+
+    // A normal answer
+    const std::string ok = R"([{"SourceFile":"/p/a.jpg","DateTimeOriginal":"2024-06-15 14:23:01","Make":" FUJIFILM ",
+      "Model":"X-T5","LensModel":"XF35mmF1.4 R","FocalLength":35,"FocalLengthIn35mmFormat":"52.5","FNumber":1.4,
+      "ShutterSpeed":"1/250","ExposureTime":0.004,"ISO":"400","ExposureCompensation":-0.3,"Rating":3,
+      "GPSLatitude":48.85,"GPSLongitude":-2.35,"Extra":"kept"}])";
+    const ExifRecord r = parseExifOutput(ok);
+    CHECK(r.ok);
+    CHECK(r.takenAt && *r.takenAt == "2024-06-15 14:23:01");
+    CHECK(r.make && *r.make == "FUJIFILM");                       // trimmed, nothing else touched
+    CHECK(r.focalLength && *r.focalLength == 35.0 && r.focalLength35 && *r.focalLength35 == 52.5);   // a number as text converts
+    CHECK(r.shutterText && *r.shutterText == "1/250" && r.shutterSeconds && *r.shutterSeconds == 0.004);   // both kept
+    CHECK(r.iso && *r.iso == 400);
+    CHECK(r.rating && *r.rating == 3);
+    CHECK(r.rawJson.find("SourceFile") == std::string::npos && r.rawJson.find("Extra") != std::string::npos);
+
+    // Aliases, empty values, rounding
+    const ExifRecord alias = parseExifOutput(R"([{"CreateDate":"2020-01-02 03:04:05","LensID":"Some lens","Model":"  ","ISO":199.5}])");
+    CHECK(alias.ok && alias.takenAt && *alias.takenAt == "2020-01-02 03:04:05");   // DateTimeOriginal missing: CreateDate
+    CHECK(alias.lens && *alias.lens == "Some lens");
+    CHECK(!alias.model);                                          // blank is not a value
+    CHECK(alias.iso && *alias.iso == 200);                        // rounded half away from zero
+
+    // Failures
+    CHECK(!parseExifOutput("").ok);
+    CHECK(!parseExifOutput("not json").ok);
+    CHECK(!parseExifOutput("[]").ok);
+    const ExifRecord err = parseExifOutput(R"([{"SourceFile":"/p/a.jpg","Error":"File is empty"}])");
+    CHECK(!err.ok && err.error.find("File is empty") != std::string::npos);
+
+    // Embedded XMP
+    const ExifRecord e = parseExifOutput(R"([{"SourceFile":"x","Rating":-1,"Label":"Green",
+      "HierarchicalSubject":["Nature|Birds","darktable|format|raw",2024],"Title":"T","Creator":["A","B"],"Rights":" (c) "}])");
+    const ProviderRead emb = readEmbedded(e.rawJson);
+    CHECK_EQ(emb.source, std::string("file"));
+    CHECK(emb.rejected && *emb.rejected && !emb.rating);          // -1 is a rejection, not zero stars
+    CHECK_EQ(emb.labels, static_cast<int>(LabelGreen));
+    CHECK(emb.hasKeywords && emb.keywords.size() == 2);           // darktable's own tag dropped; a number reads as text
+    CHECK_EQ(emb.keywords[0], std::string("Nature | Birds"));
+    CHECK_EQ(emb.keywords[1], std::string("2024"));
+    CHECK(emb.title && *emb.title == "T");
+    CHECK(emb.creator && *emb.creator == "A, B");
+    CHECK(emb.rights && *emb.rights == "(c)");
+    CHECK(readEmbedded(R"({"Make":"X"})").source.empty());        // nothing of the library: no provider
+    CHECK(readEmbedded("garbage").source.empty());
+
+    // The three states
+    Photo p;
+    applyExif(p, r);
+    CHECK(p.camera.isKnown() && p.camera.value == "X-T5");
+    CHECK(p.takenAt.isKnown());
+    CHECK(p.iso.isKnown() && p.iso.value == 400.0);
+    CHECK(p.shutterSpeedS.isKnown());
+    Photo gaps;
+    applyExif(gaps, alias);
+    CHECK(gaps.camera.state == State::Absent);                    // ExifTool answered, the field is not there
+    CHECK(gaps.focalLength.state == State::Absent);
+    Photo failed;
+    applyExif(failed, err);
+    CHECK(failed.camera.state == State::Unusable);                // the file exists, ExifTool could not tell
+    CHECK(failed.takenAt.state == State::Unusable);
+    Photo badDate;
+    applyExif(badDate, parseExifOutput(R"([{"DateTimeOriginal":"0000:00:00 00:00:00"}])"));
+    CHECK(badDate.takenAt.state == State::Unusable);              // a date that cannot be understood
+    return TEST_RESULT();
+}

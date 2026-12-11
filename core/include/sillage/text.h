@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+// Small text helpers shared by the providers.
+#pragma once
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace sillage::text {
+
+// Removes white space at both ends, like a person would: ASCII white space plus the Unicode space
+// separators (no-break space, ideographic space, ...), so " Paris " becomes "Paris".
+std::string trim(std::string_view s);
+// Lower-cases or upper-cases ASCII letters only (file names, extensions, vocabulary). Other characters are kept as they are.
+std::string lowerAscii(std::string_view s);
+std::string upperAscii(std::string_view s);
+// Replaces every byte sequence that is not valid UTF-8 by U+FFFD, so a damaged file can never put an
+// invalid string into a result that is later written as JSON.
+std::string validUtf8(std::string_view s);
+// Whole-string number parsing: optional sign, no trailing characters, nothing out of range.
+std::optional<int> toInt(std::string_view s);
+std::optional<double> toDouble(std::string_view s);
+std::vector<std::string> split(std::string_view s, char separator);
+std::string join(const std::vector<std::string>& parts, char separator);
+bool startsWith(std::string_view s, std::string_view prefix);
+bool endsWith(std::string_view s, std::string_view suffix);
+
+}  // namespace sillage::text

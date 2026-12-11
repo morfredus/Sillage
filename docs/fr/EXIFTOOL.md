@@ -1,0 +1,64 @@
+# ExifTool
+
+ExifTool est l'outil qui lit les données de prise de vue à l'intérieur d'une image (date, boîtier, objectif,
+focale, ouverture, vitesse, ISO, position) et le XMP que l'image porte. Le moteur ne le lie pas : il le
+sollicite par un processus et interprète sa réponse. Cette page couvre les deux moitiés (`providers/exiftool` : la partie qui n'a pas
+besoin de processus, et la session qui le lance) ; le processus est décrit sous « Le lancer », et le parcours des dossiers vient à l'étape suivante de
+l'indexation autonome.
+
+## Ce qui est demandé
+
+Une réponse JSON par image, avec une liste fixe de tags (la même que celle de morfPhoto, pour que les
+résultats restent comparables). Les valeurs sont demandées brutes (`#`) quand un nombre est voulu, et la date
+sous forme ISO (`2024-06-15 14:23:01`), ce qui change le format, pas l'instant. La vitesse est gardée sous
+forme lisible (`1/250`) et numérique. L'ISO est demandé comme tag EXIF explicite : un ISO nu laisse ExifTool
+choisir parmi les doublons, et sur certains boîtiers Ricoh et Pentax il renvoie l'index de la note
+constructeur au lieu de la valeur. Quand la bibliothèque est activée, les tags XMP de la bibliothèque sont
+ajoutés (étiquette, mots-clés, titre, description, auteur, droits), avec leur groupe nommé pour qu'ExifTool
+ne choisisse pas entre XMP, IPTC et EXIF.
+
+## Ce qui est renvoyé
+
+Les valeurs sont gardées comme ExifTool les présente : rien n'est corrigé, arrondi ou regroupé. Un texte
+vide n'est pas une valeur. Un nombre peut arriver en nombre JSON ou en texte ; les deux sont lus. L'ISO est
+arrondi à l'entier le plus proche. Tous les tags renvoyés sauf le nom du fichier sont gardés en JSON brut, ce
+qui permet de lire ensuite le XMP embarqué sans relire l'image.
+
+## Les trois états
+
+- ExifTool a répondu et le champ est là : **connu**.
+- ExifTool a répondu et le champ n'y est pas : **absent**.
+- ExifTool n'a pas pu lire le fichier (abîmé, non pris en charge, délai dépassé), ou a renvoyé une date
+  incompréhensible : **inexploitable**. Le fichier existe ; c'est l'information qu'on ne peut pas dire.
+
+## Le lancer
+
+`ExifToolSession` garde un processus ExifTool ouvert (`-stay_open`) et lui envoie les fichiers un par un ; le
+processus est lancé par l'API du système (`posix_spawn` sous Linux, `CreateProcess` sous Windows), sans Qt.
+Une réponse se termine à un marqueur numéroté. Si ExifTool ne répond pas à temps (15 s sans un octet), ou si le
+processus disparaît, il est tué et un nouveau démarre pour le fichier suivant : un mauvais fichier ne peut pas
+décaler les réponses de ceux d'après. Sans `-stay_open` (ou quand le processus persistant ne démarre pas),
+chaque fichier a son propre processus, avec les arguments envoyés sur son entrée plutôt que sur la ligne de
+commande : sous Windows, ExifTool ne lit pas un nom de fichier non ASCII donné en ligne de commande. La sortie
+d'erreur d'ExifTool est ignorée.
+
+Un fichier qu'ExifTool ne sait pas lire (un `.jpg` qui n'en est pas un) revient comme répondu sans rien dedans,
+parce qu'ExifTool ne fait que prévenir sur sa sortie d'erreur ; un fichier absent, lui, est une réponse en
+erreur.
+
+## Garde-fous du protocole
+
+Le flux d'arguments d'ExifTool compte un argument par ligne : un nom de fichier avec un saut de ligne
+pourrait donc injecter des arguments (comme une option qui écrase l'original) et il est refusé. En mode
+`-stay_open`, un nom qui commence par un tiret serait lu comme une option et il est refusé aussi ; un appel
+unique le protège avec `--`. Ce `--` ne doit jamais être envoyé en mode `-stay_open` : la ligne `-execute N`
+qui suit serait prise pour un nom de fichier et ExifTool ne répondrait jamais. La fin d'une réponse est un
+marqueur (`{ready3}`) qui ne compte que s'il occupe une ligne entière, pour qu'un nom de fichier qui le
+contient ne coupe pas la lecture.
+
+## Comment c'est vérifié
+
+`test_exiftool` tourne sur des réponses inventées. Un contrôle manuel (`tools/exiftool-diff`) compare la
+lecture et le XMP embarqué avec le code d'origine de morfPhoto sur de vraies sorties d'ExifTool : 8 033
+images de sept marques (Fujifilm, Nikon, Sony, Google, Ricoh, Canon, Apple), aucune différence. ExifTool doit
+être installé pour produire cette sortie ; la compilation et les tests du moteur ne le lancent jamais.
