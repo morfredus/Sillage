@@ -56,10 +56,12 @@ quand aucun n'est ouvert.
 ## Menus et préférences
 
 - **Fichier** : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Indexer des
-  photos (Ctrl+I), Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le même Quitter est un bouton en haut
+  photos (Ctrl+I), Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le même Quitter est un bouton à icône (sans texte, son info-bulle le nomme) en haut
   à droite de la barre de menus, dans le style des autres programmes de la famille.
 - **Réglages** : Dossiers surveillés et Préférences (Ctrl+,).
 - **Aide** : Aide (F1), Rechercher des mises à jour, À propos.
+
+La taille et la place de la fenêtre principale sont conservées et reviennent au démarrage suivant.
 
 Dossiers surveillés liste les dossiers du catalogue ouvert avec leur nombre de photos et leur dernier passage.
 Arrêter de surveiller retire un dossier des analyses comme le fait morfPhoto : rien n'est effacé, ni dans le catalogue
@@ -80,7 +82,7 @@ testés sans réseau.
 
 ## Menu du clic droit
 
-Avec l'entrée installée depuis les préférences, un clic droit sur un dossier propose « Ajouter à sillage ». Il lance
+Avec la case cochée dans les préférences (décochée, elle retire l'entrée, les deux s'appliquant avec OK), un clic droit sur un dossier propose « Ajouter à Sillage ». Il lance
 `sillage --add-folder CHEMIN...` : quand le programme tourne déjà, la demande est transmise à la fenêtre ouverte (une
 socket locale, une fenêtre par personne) et le second lancement se termine ; la fenêtre passe devant et ouvre la fenêtre
 d'indexation avec les dossiers ajoutés à la liste, prête à démarrer. Sans catalogue ouvert, celui par défaut est créé ou
@@ -91,7 +93,8 @@ sont écrits dans les dossiers de l'utilisateur. Retirer l'entrée retire exacte
 ## Aide et captures d'écran
 
 L'aide (F1) est une page HTML par langue, `app/help/help_<code>.html`, embarquée dans le programme, avec les captures
-de `app/help/img/<code>/`. Une langue sans page montre l'anglaise. Les captures sont faites par le programme lui-même
+de `app/help/img/<code>/`. Une langue sans page montre l'anglaise. Un clic sur une capture l'ouvre en grandeur réelle
+dans sa propre fenêtre : la fenêtre d'aide reste petite. Les captures sont faites par le programme lui-même
 à partir d'un catalogue inventé : rien d'une vraie photothèque n'y apparaît.
 
 ```

@@ -1,6 +1,6 @@
 # Folder walk differential check
 
-Compares sillage's folder walk with morfPhoto's original Qt scanner on a real library: the same files and
+Compares Sillage's folder walk with morfPhoto's original Qt scanner on a real library: the same files and
 sidecars, with the same types, sizes and dates. Nothing from a library is stored here: both programs read the
 folder given on the command line and print one JSON line per file; `cmp.py` compares the two outputs as sets
 (the order of a walk is the file system's).

@@ -11,7 +11,7 @@ assignees: ''
 A clear, short description. / Une description claire et courte.
 
 **How to reproduce / Comment reproduire**
-1. How the data reaches sillage (host dataset, JSON, command line, own indexing) / Comment les données arrivent
+1. How the data reaches Sillage (host dataset, JSON, command line, own indexing) / Comment les données arrivent
 2. The operation and its parameters (the JSON request if you have it) / L'opération et ses paramètres (la requête JSON si possible)
 3. What you did in the application, if it is an interface bug / Ce que vous avez fait dans l'application
 
@@ -21,7 +21,7 @@ A clear, short description. / Une description claire et courte.
 Please do not paste real file paths or personal metadata you want to keep private. / Évitez de coller des chemins réels ou des métadonnées personnelles.
 
 **Your setup / Votre configuration**
-- sillage version (Help > About, or `sillage-cli --version`) / Version :
+- Sillage version (Help > About, or `sillage-cli --version`) / Version :
 - Installation (Windows installer, portable zip, .deb, AppImage, built from source, SDK) / Installation :
 - System and version (Windows 11, Debian 13 ARM64...) / Système :
 - Size of the library (number of photos) / Taille de la photothèque :

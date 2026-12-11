@@ -1,11 +1,11 @@
 # ExifTool differential check
 
-Compares sillage's ExifTool provider (reading of the answer, embedded XMP) with morfPhoto's original Qt
+Compares Sillage's ExifTool provider (reading of the answer, embedded XMP) with morfPhoto's original Qt
 code. No data is stored here: ExifTool is run by hand on a folder of images, its answers are written one per
 line as `[ {...} ]`, and both programs map them.
 
 ```
-./sillmap x args                # prints the arguments sillage sends; they must equal morfPhoto's list
+./sillmap x args                # prints the arguments Sillage sends; they must equal morfPhoto's list
 exiftool -@ args.txt -r -ext jpg -ext dng <folder> > raw.json      # args.txt = those arguments, one per line
 python -c "import json; [print(json.dumps([o])) for o in json.load(open('raw.json'))]" > lines.jsonl
 ./qtmap lines.jsonl > q.jsonl ; ./sillmap lines.jsonl > s.jsonl ; python cmp.py q.jsonl s.jsonl

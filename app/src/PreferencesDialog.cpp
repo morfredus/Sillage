@@ -62,17 +62,10 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     updatesLayout->addWidget(checkNow_, 0, Qt::AlignLeft);
 
     shellBox_ = new QGroupBox;
-    shellState_ = new QLabel;
-    shellState_->setWordWrap(true);
-    install_ = new QPushButton;
-    remove_ = new QPushButton;
-    auto* shellButtons = new QHBoxLayout;
-    shellButtons->addWidget(install_);
-    shellButtons->addWidget(remove_);
-    shellButtons->addStretch(1);
+    shell_ = new QCheckBox;
+    shell_->setChecked(shellIntegrationInstalled(places_));
     auto* shellLayout = new QVBoxLayout(shellBox_);
-    shellLayout->addWidget(shellState_);
-    shellLayout->addLayout(shellButtons);
+    shellLayout->addWidget(shell_);
     shellBox_->setVisible(shellIntegrationSupported());
 
     ok_ = new QPushButton;
@@ -94,8 +87,6 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     connect(reset_, &QPushButton::clicked, this, [this] { directory_->setText(QDir::toNativeSeparators(defaultCatalogDirectory())); });
     connect(check_, &QCheckBox::toggled, prereleases_, &QWidget::setEnabled);
     connect(checkNow_, &QPushButton::clicked, this, &PreferencesDialog::checkNowRequested);
-    connect(install_, &QPushButton::clicked, this, &PreferencesDialog::installShell);
-    connect(remove_, &QPushButton::clicked, this, &PreferencesDialog::removeShell);
     connect(ok_, &QPushButton::clicked, this, &QDialog::accept);
     connect(cancel_, &QPushButton::clicked, this, &QDialog::reject);
     retranslate();
@@ -119,11 +110,10 @@ void PreferencesDialog::retranslate() {
     prereleases_->setText(tr("Also tell me about beta and release candidates (otherwise final versions only)"));
     checkNow_->setText(tr("Check now"));
     shellBox_->setTitle(tr("File manager"));
-    install_->setText(tr("Add \"Add to sillage\" to the right-click menu"));
-    remove_->setText(tr("Remove it"));
+    shell_->setText(tr("Offer \"Add to Sillage\" in the right-click menu of folders"));
+    shell_->setToolTip(tr("A right-click on a folder can offer \"Add to Sillage\": it opens the indexing window with that folder."));
     ok_->setText(tr("OK"));
     cancel_->setText(tr("Cancel"));
-    refreshShell();
 }
 
 void PreferencesDialog::chooseDirectory() {
@@ -131,30 +121,18 @@ void PreferencesDialog::chooseDirectory() {
     if (!dir.isEmpty()) directory_->setText(QDir::toNativeSeparators(dir));
 }
 
-void PreferencesDialog::refreshShell() {
-    const bool installed = shellIntegrationInstalled(places_);
-    shellState_->setText(installed ? tr("The right-click menu of a folder offers \"Add to sillage\".")
-                                   : tr("A right-click on a folder can offer \"Add to sillage\": it opens the indexing window with that folder."));
-    install_->setEnabled(!installed);
-    remove_->setEnabled(installed);
-}
-
-void PreferencesDialog::installShell() {
+// The entry follows the box: written when ticked, removed when unticked. Nothing is touched when the box was left as it was.
+void PreferencesDialog::applyShellChoice() {
+    if (!shellBox_->isVisibleTo(this) || shell_->isChecked() == shellIntegrationInstalled(places_)) return;
     QString error;
-    // The entry is written in the language of the window at this moment.
-    const QString label = tr("Add to sillage");
-    if (!installShellIntegration(QCoreApplication::applicationFilePath(), label, places_, &error)) {
-        QMessageBox::warning(this, windowTitle(), tr("The menu entry could not be written: %1").arg(error));
-    }
-    refreshShell();
-}
-
-void PreferencesDialog::removeShell() {
-    QString error;
-    if (!removeShellIntegration(places_, &error)) {
+    if (shell_->isChecked()) {
+        // The entry is written in the language of the window at this moment.
+        if (!installShellIntegration(QCoreApplication::applicationFilePath(), tr("Add to Sillage"), places_, &error)) {
+            QMessageBox::warning(this, windowTitle(), tr("The menu entry could not be written: %1").arg(error));
+        }
+    } else if (!removeShellIntegration(places_, &error)) {
         QMessageBox::warning(this, windowTitle(), tr("The menu entry could not be removed: %1").arg(error));
     }
-    refreshShell();
 }
 
 void PreferencesDialog::accept() {
@@ -167,6 +145,7 @@ void PreferencesDialog::accept() {
     updates.check = check_->isChecked();
     updates.prereleases = prereleases_->isChecked();
     saveUpdateSettings(updates);
+    applyShellChoice();
     QDialog::accept();
 }
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg width="100%" height="100%" viewBox="0 0 512 512" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;">
-    <title>sillage</title>
+    <title>Sillage</title>
     <path d="M388,16C447.607,16 496,64.393 496,124L496,388C496,447.607 447.607,496 388,496L124,496C64.393,496 16,447.607 16,388L16,124C16,64.393 64.393,16 124,16L388,16Z" style="fill:url(#_Linear1);"/>
     <path d="M388,19C445.951,19 493,66.049 493,124L493,388C493,445.951 445.951,493 388,493L124,493C66.049,493 19,445.951 19,388L19,124C19,66.049 66.049,19 124,19L388,19Z" style="fill:none;stroke:rgb(111,168,214);stroke-opacity:0.35;stroke-width:3px;"/>
     <g transform="matrix(0.82,0,0,0.82,46,-13)">

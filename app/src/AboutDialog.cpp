@@ -13,7 +13,7 @@
 namespace sillage::app {
 
 AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
-    setWindowTitle(tr("About sillage"));
+    setWindowTitle(tr("About Sillage"));
     auto* icon = new QLabel;
     icon->setPixmap(QPixmap(QStringLiteral(":/icons/sillage-128.png")));
     icon->setAlignment(Qt::AlignTop);
@@ -22,7 +22,7 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
     text->setOpenExternalLinks(true);
     text->setWordWrap(true);
     text->setText(
-        QStringLiteral("<h2>sillage %1</h2>").arg(QString::fromLatin1(version())) +
+        QStringLiteral("<h2>Sillage %1</h2>").arg(QString::fromLatin1(version())) +
         QStringLiteral("<p>%1</p>").arg(tr("Analysis of a photographic practice: what was shot with which gear, how it was developed, "
                                           "how complete the metadata is. The photos and their sidecars are only read.")) +
         QStringLiteral("<p>%1</p>").arg(tr("Free software under the GPL-3.0, with a commercial license for products that are sold. "

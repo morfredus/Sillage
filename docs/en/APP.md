@@ -51,10 +51,12 @@ the one a request from outside (see "Right-click menu") works on when none is op
 ## Menus and settings
 
 - **File**: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Index photos (Ctrl+I), Show the catalog in its
-  folder, Quit (Ctrl+Q). The same Quit sits as a button at the top right of the menu bar, in the style of the other
-  programs of the family.
+  folder, Quit (Ctrl+Q). The same Quit sits as an icon button (no text, its tooltip names it) at the top right of the
+  menu bar, in the style of the other programs of the family.
 - **Settings**: Watched folders and Settings (Ctrl+,).
 - **Help**: Help (F1), Check for updates, About.
+
+The size and the place of the main window are remembered and come back at the next start.
 
 Watched folders lists the folders of the open catalog with their photo count and last pass. Stop watching takes a
 folder out of the analyses the way morfPhoto does: nothing is erased, neither in the catalog nor on the disk, and
@@ -74,7 +76,7 @@ comparison of version numbers live in the engine (`sillage::updates`), tested wi
 
 ## Right-click menu
 
-With the entry installed from the settings, a right-click on a folder offers "Add to sillage". It runs
+With the box ticked in the settings (unticked removes the entry, both applied with OK), a right-click on a folder offers "Add to Sillage". It runs
 `sillage --add-folder PATH...`: when the program is already running, the request is handed to the open window (a
 local socket, one window per person) and the second launch exits; the window comes forward and opens the indexing
 window with the folders added to the list, ready to start. With no catalog open, the default one is created or
@@ -85,7 +87,8 @@ written in the user's own folders. Removing the entry removes exactly what was w
 ## Help and screenshots
 
 The help (F1) is one HTML page per language, `app/help/help_<code>.html`, embedded in the program, with the
-screenshots of `app/help/img/<code>/`. A language without a page shows the English one. The screenshots are made
+screenshots of `app/help/img/<code>/`. A language without a page shows the English one. A click on a screenshot opens it at full size in a window of its own, so the help window stays small. The
+screenshots are made
 by the program itself from a made-up catalog, so nothing of a real library appears on them:
 
 ```

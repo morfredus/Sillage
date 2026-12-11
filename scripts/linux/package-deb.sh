@@ -73,13 +73,13 @@ DESTDIR="$PKGDIR" cmake --install "$BUILD_DIR" --prefix /usr
 install -d "$PKGDIR/usr/share/doc/$CMD"
 cat > "$PKGDIR/usr/share/doc/$CMD/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: sillage
+Upstream-Name: Sillage
 Source: https://github.com/morfredus/sillage
 
 Files: *
 Copyright: 2026 morfredus
 License: GPL-3
- sillage is dual licensed: GPL-3.0-only, or a commercial license for products that
+ Sillage is dual licensed: GPL-3.0-only, or a commercial license for products that
  are sold (see LICENSING.md in the source). This package is distributed under
  the GPL-3.0-only option.
  .
@@ -89,7 +89,7 @@ License: GPL-3
  .
  On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.
 EOF
-printf '%s (%s) unstable; urgency=low\n\n  * sillage %s.\n\n -- %s  %s\n' "$CMD" "$DEB_VERSION" "$VERSION" "$MAINTAINER" "$(date -R)" \
+printf '%s (%s) unstable; urgency=low\n\n  * Sillage %s.\n\n -- %s  %s\n' "$CMD" "$DEB_VERSION" "$VERSION" "$MAINTAINER" "$(date -R)" \
     | gzip -9n > "$PKGDIR/usr/share/doc/$CMD/changelog.Debian.gz"
 
 INSTALLED_KB="$(du -sk "$PKGDIR" | cut -f1)"
@@ -106,13 +106,13 @@ Section: graphics
 Priority: optional
 Homepage: https://github.com/morfredus/sillage
 Description: Analysis of a photographic practice
- sillage reads a photo library and shows how it was shot and developed: gear,
+ Sillage reads a photo library and shows how it was shot and developed: gear,
  focal lengths, settings, years, ratings, edits, and how complete the metadata
  is. It reads the sidecars of darktable, DxO PhotoLab, Lightcraft, RawTherapee
  and of any software that writes XMP. The photos and their sidecars are only
  read, never changed. No telemetry, no cloud.
  .
- The package holds the application (sillage) and the command line (sillage-cli).
+ The package holds the application (command: sillage) and the command line (sillage-cli).
  Indexing needs ExifTool (libimage-exiftool-perl, recommended).
 EOF
 

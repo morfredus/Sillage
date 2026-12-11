@@ -67,7 +67,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // The comparison has its own conditions for each group: the panel of the other tabs would mislead there.
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int tab) { filters_->setVisible(tab != tabs_->indexOf(comparison_)); });
     retranslate();
-    resize(1100, 650);
+    // The size and place the person left the window at come back at the next start; the first start uses a default.
+    if (!restoreGeometry(QSettings().value(QStringLiteral("window/geometry")).toByteArray())) resize(1100, 650);
+}
+
+void MainWindow::closeEvent(QCloseEvent* event) {
+    QSettings().setValue(QStringLiteral("window/geometry"), saveGeometry());
+    QMainWindow::closeEvent(event);
 }
 
 // A door frame in the text color and a red arrow leaving it, drawn at 4x and scaled down: sharp at every screen
@@ -118,15 +124,16 @@ void MainWindow::buildMenus() {
     helpMenu_->addSeparator();
     aboutAction_ = helpMenu_->addAction(QString(), this, [this] { AboutDialog(this).exec(); });
 
-    // The exit button, top right of the menu bar: icon and text, flat, and a red frame when the pointer is over it.
+    // The exit button, top right of the menu bar: the icon alone (the tooltip names it), flat, and a red frame when the
+    // pointer is over it.
     quitButton_ = new QToolButton(this);
     quitButton_->setAutoRaise(true);
     quitButton_->setIcon(exitIcon());
     quitButton_->setIconSize(QSize(18, 18));
-    quitButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    quitButton_->setToolButtonStyle(Qt::ToolButtonIconOnly);
     quitButton_->setCursor(Qt::PointingHandCursor);
     quitButton_->setStyleSheet(QStringLiteral(
-        "QToolButton { border:1px solid transparent; border-radius:4px; padding:3px 10px; margin:2px 6px 2px 0; }"
+        "QToolButton { border:1px solid transparent; border-radius:4px; padding:3px 6px; margin:2px 6px 2px 0; }"
         "QToolButton:hover { background:rgba(224,79,69,38); border-color:#e04f45; }"
         "QToolButton:pressed { background:rgba(224,79,69,80); }"));
     connect(quitButton_, &QToolButton::clicked, this, &QWidget::close);
@@ -134,7 +141,7 @@ void MainWindow::buildMenus() {
 }
 
 void MainWindow::retranslate() {
-    setWindowTitle(QStringLiteral("sillage"));
+    setWindowTitle(QStringLiteral("Sillage"));
     fileMenu_->setTitle(tr("&File"));
     newAction_->setText(tr("&New catalog..."));
     openAction_->setText(tr("&Open catalog..."));
@@ -148,9 +155,8 @@ void MainWindow::retranslate() {
     helpMenu_->setTitle(tr("&Help"));
     helpAction_->setText(tr("&Help"));
     updatesAction_->setText(tr("Check for &updates..."));
-    aboutAction_->setText(tr("&About sillage"));
-    quitButton_->setText(tr("Quit"));
-    quitButton_->setToolTip(tr("Quit sillage"));
+    aboutAction_->setText(tr("&About Sillage"));
+    quitButton_->setToolTip(tr("Quit Sillage"));
     tabs_->setTabText(0, tr("Counts"));
     tabs_->setTabText(1, tr("Cross table"));
     tabs_->setTabText(2, tr("Data quality"));

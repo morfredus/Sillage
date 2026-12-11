@@ -1,6 +1,6 @@
 ---
 name: New metadata source / Nouvelle source de métadonnées
-about: A sidecar or metadata format that sillage does not read yet (English or French) / Un sidecar ou format de métadonnées non lu pour l'instant
+about: A sidecar or metadata format that Sillage does not read yet (English or French) / Un sidecar ou format de métadonnées non lu pour l'instant
 title: ''
 labels: data-source
 assignees: ''

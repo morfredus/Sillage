@@ -1,14 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "HelpWindow.h"
 
+#include <QCheckBox>
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QEvent>
 #include <QFile>
+#include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QListWidget>
+#include <QPixmap>
+#include <QScreen>
+#include <QScrollArea>
 #include <QSplitter>
 #include <QTextBrowser>
 #include <QUrl>
+#include <QVBoxLayout>
 
 #include "Languages.h"
 
@@ -30,6 +38,50 @@ const Topic kTopics[] = {
     {"settings", QT_TRANSLATE_NOOP("HelpWindow", "Settings")},
     {"filemanager", QT_TRANSLATE_NOOP("HelpWindow", "Right-click menu")},
 };
+
+// A screenshot at its real size, in a window of its own: the help page shows it reduced to fit the text column, where
+// the small letters of the program cannot be read. "Fit to window" gives the whole picture on a small screen.
+class ScreenshotViewer : public QDialog {
+public:
+    ScreenshotViewer(const QPixmap& shot, QWidget* parent) : QDialog(parent), shot_(shot) {
+        setWindowTitle(QCoreApplication::translate("HelpWindow", "Screenshot"));
+        setSizeGripEnabled(true);
+        label_ = new QLabel;
+        label_->setAlignment(Qt::AlignCenter);
+        area_ = new QScrollArea;
+        area_->setAlignment(Qt::AlignCenter);
+        area_->setWidget(label_);
+        fit_ = new QCheckBox(QCoreApplication::translate("HelpWindow", "Fit to window"));
+        auto* layout = new QVBoxLayout(this);
+        layout->addWidget(area_, 1);
+        layout->addWidget(fit_, 0, Qt::AlignLeft);
+        connect(fit_, &QCheckBox::toggled, this, [this] { refresh(); });
+        // At most 90% of the screen: a larger picture scrolls.
+        const QRect room = (parent ? parent->screen() : QGuiApplication::primaryScreen())->availableGeometry();
+        resize(qMin(shot_.width() + 40, room.width() * 9 / 10), qMin(shot_.height() + 80, room.height() * 9 / 10));
+        refresh();
+    }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QDialog::resizeEvent(event);
+        if (fit_ && fit_->isChecked()) refresh();
+    }
+
+private:
+    void refresh() {
+        const QPixmap shown = fit_->isChecked()
+            ? shot_.scaled(area_->viewport()->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation) : shot_;
+        label_->setPixmap(shown);
+        label_->resize(shown.size());
+    }
+
+    QPixmap shot_;
+    QLabel* label_ = nullptr;
+    QScrollArea* area_ = nullptr;
+    QCheckBox* fit_ = nullptr;
+};
+
 }  // namespace
 
 QStringList HelpWindow::topicIds() {
@@ -44,7 +96,16 @@ HelpWindow::HelpWindow(QWidget* parent) : QDialog(parent) {
     topics_ = new QListWidget;
     topics_->setMaximumWidth(220);
     page_ = new QTextBrowser;
-    page_->setOpenExternalLinks(true);
+    // The links are handled here: "zoom:<image>" opens a screenshot at full size, any other link goes to the browser.
+    page_->setOpenLinks(false);
+    connect(page_, &QTextBrowser::anchorClicked, this, [this](const QUrl& url) {
+        if (url.scheme() != QLatin1String("zoom")) {
+            QDesktopServices::openUrl(url);
+            return;
+        }
+        const QPixmap shot(QStringLiteral(":/help/") + url.path());
+        if (!shot.isNull()) ScreenshotViewer(shot, this).exec();
+    });
     auto* split = new QSplitter;
     split->addWidget(topics_);
     split->addWidget(page_);

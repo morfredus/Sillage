@@ -1,4 +1,4 @@
-# Contribuer à sillage
+# Contribuer à Sillage
 
 Merci de l'intérêt porté au projet. ([English version](CONTRIBUTING.md))
 
@@ -10,7 +10,7 @@ Merci de l'intérêt porté au projet. ([English version](CONTRIBUTING.md))
 
 ## Conditions de contribution
 
-sillage est proposé sous deux licences (voir [LICENSING.fr.md](LICENSING.fr.md)). Proposer la seconde exige le droit de rélicencier chaque ligne : **les contributions de code et de texte demandent donc un accord de contribution**. Cet accord n'est pas encore rédigé. D'ici là, ouvrir une issue ou une discussion et décrire le changement : les rapports de bug, les idées, les fichiers d'exemple anonymisés et les remarques de relecture sont bienvenus sans lui.
+Sillage est proposé sous deux licences (voir [LICENSING.fr.md](LICENSING.fr.md)). Proposer la seconde exige le droit de rélicencier chaque ligne : **les contributions de code et de texte demandent donc un accord de contribution**. Cet accord n'est pas encore rédigé. D'ici là, ouvrir une issue ou une discussion et décrire le changement : les rapports de bug, les idées, les fichiers d'exemple anonymisés et les remarques de relecture sont bienvenus sans lui.
 
 ## Récupérer le code et compiler
 

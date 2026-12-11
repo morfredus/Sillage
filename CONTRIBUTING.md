@@ -1,4 +1,4 @@
-# Contributing to sillage
+# Contributing to Sillage
 
 Thank you for your interest. ([Version française](CONTRIBUTING.fr.md))
 
@@ -10,7 +10,7 @@ Thank you for your interest. ([Version française](CONTRIBUTING.fr.md))
 
 ## Contributor terms
 
-sillage is offered under two licenses (see [LICENSING.md](LICENSING.md)). Offering the second one requires the right to relicense every line, so **code and text contributions need a contributor agreement**. That agreement is not written yet. Until it is, please open an issue or a discussion and describe the change: bug reports, ideas, anonymised sample files and review comments are welcome without it.
+Sillage is offered under two licenses (see [LICENSING.md](LICENSING.md)). Offering the second one requires the right to relicense every line, so **code and text contributions need a contributor agreement**. That agreement is not written yet. Until it is, please open an issue or a discussion and describe the change: bug reports, ideas, anonymised sample files and review comments are welcome without it.
 
 ## Get the code and build it
 

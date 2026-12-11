@@ -52,16 +52,12 @@
         <translation>Rechercher des &amp;mises à jour...</translation>
     </message>
     <message>
-        <source>&amp;About sillage</source>
-        <translation>À &amp;propos de sillage</translation>
+        <source>&amp;About Sillage</source>
+        <translation>À &amp;propos de Sillage</translation>
     </message>
     <message>
-        <source>Quit</source>
-        <translation>Quitter</translation>
-    </message>
-    <message>
-        <source>Quit sillage</source>
-        <translation>Quitter sillage</translation>
+        <source>Quit Sillage</source>
+        <translation>Quitter Sillage</translation>
     </message>
     <message>
         <source>Counts</source>
@@ -159,12 +155,8 @@
         <translation>Gestionnaire de fichiers</translation>
     </message>
     <message>
-        <source>Add "Add to sillage" to the right-click menu</source>
-        <translation>Ajouter « Ajouter à sillage » au menu du clic droit</translation>
-    </message>
-    <message>
-        <source>Remove it</source>
-        <translation>Le retirer</translation>
+        <source>Offer "Add to Sillage" in the right-click menu of folders</source>
+        <translation>Proposer « Ajouter à Sillage » dans le menu du clic droit des dossiers</translation>
     </message>
     <message>
         <source>OK</source>
@@ -179,12 +171,8 @@
         <translation>Dossier des catalogues</translation>
     </message>
     <message>
-        <source>The right-click menu of a folder offers "Add to sillage".</source>
-        <translation>Le menu du clic droit d'un dossier propose « Ajouter à sillage ».</translation>
-    </message>
-    <message>
-        <source>A right-click on a folder can offer "Add to sillage": it opens the indexing window with that folder.</source>
-        <translation>Un clic droit sur un dossier peut proposer « Ajouter à sillage » : cela ouvre la fenêtre d'indexation avec ce dossier.</translation>
+        <source>A right-click on a folder can offer "Add to Sillage": it opens the indexing window with that folder.</source>
+        <translation>Un clic droit sur un dossier peut proposer « Ajouter à Sillage » : cela ouvre la fenêtre d'indexation avec ce dossier.</translation>
     </message>
     <message>
         <source>The menu entry could not be written: %1</source>
@@ -195,15 +183,15 @@
         <translation>L'entrée de menu n'a pas pu être retirée : %1</translation>
     </message>
     <message>
-        <source>Add to sillage</source>
-        <translation>Ajouter à sillage</translation>
+        <source>Add to Sillage</source>
+        <translation>Ajouter à Sillage</translation>
     </message>
 </context>
 <context>
     <name>sillage::app::AboutDialog</name>
     <message>
-        <source>About sillage</source>
-        <translation>À propos de sillage</translation>
+        <source>About Sillage</source>
+        <translation>À propos de Sillage</translation>
     </message>
     <message>
         <source>Analysis of a photographic practice: what was shot with which gear, how it was developed, how complete the metadata is. The photos and their sidecars are only read.</source>
@@ -227,6 +215,14 @@
 </context>
 <context>
     <name>HelpWindow</name>
+    <message>
+        <source>Screenshot</source>
+        <translation>Capture d'écran</translation>
+    </message>
+    <message>
+        <source>Fit to window</source>
+        <translation>Ajuster à la fenêtre</translation>
+    </message>
     <message>
         <source>Getting started</source>
         <translation>Premiers pas</translation>

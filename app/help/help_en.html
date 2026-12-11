@@ -1,10 +1,11 @@
 <html><head><meta charset="utf-8"></head><body>
-<h1>sillage help</h1>
+<h1>Sillage help</h1>
+<p><i>Click a screenshot to see it at full size.</i></p>
 
 <h2 id="start"><a name="start"></a>Getting started</h2>
-<p>sillage reads a photo library and shows how it was shot and developed: gear, focal lengths, settings, years, ratings, edits, and how complete the metadata is. The photos and their sidecars are only read, never changed.</p>
+<p>Sillage reads a photo library and shows how it was shot and developed: gear, focal lengths, settings, years, ratings, edits, and how complete the metadata is. The photos and their sidecars are only read, never changed.</p>
 <p>Three steps: create a catalog (File, New catalog), index the photo folders into it, then explore. The window has four tabs, Counts, Cross table, Data quality and Comparison, and a filter panel on the left that applies to the first three.</p>
-<p><img src="img/en/counts.png" width="560"></p>
+<p><a href="zoom:img/en/counts.png"><img src="img/en/counts.png" width="560"></a></p>
 <p>Every number comes from the same engine as the command line tool and the integrations. The window only shows it.</p>
 
 <h2 id="catalogs"><a name="catalogs"></a>Catalogs</h2>
@@ -18,7 +19,7 @@
 
 <h2 id="indexing"><a name="indexing"></a>Indexing photos</h2>
 <p><b>File, Index photos</b> reads the photo folders into the catalog. It needs <b>ExifTool</b>, a free program that reads the shooting data of every camera: the window says whether it was found and lets the program be chosen if not.</p>
-<p><img src="img/en/index.png" width="460"></p>
+<p><a href="zoom:img/en/index.png"><img src="img/en/index.png" width="460"></a></p>
 <ul>
 <li><b>Add a folder</b> puts a folder in the list (its sub-folders are read too). Folders already known are listed with a first pass done.</li>
 <li><b>Sidecars</b>: the files that sit next to a photo and hold its development (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Untick a source to ignore it.</li>
@@ -28,7 +29,7 @@
 
 <h2 id="folders"><a name="folders"></a>Watched folders</h2>
 <p><b>Settings, Watched folders</b> lists the folders of the open catalog with their number of photos and the date of the last pass.</p>
-<p><img src="img/en/folders.png" width="520"></p>
+<p><a href="zoom:img/en/folders.png"><img src="img/en/folders.png" width="520"></a></p>
 <ul>
 <li><b>Stop watching</b> takes the photos of a folder out of the analyses. Nothing is erased, neither in the catalog nor on the disk.</li>
 <li><b>Watch again</b> brings the folder back; its photos return at the next indexing pass.</li>
@@ -43,29 +44,31 @@
 
 <h2 id="cross"><a name="cross"></a>Cross table</h2>
 <p>Two groupings against each other, with one value per cell: number of photos, median focal length, aperture, ISO or shutter speed, average rating, or the share of edited, rejected, picked or keyworded photos.</p>
-<p><img src="img/en/cross.png" width="560"></p>
+<p><a href="zoom:img/en/cross.png"><img src="img/en/cross.png" width="560"></a></p>
 <p>A hatched cell means that no photo has the information: it is never a zero. Photos that miss a value on one of the two axes are counted apart, under the table.</p>
 
 <h2 id="quality"><a name="quality"></a>Data quality</h2>
 <p>For each field: how many photos know it, how many do not carry it (<i>absent</i>) and how many carry it unreadably (<i>unusable</i>). This tells whether a statistic rests on all the photos or on a part of them, and where the metadata is worth completing.</p>
-<p><img src="img/en/quality.png" width="560"></p>
+<p><a href="zoom:img/en/quality.png"><img src="img/en/quality.png" width="560"></a></p>
 
 <h2 id="compare"><a name="compare"></a>Comparison</h2>
 <p>Two groups of photos, each with its own conditions, side by side: number of photos, medians, rating, shares of edited and rejected, and the most used focal lengths, lenses, keywords and sources. Typical uses: one year against another, one camera against another, edited against not edited. The filters of the other tabs do not apply here.</p>
-<p><img src="img/en/compare.png" width="560"></p>
+<p><a href="zoom:img/en/compare.png"><img src="img/en/compare.png" width="560"></a></p>
 
 <h2 id="settings"><a name="settings"></a>Settings</h2>
-<p><b>Settings, Settings</b> (Ctrl+,) holds the language, the place of new catalogs, the new-version check and the right-click menu entry.</p>
-<p><img src="img/en/settings.png" width="460"></p>
+<p><b>Settings, Settings</b> (Ctrl+,) holds the language, the place of new catalogs, the new-version check and the right-click menu entry. Every choice is a box or a field and takes effect with <b>OK</b>.</p>
+<p><a href="zoom:img/en/settings.png"><img src="img/en/settings.png" width="460"></a></p>
 <ul>
 <li><b>Language</b>: English or French. More languages can be added by dropping a translation file into the program.</li>
 <li><b>New versions</b>: off by default. When on, the program asks GitHub once a day, a few seconds after starting, whether a newer release exists, and sends nothing else. A second box also announces betas and release candidates. <b>Help, Check for updates</b> asks at once.</li>
+<li><b>File manager</b>: ticked, a right-click on a folder offers <b>Add to Sillage</b>; unticked, the entry is removed.</li>
+<li><b>Window</b>: the size and the place of the main window are remembered for the next start.</li>
 </ul>
-<p><b>Help, About sillage</b> gives the version and the licenses.</p>
-<p><img src="img/en/about.png" width="420"></p>
+<p><b>Help, About Sillage</b> gives the version and the licenses.</p>
+<p><a href="zoom:img/en/about.png"><img src="img/en/about.png" width="420"></a></p>
 
 <h2 id="filemanager"><a name="filemanager"></a>Right-click menu</h2>
-<p>With the file manager entry on, a right-click on a folder offers <b>Add to sillage</b>: the program comes forward (or starts) and opens the indexing window with that folder, ready to start. It uses the catalog already open, or the default one when none is. Switch it on or off in the settings.</p>
+<p>With the file manager entry on, a right-click on a folder offers <b>Add to Sillage</b>: the program comes forward (or starts) and opens the indexing window with that folder, ready to start. It uses the catalog already open, or the default one when none is. Tick or untick the box in the settings to add or remove it.</p>
 <ul>
 <li><b>Windows</b>: the entry is written for the current user only, in the folder menu and in the menu of a folder's background.</li>
 <li><b>Linux</b>: a script for Nautilus and a service menu for Dolphin are written in the user's own folders.</li>
