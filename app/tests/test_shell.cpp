@@ -50,15 +50,15 @@ int main(int argc, char** argv) {
         f.setPermissions(f.permissions() | QFileDevice::ExeOwner);
     }
     CHECK(!shellIntegrationInstalled(places));
-    CHECK(installShellIntegration(fake, QStringLiteral("Add to sillage"), places, &error));
+    CHECK(installShellIntegration(fake, QStringLiteral("Add to Sillage"), places, &error));
     CHECK(shellIntegrationInstalled(places));
-    const QString script = home.filePath(".local/share/nautilus/scripts/Add to sillage");
+    const QString script = home.filePath(".local/share/nautilus/scripts/Add to Sillage");
     const QString menu = home.filePath(".local/share/kio/servicemenus/sillage-add-folder.desktop");
     CHECK(QFileInfo(script).isExecutable());
     QFile m(menu);
     CHECK(m.open(QIODevice::ReadOnly));
     const QString desktop = QString::fromUtf8(m.readAll());
-    CHECK(desktop.contains(QStringLiteral("Name=Add to sillage")) && desktop.contains(QStringLiteral("--add-folder %F")));
+    CHECK(desktop.contains(QStringLiteral("Name=Add to Sillage")) && desktop.contains(QStringLiteral("--add-folder %F")));
     CHECK(desktop.contains(QStringLiteral("MimeType=inode/directory;")));
 
     // Nautilus hands over the selection one path per line: the script keeps the folders, with their spaces.
@@ -87,6 +87,24 @@ int main(int argc, char** argv) {
     CHECK(!shellIntegrationInstalled(places));
     CHECK(!QFileInfo::exists(script) && !QFileInfo::exists(menu));
     CHECK(removeShellIntegration(places, &error));   // nothing left: still fine
+
+    // The script written by 0.10.0-beta.1 had a lower case name: it still counts as installed, and removing takes it away.
+    const QString legacy = home.filePath(".local/share/nautilus/scripts/Add to sillage");
+    {
+        QFile f(legacy);
+        CHECK(f.open(QIODevice::WriteOnly));
+    }
+    CHECK(shellIntegrationInstalled(places));
+    CHECK(removeShellIntegration(places, &error));
+    CHECK(!QFileInfo::exists(legacy) && !shellIntegrationInstalled(places));
+    // Installing over it leaves one entry only.
+    {
+        QFile f(legacy);
+        CHECK(f.open(QIODevice::WriteOnly));
+    }
+    CHECK(installShellIntegration(fake, QStringLiteral("Add to Sillage"), places, &error));
+    CHECK(!QFileInfo::exists(legacy) && QFileInfo(script).isExecutable());
+    CHECK(removeShellIntegration(places, &error));
 #endif
     return TEST_RESULT();
 }

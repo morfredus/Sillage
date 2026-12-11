@@ -63,7 +63,7 @@ sillage-cli count --catalog catalog.db
 `index` creates or migrates the catalog, adds the folders given with `--folder` (they are remembered for the next
 pass), runs one pass and prints its counts as JSON; progress goes to the error output. Without `--folder`, the
 folders already in the catalog are indexed again. `--full` reads every file again, `--exiftool FILE` names the
-binary. `--catalog` lets the analysis commands read the photos straight from a catalog made by sillage or
+binary. `--catalog` lets the analysis commands read the photos straight from a catalog made by Sillage or
 morfPhoto, with no JSON dataset in between.
 
 ## Not covered yet

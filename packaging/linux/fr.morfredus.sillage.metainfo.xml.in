@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>@SILLAGE_DESKTOP_ID@</id>
 
-  <name>sillage</name>
+  <name>Sillage</name>
   <summary>Analyse your photographic practice</summary>
   <summary xml:lang="fr">Analyser sa pratique photographique</summary>
 
@@ -14,8 +14,8 @@
   <project_license>GPL-3.0-only</project_license>
 
   <description>
-    <p>sillage reads a photo library and shows how it was shot and developed: gear, focal lengths, settings, years, ratings, edits, and how complete the metadata is. The photos and their sidecars are only read, never changed.</p>
-    <p xml:lang="fr">sillage lit une photothèque et montre comment elle a été prise et développée : matériel, focales, réglages, années, notes, retouches, et à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus, jamais modifiés.</p>
+    <p>Sillage reads a photo library and shows how it was shot and developed: gear, focal lengths, settings, years, ratings, edits, and how complete the metadata is. The photos and their sidecars are only read, never changed.</p>
+    <p xml:lang="fr">Sillage lit une photothèque et montre comment elle a été prise et développée : matériel, focales, réglages, années, notes, retouches, et à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus, jamais modifiés.</p>
     <p>It reads the sidecars of darktable, DxO PhotoLab, Lightcraft, RawTherapee and any software that writes XMP. Nothing leaves the computer: no telemetry, no cloud, and the new-version check is off unless it is switched on.</p>
     <p xml:lang="fr">Il lit les sidecars de darktable, DxO PhotoLab, Lightcraft, RawTherapee et de tout logiciel qui écrit du XMP. Rien ne quitte l'ordinateur : ni télémétrie, ni cloud, et la recherche de nouvelle version est désactivée tant qu'elle n'est pas activée.</p>
   </description>

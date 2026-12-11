@@ -5,6 +5,28 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.10.0-beta.2] - 2026-12-12
+
+### Changed
+
+- The exit button at the top right of the window shows the icon alone (its tooltip names it).
+- The year boxes of the filter panel no longer touch the edge of the window.
+- The right-click entry in the settings is a box like the other options: ticked adds it, unticked removes it, both
+  applied with OK. The "Remove it" button is gone, and the doubled label of the old button with it.
+- The help screenshots are regenerated for these changes.
+
+### Added
+
+- The name is written "Sillage" (capital S) wherever a person reads it: window title, menus, About, help, README,
+  documentation, installer, shortcuts, package descriptions and release texts, so that it stands apart from the word
+  "sillage" in a sentence. Files, folders, the command (`sillage`, `sillage-cli`), package names and identifiers
+  (`fr.morfredus.sillage`) stay in lower case. The Nautilus script is now "Add to Sillage"; the one written by
+  0.10.0-beta.1 is still recognised and replaced, so no one keeps two entries.
+- The size and the place of the main window are remembered and restored at the next start.
+- In the help, a click on a screenshot opens it at full size in its own window, with a "Fit to window" box, so the
+  screenshots are readable without making the help window larger.
+- `test_preferences`: the right-click box writes, removes or leaves the entry, and a cancelled dialog touches nothing.
+
 ## [0.10.0-beta.1] - 2026-12-11
 
 First public pre-release.
@@ -43,7 +65,7 @@ First public pre-release.
 - New-version check against the GitHub releases, off by default, once a day, with an option for betas and release
   candidates and a "check now" in the Help menu. The release choice and version comparison are in the engine
   (`sillage::updates`) and tested without a network.
-- Right-click "Add to sillage" on a folder (Windows registry for the current user, Nautilus script and Dolphin
+- Right-click "Add to Sillage" on a folder (Windows registry for the current user, Nautilus script and Dolphin
   service menu on Linux), with a single running window that receives the folders (`sillage --add-folder PATH...`).
 - Help (F1): one page per language with screenshots, made from a made-up catalog by `tools/demo-catalog` and the
   developer option `sillage CATALOG --help-shots DIR`. A test keeps the topics and the images complete in every page.
@@ -143,7 +165,7 @@ Stage D: the engine indexes photo folders on its own.
 
 - Indexing pass (`index/`, no Qt): `runIndex` walks the active folders, reads new or changed files with ExifTool (all of them in full mode), reads each photo's sidecars when their digest changed, and writes the catalog, with morfPhoto's rules step for step. A source that vanishes mid-pass leaves its folder as it is (nothing marked gone, pass "interrupted"); a failed read keeps the old values; a removable disk's files are never marked gone; writes go in batches closed around each slow read; the progress callback moves after each file read. The library digest is morfPhoto's own (SHA-1 of the providers and each sidecar's name, size and date). The context files (`.morfphoto.json`) are read too: see below.
 - Catalog writes (`providers/sqlite`, `Catalog`): folders, files, runs and errors, the library, transactions; a base opened for writing has foreign keys on and the WAL journal, as morfPhoto's.
-- Tests: `test_indexer` (a whole pass with a real ExifTool: first pass, idempotence, changed, vanished and returned files, full mode, unreachable source, chosen folders, roots, library off, ExifTool missing; SHA-1 vectors) and a manual differential check (`tools/index-diff`): a year of a real library indexed by sillage gives the same dataset as morfPhoto's own export of the same photos, 1,237 photos, every cell and state identical.
+- Tests: `test_indexer` (a whole pass with a real ExifTool: first pass, idempotence, changed, vanished and returned files, full mode, unreachable source, chosen folders, roots, library off, ExifTool missing; SHA-1 vectors) and a manual differential check (`tools/index-diff`): a year of a real library indexed by Sillage gives the same dataset as morfPhoto's own export of the same photos, 1,237 photos, every cell and state identical.
 - `docs/en|fr/INDEXING.md`.
 - Folder walk (`providers/fs`, standard C++17, no Qt): `scanFolder` lists the images and the sidecar files (`.xmp`, `.dop` by default, configurable) of a watched folder with type, size and date, using morfPhoto's rules (23 RAW extensions plus JPEG, TIFF, HEIC, PNG and WebP; extension after the last dot, lowercase; a link to a file counts, a dead link does not). An interrupted walk (the source vanishes, or the file system fails) is reported incomplete with its reason, never as a short full list. Also `isWithinRoots` (`..` and links resolved, case-insensitive on Windows) and `probeAccessible` (a timeout around a possibly dead network mount). File dates are seconds since 1970 whatever the file system's clock.
 - Tests: `test_scanner` (a built tree, the interruption, roots, reachability, links where they can be made) and a manual differential check (`tools/scan-diff`) against morfPhoto's own Qt scanner on a real library: 63,566 files and sidecars, the same set with the same types, sizes and dates. On Windows the walk is slower than Qt's (about 16 s against 1.4 s for 63,000 files), noted in `docs/en|fr/SCANNER.md`.
@@ -157,7 +179,7 @@ Stage D: the engine indexes photo folders on its own.
 - `docs/en|fr/EXIFTOOL.md`.
 
 - Folder context (`providers/context`, standard C++, no Qt): `parseContext` reads a `.morfphoto.json` with morfPhoto's contract (`morfphoto-context/2`) and rules: `schema` and `context` required, `subject` too from schema 2, text trimmed and upper-cased, a value outside the 7 contexts and 6 subjects kept and warned, a newer schema read as well as possible. The indexing pass reads a folder's file when it is new or its date changed, forgets it when gone, and logs an invalid file as a `context` error; `Catalog` writes the `folder_contexts` table. `fileModifiedTime` in `providers/fs`. Test `test_context`; `test_indexer` covers a changed, a removed and a broken context file. Checked against morfPhoto's export on a year of a real library that holds context files: 2,045 photos, every cell identical, context and subject included.
-- `sillage-cli index CATALOG --root DIR [--folder DIR] [--provider NAME] [--full] [--exiftool FILE]`: one indexing pass into a catalog, counts printed as JSON. `--catalog FILE` on the analysis commands reads the photos straight from a catalog made by sillage or morfPhoto. Test `test_cli_index`.
+- `sillage-cli index CATALOG --root DIR [--folder DIR] [--provider NAME] [--full] [--exiftool FILE]`: one indexing pass into a catalog, counts printed as JSON. `--catalog FILE` on the analysis commands reads the photos straight from a catalog made by Sillage or morfPhoto. Test `test_cli_index`.
 - Documentation: `INDEXING.md` and `API.md` (en, fr) cover the context file and the two commands.
 
 ### Fixed

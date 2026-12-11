@@ -6,6 +6,8 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QSettings>
+
+#include <cstdlib>
 #include <QTemporaryDir>
 #include <QToolButton>
 
@@ -33,8 +35,10 @@ int main(int argc, char** argv) {
     CHECK(titles.contains(QStringLiteral("&File")) && titles.contains(QStringLiteral("&Settings")) && titles.contains(QStringLiteral("&Help")));
     auto* quit = qobject_cast<QToolButton*>(window.menuBar()->cornerWidget(Qt::TopRightCorner));
     CHECK(quit != nullptr);
-    CHECK(quit && quit->text() == QStringLiteral("Quit"));
+    // The icon alone, named by its tooltip.
+    CHECK(quit && quit->text().isEmpty());
     CHECK(quit && !quit->icon().isNull());
+    CHECK(quit && !quit->toolTip().isEmpty());
     QMenu* file = nullptr;
     for (QAction* a : window.menuBar()->actions()) {
         if (a->text() == QStringLiteral("&File")) file = a->menu();
@@ -58,9 +62,20 @@ int main(int argc, char** argv) {
     CHECK_EQ(recentCatalogs().size(), 1);
     CHECK_EQ(QSettings().value(QStringLiteral("lastCatalog")).toString().toStdString(), path.toStdString());
 
-    // The quit button closes the window.
+    // The quit button closes the window, and the size it had comes back at the next start.
+    window.resize(700, 480);   // below the 800x600 of the offscreen screen, which would clamp a larger one
+    const QSize left = window.size();   // what the platform made of it (a layout may impose a minimum)
+    CHECK(left.width() < 1100);
     quit->click();
     CHECK(!window.isVisible());
+    CHECK(QSettings().contains(QStringLiteral("window/geometry")));
+    MainWindow again;
+    again.show();
+    CHECK(std::abs(again.width() - left.width()) <= 20 && std::abs(again.height() - left.height()) <= 20);
+    QSettings().clear();
+    MainWindow first;
+    first.show();
+    CHECK_EQ(first.width(), 1100);   // no memory yet: the default size
     QSettings().clear();
     return TEST_RESULT();
 }

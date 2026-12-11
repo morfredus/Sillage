@@ -2,6 +2,7 @@
 #include "HelpShots.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QDir>
 #include <QLineEdit>
 #include <QSettings>
@@ -68,6 +69,10 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
         }
         {
             PreferencesDialog settings;
+            // The picture shows the entry on, whatever the state of the machine that takes it.
+            for (QCheckBox* box : settings.findChildren<QCheckBox*>()) {
+                if (box->text().contains(QStringLiteral("right-click")) || box->text().contains(QStringLiteral("clic droit"))) box->setChecked(true);
+            }
             save(settings, QDir(dir).filePath(QStringLiteral("settings.png")), written);
         }
         {

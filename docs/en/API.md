@@ -97,7 +97,7 @@ sillage-cli count --catalog catalog.db
 sillage-cli index catalog.db --root D:/Photos --folder D:/Photos/2024 --provider xmp
 ```
 
-`--catalog` reads the photos straight from a catalog (sillage's or morfPhoto's) instead of a JSON dataset. `index` is not an
+`--catalog` reads the photos straight from a catalog (Sillage's or morfPhoto's) instead of a JSON dataset. `index` is not an
 engine operation: it fills a catalog (see `INDEXING.md`) and prints its counts.
 
 Each command builds one request and prints the `result`; `--raw` prints the whole response. Exit code

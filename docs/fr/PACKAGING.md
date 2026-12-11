@@ -1,6 +1,6 @@
 # Paquets
 
-Ce que contient une release de sillage, comment chaque paquet est construit, et comment vérifier un téléchargement.
+Ce que contient une release de Sillage, comment chaque paquet est construit, et comment vérifier un téléchargement.
 
 ## Ce qui est publié
 
@@ -30,7 +30,7 @@ trouve dans le dossier MSYS2, jusqu'à ce que plus rien de nouveau n'apparaisse.
 `PATH` qui ne contient rien de MSYS2.
 
 L'installeur (`installer/sillage.iss`, Inno Setup 6) installe par utilisateur sauf demande contraire. Tâches
-optionnelles : icône du bureau, « Ajouter à sillage » au clic droit des dossiers, et la recherche de nouvelle version
+optionnelles : icône du bureau, « Ajouter à Sillage » au clic droit des dossiers, et la recherche de nouvelle version
 (avec ou sans bêtas et candidates). Une tâche décochée n'écrit rien : un choix déjà fait dans le programme est
 conservé. La désinstallation retire les fichiers et les clés de registre de l'installeur, et conserve les
 catalogues et les réglages.

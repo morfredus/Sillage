@@ -1,13 +1,13 @@
-# sillage
+# Sillage
 
 *Lire dans une autre langue : [English](README.md) · **Français** (ce document).*
 
-[![Version](https://img.shields.io/badge/version-0.10.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0--beta.2-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20ou%20commerciale-blue)
 
-**sillage aide un photographe à relire sa propre pratique à partir des données de sa photothèque.**
+**Sillage aide un photographe à relire sa propre pratique à partir des données de sa photothèque.**
 Il va plus loin que compter des photos : boîtiers et objectifs, focales et réglages, évolution des
 habitudes et du matériel au fil des années, ce qui a été développé, rejeté ou noté, et la complétude
 réelle des métadonnées.
@@ -22,7 +22,7 @@ Il tient en deux parties qui ne se mélangent jamais :
 Le même moteur s'appelle en C++, par l'API C, par messages JSON ou en ligne de commande : un autre
 logiciel peut tout embarquer sans réécrire une seule règle.
 
-> **État : moteur, application et paquets (0.10.0-beta.1).** Le moteur lit un jeu de données ou un catalogue, filtre,
+> **État : moteur, application et paquets (0.10.0-beta.2).** Le moteur lit un jeu de données ou un catalogue, filtre,
 > compte, construit des histogrammes, des croisements, des résumés de groupe et un rapport de qualité
 > des données, et répond par C++, une interface C, du JSON et la ligne de commande `sillage-cli`. Ses
 > résultats sont comparés à la page Photo de morfAnalytics. Il indexe seul des dossiers de photos
@@ -30,7 +30,7 @@ logiciel peut tout embarquer sans réécrire une seule règle.
 > de chaque dossier) dans un catalogue que morfPhoto sait lire aussi. L'application (Qt 6 Widgets, anglais
 > et français, compilée sur demande) ouvre un catalogue et propose des filtres, des comptages et des
 > histogrammes, un tableau croisé en carte de chaleur, le rapport de qualité des données et la comparaison de
-> deux groupes, et indexe des dossiers de photos depuis sa fenêtre ; elle a une aide illustrée, une recherche de nouvelle version (désactivée par défaut) et un clic droit « Ajouter à sillage » sur les dossiers ; elle ne calcule rien elle-même. Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md) et
+> deux groupes, et indexe des dossiers de photos depuis sa fenêtre ; elle a une aide illustrée, une recherche de nouvelle version (désactivée par défaut) et un clic droit « Ajouter à Sillage » sur les dossiers ; elle ne calcule rien elle-même. Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md) et
 > [docs/fr/INDEXING.md](docs/fr/INDEXING.md).
 
 ## Principes
@@ -53,7 +53,7 @@ ctest --preset linux
 
 ## Licence
 
-sillage est proposé sous deux licences, au choix de l'utilisateur : **GPL-3.0-only** ou une
+Sillage est proposé sous deux licences, au choix de l'utilisateur : **GPL-3.0-only** ou une
 **licence commerciale**. Les logiciels et produits gratuits ne doivent rien ; un logiciel vendu, en
 achat unique ou par abonnement, prend la licence commerciale. Le détail est dans
 [LICENSING.fr.md](LICENSING.fr.md).

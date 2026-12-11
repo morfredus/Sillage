@@ -10,7 +10,7 @@ assignees: ''
 **What do you want to understand about your photography? / Que voulez-vous comprendre de votre pratique ?**
 The question you ask your library, with an example. / La question posée à votre photothèque, avec un exemple.
 
-**What would you like sillage to do? / Ce que sillage devrait faire**
+**What would you like Sillage to do? / Ce que Sillage devrait faire**
 
 **Alternatives you tried (other analyses, filters, another tool) / Alternatives essayées**
 

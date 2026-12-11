@@ -97,7 +97,7 @@ sillage-cli count --catalog catalogue.db
 sillage-cli index catalogue.db --root D:/Photos --folder D:/Photos/2024 --provider xmp
 ```
 
-`--catalog` lit les photos directement dans un catalogue (celui de sillage ou de morfPhoto) au lieu d'un jeu de données JSON.
+`--catalog` lit les photos directement dans un catalogue (celui de Sillage ou de morfPhoto) au lieu d'un jeu de données JSON.
 `index` n'est pas une opération du moteur : il remplit un catalogue (voir `INDEXING.md`) et affiche ses compteurs.
 
 Chaque commande construit une requête et affiche le `result` ; `--raw` affiche la réponse entière.

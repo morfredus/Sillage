@@ -1,6 +1,6 @@
 # Indexing differential check
 
-Compares what sillage's indexing pass writes with what morfPhoto's own pass wrote for the same photos. Nothing
+Compares what Sillage's indexing pass writes with what morfPhoto's own pass wrote for the same photos. Nothing
 from a library is stored here.
 
 1. Take morfPhoto's dataset export of the library (`/api/v1/photos/dataset?with=library,gps`) as a JSON file.

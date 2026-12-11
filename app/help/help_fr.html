@@ -1,10 +1,11 @@
 <html><head><meta charset="utf-8"></head><body>
-<h1>Aide de sillage</h1>
+<h1>Aide de Sillage</h1>
+<p><i>Cliquer sur une capture d'écran l'affiche en grandeur réelle.</i></p>
 
 <h2 id="start"><a name="start"></a>Premiers pas</h2>
-<p>sillage lit une photothèque et montre comment elle a été prise et développée : matériel, focales, réglages, années, notes, retouches, et à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus, jamais modifiés.</p>
+<p>Sillage lit une photothèque et montre comment elle a été prise et développée : matériel, focales, réglages, années, notes, retouches, et à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus, jamais modifiés.</p>
 <p>Trois étapes : créer un catalogue (Fichier, Nouveau catalogue), y indexer les dossiers de photos, puis explorer. La fenêtre a quatre onglets, Comptages, Tableau croisé, Qualité des données et Comparaison, et un panneau de filtres à gauche qui s'applique aux trois premiers.</p>
-<p><img src="img/fr/counts.png" width="560"></p>
+<p><a href="zoom:img/fr/counts.png"><img src="img/fr/counts.png" width="560"></a></p>
 <p>Chaque chiffre vient du même moteur que l'outil en ligne de commande et les intégrations. La fenêtre ne fait que l'afficher.</p>
 
 <h2 id="catalogs"><a name="catalogs"></a>Catalogues</h2>
@@ -18,7 +19,7 @@
 
 <h2 id="indexing"><a name="indexing"></a>Indexer des photos</h2>
 <p><b>Fichier, Indexer des photos</b> lit les dossiers de photos dans le catalogue. Il faut <b>ExifTool</b>, un programme libre qui lit les données de prise de vue de tous les boîtiers : la fenêtre dit s'il a été trouvé et permet de choisir le programme sinon.</p>
-<p><img src="img/fr/index.png" width="460"></p>
+<p><a href="zoom:img/fr/index.png"><img src="img/fr/index.png" width="460"></a></p>
 <ul>
 <li><b>Ajouter un dossier</b> met un dossier dans la liste (ses sous-dossiers sont lus aussi). Les dossiers déjà connus sont listés avec un premier passage fait.</li>
 <li><b>Sidecars</b> : les fichiers placés à côté d'une photo, qui gardent son développement (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Décocher une source l'ignore.</li>
@@ -28,7 +29,7 @@
 
 <h2 id="folders"><a name="folders"></a>Dossiers surveillés</h2>
 <p><b>Réglages, Dossiers surveillés</b> liste les dossiers du catalogue ouvert avec leur nombre de photos et la date du dernier passage.</p>
-<p><img src="img/fr/folders.png" width="520"></p>
+<p><a href="zoom:img/fr/folders.png"><img src="img/fr/folders.png" width="520"></a></p>
 <ul>
 <li><b>Arrêter de surveiller</b> retire les photos d'un dossier des analyses. Rien n'est effacé, ni dans le catalogue ni sur le disque.</li>
 <li><b>Surveiller de nouveau</b> ramène le dossier ; ses photos reviennent au prochain passage d'indexation.</li>
@@ -43,29 +44,31 @@
 
 <h2 id="cross"><a name="cross"></a>Tableau croisé</h2>
 <p>Deux regroupements l'un contre l'autre, avec une valeur par case : nombre de photos, focale, ouverture, ISO ou vitesse médianes, note moyenne, ou part de photos retouchées, rejetées, retenues ou avec mots-clés.</p>
-<p><img src="img/fr/cross.png" width="560"></p>
+<p><a href="zoom:img/fr/cross.png"><img src="img/fr/cross.png" width="560"></a></p>
 <p>Une case hachurée veut dire qu'aucune photo n'a l'information : ce n'est jamais un zéro. Les photos qui n'ont pas de valeur sur l'un des deux axes sont comptées à part, sous le tableau.</p>
 
 <h2 id="quality"><a name="quality"></a>Qualité des données</h2>
 <p>Pour chaque champ : combien de photos le connaissent, combien ne le portent pas (<i>absent</i>) et combien le portent de façon illisible (<i>inexploitable</i>). Cela dit si une statistique repose sur toutes les photos ou sur une partie, et où il vaut la peine de compléter les métadonnées.</p>
-<p><img src="img/fr/quality.png" width="560"></p>
+<p><a href="zoom:img/fr/quality.png"><img src="img/fr/quality.png" width="560"></a></p>
 
 <h2 id="compare"><a name="compare"></a>Comparaison</h2>
 <p>Deux groupes de photos, chacun avec ses propres conditions, côte à côte : nombre de photos, médianes, note, parts retouchées et rejetées, et les focales, objectifs, mots-clés et sources les plus utilisés. Usages typiques : une année contre une autre, un boîtier contre un autre, retouchées contre non retouchées. Les filtres des autres onglets ne s'appliquent pas ici.</p>
-<p><img src="img/fr/compare.png" width="560"></p>
+<p><a href="zoom:img/fr/compare.png"><img src="img/fr/compare.png" width="560"></a></p>
 
 <h2 id="settings"><a name="settings"></a>Préférences</h2>
-<p><b>Réglages, Préférences</b> (Ctrl+,) regroupe la langue, l'emplacement des nouveaux catalogues, la recherche de nouvelle version et l'entrée du menu du clic droit.</p>
-<p><img src="img/fr/settings.png" width="460"></p>
+<p><b>Réglages, Préférences</b> (Ctrl+,) regroupe la langue, l'emplacement des nouveaux catalogues, la recherche de nouvelle version et l'entrée du menu du clic droit. Chaque choix est une case ou un champ et s'applique avec <b>OK</b>.</p>
+<p><a href="zoom:img/fr/settings.png"><img src="img/fr/settings.png" width="460"></a></p>
 <ul>
 <li><b>Langue</b> : anglais ou français. D'autres langues s'ajoutent en déposant un fichier de traduction dans le programme.</li>
 <li><b>Nouvelles versions</b> : désactivé par défaut. Activé, le programme interroge GitHub une fois par jour, quelques secondes après le démarrage, pour savoir si une version plus récente existe, et n'envoie rien d'autre. Une seconde case annonce aussi les bêtas et les candidates. <b>Aide, Rechercher des mises à jour</b> interroge tout de suite.</li>
+<li><b>Gestionnaire de fichiers</b> : cochée, un clic droit sur un dossier propose <b>Ajouter à Sillage</b> ; décochée, l'entrée est retirée.</li>
+<li><b>Fenêtre</b> : la taille et la place de la fenêtre principale sont conservées pour le démarrage suivant.</li>
 </ul>
-<p><b>Aide, À propos de sillage</b> donne la version et les licences.</p>
-<p><img src="img/fr/about.png" width="420"></p>
+<p><b>Aide, À propos de Sillage</b> donne la version et les licences.</p>
+<p><a href="zoom:img/fr/about.png"><img src="img/fr/about.png" width="420"></a></p>
 
 <h2 id="filemanager"><a name="filemanager"></a>Menu du clic droit</h2>
-<p>Avec l'entrée du gestionnaire de fichiers activée, un clic droit sur un dossier propose <b>Ajouter à sillage</b> : le programme passe devant (ou démarre) et ouvre la fenêtre d'indexation avec ce dossier, prêt à démarrer. Il utilise le catalogue déjà ouvert, ou celui par défaut s'il n'y en a pas. Elle s'active et se retire dans les préférences.</p>
+<p>Avec l'entrée du gestionnaire de fichiers activée, un clic droit sur un dossier propose <b>Ajouter à Sillage</b> : le programme passe devant (ou démarre) et ouvre la fenêtre d'indexation avec ce dossier, prêt à démarrer. Il utilise le catalogue déjà ouvert, ou celui par défaut s'il n'y en a pas. Cocher ou décocher la case dans les préférences l'ajoute ou la retire.</p>
 <ul>
 <li><b>Windows</b> : l'entrée est écrite pour l'utilisateur courant seulement, dans le menu d'un dossier et dans le menu de son arrière-plan.</li>
 <li><b>Linux</b> : un script pour Nautilus et un menu de service pour Dolphin sont écrits dans les dossiers de l'utilisateur.</li>

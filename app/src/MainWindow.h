@@ -6,6 +6,7 @@
 #include "sillage/engine.h"
 
 class QActionGroup;
+class QCloseEvent;
 class QLabel;
 class QMenu;
 class QTabWidget;
@@ -27,7 +28,7 @@ class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     bool openCatalog(const QString& path);
-    // A request from the file manager ("Add to sillage") or from a second launch: come forward and, for folders, open
+    // A request from the file manager ("Add to Sillage") or from a second launch: come forward and, for folders, open
     // the indexing window with them. The catalog in use is kept; with none, the default one is created or opened.
     void handleRequest(const QStringList& folders);
     // Looks for a new release when the settings ask for it and it has not been done today.
@@ -35,6 +36,7 @@ public:
 
 protected:
     void changeEvent(QEvent* event) override;
+    void closeEvent(QCloseEvent* event) override;
 
 private:
     void buildMenus();

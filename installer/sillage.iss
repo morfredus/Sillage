@@ -1,4 +1,4 @@
-; sillage installer (Inno Setup 6). Run by scripts\windows\package-win.ps1, which defines:
+; Sillage installer (Inno Setup 6). Run by scripts\windows\package-win.ps1, which defines:
 ;   /DAppVersion=1.0.0-rc.1  /DAppVersionNum=1.0.0.0  /DStageDir=<folder to install>
 
 #ifndef AppVersion
@@ -13,18 +13,18 @@
 
 [Setup]
 AppId={{C915AB68-5E9D-4AD5-8B43-2C2207E7890D}
-AppName=sillage
+AppName=Sillage
 AppVersion={#AppVersion}
-AppVerName=sillage {#AppVersion}
+AppVerName=Sillage {#AppVersion}
 AppPublisher=morfredus
 AppPublisherURL=https://github.com/morfredus/sillage
 AppCopyright=Copyright (C) 2026 morfredus
 VersionInfoVersion={#AppVersionNum}
-VersionInfoProductName=sillage
+VersionInfoProductName=Sillage
 VersionInfoProductVersion={#AppVersionNum}
 VersionInfoProductTextVersion={#AppVersion}
 DefaultDirName={autopf}\sillage
-DefaultGroupName=sillage
+DefaultGroupName=Sillage
 AllowNoIcons=yes
 LicenseFile={#StageDir}\license.txt
 UninstallDisplayIcon={app}\sillage.exe
@@ -45,8 +45,8 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\sillage"; Filename: "{app}\sillage.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\sillage"; Filename: "{app}\sillage.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Sillage"; Filename: "{app}\sillage.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Sillage"; Filename: "{app}\sillage.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -56,11 +56,11 @@ Name: "prereleases"; Description: "{cm:PrereleasesTask}"; GroupDescription: "{cm
 
 [CustomMessages]
 english.ShellMenuGroup=Windows Explorer
-english.ShellMenuTask=Add "Add to sillage" to the right-click menu of folders
-english.ShellMenu=Add to sillage
+english.ShellMenuTask=Add "Add to Sillage" to the right-click menu of folders
+english.ShellMenu=Add to Sillage
 french.ShellMenuGroup=Explorateur Windows
-french.ShellMenuTask=Ajouter « Ajouter à sillage » au menu du clic droit des dossiers
-french.ShellMenu=Ajouter à sillage
+french.ShellMenuTask=Ajouter « Ajouter à Sillage » au menu du clic droit des dossiers
+french.ShellMenu=Ajouter à Sillage
 english.UpdateCheckGroup=New-version check
 english.UpdateCheckTask=Look for a new version once a day (asks GitHub; nothing else is sent)
 english.PrereleasesTask=Also tell me about beta and release candidates (otherwise final versions only)
@@ -83,6 +83,6 @@ Root: HKCU; Subkey: "Software\sillage\sillage\updates"; ValueType: string; Value
 Root: HKCU; Subkey: "Software\sillage\sillage\updates"; ValueType: string; ValueName: "prereleases"; ValueData: "true"; Tasks: prereleases
 
 [Run]
-Filename: "{app}\sillage.exe"; Description: "{cm:LaunchProgram,sillage}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\sillage.exe"; Description: "{cm:LaunchProgram,Sillage}"; Flags: nowait postinstall skipifsilent
 
 ; The user's settings (registry) and catalogs are kept on purpose when uninstalling.

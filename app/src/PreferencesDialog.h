@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 // The settings: language, where new catalogs go, the new-version check, and the entry in the file manager's menu.
+// Every choice is a plain control applied with OK, the right-click entry included: ticked = present, unticked = removed.
 #pragma once
 
 #include <QDialog>
@@ -32,9 +33,7 @@ protected:
 private:
     void retranslate();
     void chooseDirectory();
-    void refreshShell();
-    void installShell();
-    void removeShell();
+    void applyShellChoice();
 
     ShellPlaces places_;
     QGroupBox* languageBox_ = nullptr;
@@ -49,9 +48,7 @@ private:
     QCheckBox* prereleases_ = nullptr;
     QPushButton* checkNow_ = nullptr;
     QGroupBox* shellBox_ = nullptr;
-    QLabel* shellState_ = nullptr;
-    QPushButton* install_ = nullptr;
-    QPushButton* remove_ = nullptr;
+    QCheckBox* shell_ = nullptr;
     QPushButton* ok_ = nullptr;
     QPushButton* cancel_ = nullptr;
 };

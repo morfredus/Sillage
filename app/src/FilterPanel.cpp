@@ -27,7 +27,8 @@ constexpr int kCountRole = Qt::UserRole + 2;
 
 FilterPanel::FilterPanel(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    // A little room around the panel: the year boxes must not touch the edge of the window.
+    layout->setContentsMargins(8, 6, 6, 6);
 
     auto* years = new QHBoxLayout;
     yearLabel_ = new QLabel;
