@@ -91,7 +91,12 @@ private:
 struct Photo {
     Value<std::int64_t> takenAt;  // wall-clock seconds, see datetime.h
     Value<std::string> camera, lens, fileType, context, subject, source, gpsSource;
+    // How the photographer shot it: the exposure mode in a neutral key (manual, program, aperture_priority,
+    // shutter_priority, creative, action, portrait, landscape), the picture style or profile as the camera names it,
+    // and what the files of the shot are (raw, jpeg, raw+jpeg for a raw with its jpeg twin, jpeg_of_pair for the twin).
+    Value<std::string> exposureProgram, pictureStyle, fileKind;
     Value<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude;
+    Value<double> exposureCompensation;  // EV
     Value<std::int32_t> folderId, rating, ratingMax, versions;
     Value<bool> rejected, edited, editedAny, picked;
     Value<std::uint64_t> fingerprint;  // identity of the shot across copies (name, size, date)
@@ -106,7 +111,10 @@ struct Dataset {
     // Derived from takenAt when the builder adds a photo: same state, never set by a host.
     Column<std::int32_t> year, month;
     DictColumn camera, lens, fileType, context, subject, source, gpsSource;
-    Column<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude;
+    DictColumn exposureProgram, pictureStyle, fileKind;
+    // Derived by build(), never set by a host: "prime" or "zoom", told from the focal lengths the lens was used at.
+    DictColumn lensKind;
+    Column<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude, exposureCompensation;
     Column<std::int32_t> folderId, rating, ratingMax, versions;
     Column<bool> rejected, edited, editedAny, picked;
     Column<std::uint64_t> fingerprint;

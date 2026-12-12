@@ -32,7 +32,7 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
   sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--full] [--exiftool FILE]
                                                   index photo folders into a catalog (SQLite file)
   sillage-cli describe
-  sillage-cli count|summary|quality --dataset FILE|--catalog FILE [filters]
+  sillage-cli count|summary|profile|quality --dataset FILE|--catalog FILE [filters]
   sillage-cli histogram --dataset FILE --dim NAME [filters]
   sillage-cli matrix --dataset FILE --rows NAME --cols NAME [--measure NAME] [filters]
 
@@ -232,7 +232,7 @@ int main(int argc, char** argv) {
         std::cout << answer << "\n";
         return json::parse(answer, nullptr, false).value("ok", false) ? 0 : 1;
     }
-    if (command != "describe" && command != "count" && command != "summary" && command != "quality" && command != "histogram" && command != "matrix")
+    if (command != "describe" && command != "count" && command != "summary" && command != "profile" && command != "quality" && command != "histogram" && command != "matrix")
         return usageError("unknown command: " + command);
     if (!query.empty()) request["query"] = query;
 

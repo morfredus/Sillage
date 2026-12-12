@@ -5,6 +5,28 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.11.0-beta.1] - 2026-12-12
+
+### Added
+
+- **A Profile tab**: the practice of the photographer, drawn from the metadata of the selected photos, in one scrolling page:
+  rhythm (shots by year, month, weekday and hour, days with a shot), technique (medians, the focal lengths used most and how
+  concentrated they are, distributions of aperture, shutter speed, ISO and exposure compensation), habits (exposure mode, prime
+  or zoom, RAW, JPEG or both, picture style camera by camera), equipment with the years it was used in, and development. The
+  tabs are now Counts, Cross table, Profile, Data quality and Comparison (Ctrl+1 to Ctrl+5). The page describes a practice and
+  never what a person is like.
+- **A `profile` operation** in the engine, the same in C++ (`Engine::profile`), C, JSON and the command line
+  (`sillage-cli profile`). A RAW and its JPEG count as one shot, every number comes with the photos it stands on, and a value
+  nobody has is `null`. New dimensions: `exposure_program`, `picture_style`, `file_kind`, `lens_kind` (told by the engine from
+  the focal lengths a lens was used at) and `exposure_compensation`; new measures: `median_focal_length_35` and
+  `median_exposure_compensation`.
+- **New shooting data**: ExifTool is now asked for the exposure mode and the picture style of each make (Fujifilm, Nikon, Sony,
+  Panasonic, Olympus, Pentax and Ricoh). They are read from the raw tags kept in the catalog, so a catalog indexed with an
+  older version must be indexed again in full ("Reindex everything") to fill them. The files of a shot (RAW, JPEG or both)
+  are told when the catalog is loaded, from the names in each folder, with no new column: the catalog schema stays morfPhoto's.
+- Help page and captures for the Profile tab, in English and French, and the demo catalog now has RAW and JPEG pairs, exposure
+  modes and picture styles.
+
 ## [0.10.0-beta.5] - 2026-12-12
 
 ### Added

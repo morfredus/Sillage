@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include <sqlite3.h>
 
+#include <cctype>
 #include <map>
 #include <unordered_map>
 #include <vector>
 
 #include "sillage/database.h"
 #include "sillage/datetime.h"
+#include "sillage/exiftool.h"
 #include "sillage/sidecars.h"
 
 namespace sillage {
@@ -125,6 +127,41 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         while (kq.next()) keywords[kq.integer(0)].push_back(kq.text(1));
     }
 
+    // What the files of each shot are: a RAW with a JPEG of the same name in the same folder is one shot made of two
+    // files. The RAW is "raw+jpeg" and its JPEG twin "jpeg_of_pair" (the profile counts a shot once); a file with no
+    // twin is "raw" or "jpeg". Other formats say nothing.
+    std::unordered_map<std::int64_t, std::string> fileKinds;
+    {
+        struct Item {
+            std::int64_t id;
+            std::string type;
+        };
+        std::unordered_map<std::string, std::vector<Item>> byStem;  // directory + lowercase name without extension
+        Statement fq(db, "SELECT id, directory, filename, extension, file_type FROM files WHERE state = 'present'");
+        if (!fq.ok()) {
+            r.error = std::string("file kinds: ") + sqlite3_errmsg(db);
+            return r;
+        }
+        while (fq.next()) {
+            std::string name = fq.text(2);
+            const std::size_t ext = fq.text(3).size();
+            if (ext > 0 && ext < name.size()) name.resize(name.size() - ext);
+            for (char& ch : name) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            byStem[fq.text(1) + '\n' + name].push_back({fq.integer(0), fq.text(4)});
+        }
+        for (const auto& entry : byStem) {
+            bool hasRaw = false, hasJpeg = false;
+            for (const Item& it : entry.second) {
+                hasRaw = hasRaw || it.type == "raw";
+                hasJpeg = hasJpeg || it.type == "jpeg";
+            }
+            for (const Item& it : entry.second) {
+                if (it.type == "raw") fileKinds[it.id] = hasJpeg ? "raw+jpeg" : "raw";
+                else if (it.type == "jpeg") fileKinds[it.id] = hasRaw ? "jpeg_of_pair" : "jpeg";
+            }
+        }
+    }
+
     // One pass over the present photos, in chronological order. The file name and size only feed the
     // fingerprint: the dataset itself stays anonymous. Context and subject come from the directory's
     // qualification (null when the directory is not qualified).
@@ -145,6 +182,9 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             ? ", COALESCE(f.latitude, lf.gps_latitude), COALESCE(f.longitude, lf.gps_longitude), "
               "CASE WHEN f.latitude IS NOT NULL AND f.longitude IS NOT NULL THEN 'file' ELSE lf.gps_source END"
             : ", f.latitude, f.longitude, CASE WHEN f.latitude IS NOT NULL AND f.longitude IS NOT NULL THEN 'file' END";
+    // The raw tags ExifTool returned come last: the habits fields (exposure mode, picture style, compensation) are read from them.
+    const int rawIdx = gpsBase + (options.gps ? 3 : 0);
+    sql += ", f.raw_exif";
     sql += " FROM files f LEFT JOIN folder_contexts c ON c.directory = f.directory";
     if ((library || options.gps) && version >= 7) sql += " LEFT JOIN library_files lf ON lf.file_id = f.id";
     if (library)
@@ -178,6 +218,9 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         p.shutterSpeedS = q.dbl(8);
         p.folderId = q.i32(9);
         p.fingerprint = Value<std::uint64_t>::known(fingerprintOf(q.text(10), q.integer(11), q.text(0)));
+        applyShootingExtras(p, q.isNull(rawIdx) ? std::string() : q.text(rawIdx));
+        const auto kind = fileKinds.find(q.integer(14));
+        if (kind != fileKinds.end()) p.fileKind = Value<std::string>::known(kind->second);
         p.context = q.str(12);
         p.subject = q.str(13);
         if (library) {

@@ -17,6 +17,8 @@ constructeur au lieu de la valeur. Quand la bibliothèque est activée, les tags
 ajoutés (étiquette, mots-clés, titre, description, auteur, droits), avec leur groupe nommé pour qu'ExifTool
 ne choisisse pas entre XMP, IPTC et EXIF.
 
+Les habitudes de prise de vue sont demandées aussi : le mode d'exposition en nombre EXIF (`ExposureProgram#`), et le style d'image sous le nom que chaque marque lui donne (simulation de film Fujifilm, Picture Control Nikon, style créatif Sony, style photo Panasonic, mode d'image Olympus, ton d'image Pentax et Ricoh, `PictureStyle`), avec des groupes explicites pour qu'une balise du même nom, utilisée pour autre chose par une autre marque, ne soit pas lue comme un style. Elles sont lues ensuite dans les balises brutes gardées dans le catalogue (`applyShootingExtras`) : une photo indexée avant qu'elles soient demandées n'en a aucune tant qu'elle n'est pas relue en entier.
+
 ## Ce qui est renvoyé
 
 Les valeurs sont gardées comme ExifTool les présente : rien n'est corrigé, arrondi ou regroupé. Un texte

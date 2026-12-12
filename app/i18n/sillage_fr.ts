@@ -163,6 +163,14 @@
         <source>Every photo of the watched folders will be read again. This can take a long time. Continue?</source>
         <translation>Toutes les photos des dossiers surveillés vont être relues. Cela peut prendre beaucoup de temps. Continuer ?</translation>
     </message>
+    <message>
+        <source>&amp;Profile</source>
+        <translation>&amp;Profil</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::PreferencesDialog</name>
@@ -346,6 +354,10 @@
     <message>
         <source>Menus and shortcuts</source>
         <translation>Menus et raccourcis</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
     </message>
 </context>
 <context>
@@ -695,6 +707,141 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     </message>
 </context>
 <context>
+    <name>sillage::app::ProfileView</name>
+    <message>
+        <source>Known on %1 of %2 shots, missing on %3, unreadable on %4.</source>
+        <translation>Connue sur %1 des %2 prises de vue, manquante sur %3, illisible sur %4.</translation>
+    </message>
+    <message>
+        <source>no data</source>
+        <translation>aucune donnée</translation>
+    </message>
+    <message>
+        <source>Open a catalog (File, Open catalog) to start.</source>
+        <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1 shots&lt;/b&gt; analysed (%2 files; a RAW and its JPEG count as one shot).</source>
+        <translation>&lt;b&gt;%1 prises de vue&lt;/b&gt; analysées (%2 fichiers ; un RAW et son JPEG comptent pour une seule prise de vue).</translation>
+    </message>
+    <message>
+        <source>This page describes a practice from the metadata. It shows what is there, how often and how concentrated, and leaves the reading to the photographer: it never says what a person is like.</source>
+        <translation>Cette page décrit une pratique à partir des métadonnées. Elle montre ce qui est là, à quelle fréquence et avec quelle concentration, et laisse la lecture au photographe : elle ne dit jamais comment est une personne.</translation>
+    </message>
+    <message>
+        <source>Rhythm</source>
+        <translation>Rythme</translation>
+    </message>
+    <message>
+        <source>%1 days with at least one shot; %2 shots on such a day (median).</source>
+        <translation>%1 jours avec au moins une prise de vue ; %2 prises de vue ces jours-là (médiane).</translation>
+    </message>
+    <message>
+        <source>By year</source>
+        <translation>Par année</translation>
+    </message>
+    <message>
+        <source>By month of the year, all years together</source>
+        <translation>Par mois de l'année, toutes années confondues</translation>
+    </message>
+    <message>
+        <source>By day of the week</source>
+        <translation>Par jour de la semaine</translation>
+    </message>
+    <message>
+        <source>By hour of the day</source>
+        <translation>Par heure de la journée</translation>
+    </message>
+    <message>
+        <source>Counted on the %1 shots with a known date.</source>
+        <translation>Compté sur les %1 prises de vue dont la date est connue.</translation>
+    </message>
+    <message>
+        <source>Technique</source>
+        <translation>Technique</translation>
+    </message>
+    <message>
+        <source>Focal length: %1 (median), %2 in 35 mm equivalent&lt;br&gt;Aperture: %3&lt;br&gt;Shutter speed: %4&lt;br&gt;ISO: %5&lt;br&gt;Exposure compensation: %6</source>
+        <translation>Focale : %1 (médiane), %2 en équivalent 35 mm&lt;br&gt;Ouverture : %3&lt;br&gt;Vitesse : %4&lt;br&gt;ISO : %5&lt;br&gt;Correction d'exposition : %6</translation>
+    </message>
+    <message>
+        <source>%1 of the shots with a known focal length were made at the three most used focal lengths; %2 focal lengths hold at least 2% of the shots each. A high share is a habit, a low one a wide use of the range: neither is better.</source>
+        <translation>%1 des prises de vue dont la focale est connue ont été faites aux trois focales les plus utilisées ; %2 focales pèsent chacune au moins 2 % des prises de vue. Une part élevée est une habitude, une part faible un usage large de la plage : aucune n'est meilleure.</translation>
+    </message>
+    <message>
+        <source>Most used focal lengths (35 mm equivalent)</source>
+        <translation>Focales les plus utilisées (équivalent 35 mm)</translation>
+    </message>
+    <message>
+        <source>Focal length (real, by range)</source>
+        <translation>Focale (réelle, par plage)</translation>
+    </message>
+    <message>
+        <source>Aperture</source>
+        <translation>Ouverture</translation>
+    </message>
+    <message>
+        <source>Shutter speed</source>
+        <translation>Vitesse d'obturation</translation>
+    </message>
+    <message>
+        <source>ISO</source>
+        <translation>ISO</translation>
+    </message>
+    <message>
+        <source>Exposure compensation</source>
+        <translation>Correction d'exposition</translation>
+    </message>
+    <message>
+        <source>Habits</source>
+        <translation>Habitudes</translation>
+    </message>
+    <message>
+        <source>Exposure mode</source>
+        <translation>Mode d'exposition</translation>
+    </message>
+    <message>
+        <source>Prime or zoom</source>
+        <translation>Focale fixe ou zoom</translation>
+    </message>
+    <message>
+        <source>Files of the shot</source>
+        <translation>Fichiers de la prise de vue</translation>
+    </message>
+    <message>
+        <source>Picture style</source>
+        <translation>Style d'image</translation>
+    </message>
+    <message>
+        <source>Picture styles, camera by camera</source>
+        <translation>Styles d'image, boîtier par boîtier</translation>
+    </message>
+    <message>
+        <source>no picture style recorded</source>
+        <translation>aucun style d'image enregistré</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Matériel</translation>
+    </message>
+    <message>
+        <source>Cameras, with the years they were used in</source>
+        <translation>Boîtiers, avec les années d'utilisation</translation>
+    </message>
+    <message>
+        <source>Lenses, with the years they were used in</source>
+        <translation>Objectifs, avec les années d'utilisation</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Développement</translation>
+    </message>
+    <message>
+        <source>Edited: %1 (%2)&lt;br&gt;Rejected: %3 (%4)&lt;br&gt;Picked: %5 (%6)&lt;br&gt;Average rating: %7</source>
+        <translation>Retouchées : %1 (%2)&lt;br&gt;Rejetées : %3 (%4)&lt;br&gt;Retenues : %5 (%6)&lt;br&gt;Note moyenne : %7</translation>
+    </message>
+</context>
+<context>
     <name>sillage::app::ComparisonView</name>
     <message>
         <source>Group A</source>
@@ -921,6 +1068,94 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>1/%1 s</source>
         <translation>1/%1 s</translation>
+    </message>
+    <message>
+        <source>Exposure mode</source>
+        <translation>Mode d'exposition</translation>
+    </message>
+    <message>
+        <source>Picture style</source>
+        <translation>Style d'image</translation>
+    </message>
+    <message>
+        <source>Files of the shot</source>
+        <translation>Fichiers de la prise de vue</translation>
+    </message>
+    <message>
+        <source>Lens kind</source>
+        <translation>Type d'objectif</translation>
+    </message>
+    <message>
+        <source>Exposure compensation</source>
+        <translation>Correction d'exposition</translation>
+    </message>
+    <message>
+        <source>Median focal length (35 mm equivalent)</source>
+        <translation>Focale médiane (équivalent 35 mm)</translation>
+    </message>
+    <message>
+        <source>Median exposure compensation</source>
+        <translation>Correction d'exposition médiane</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manuel</translation>
+    </message>
+    <message>
+        <source>Program</source>
+        <translation>Programme</translation>
+    </message>
+    <message>
+        <source>Aperture priority</source>
+        <translation>Priorité à l'ouverture</translation>
+    </message>
+    <message>
+        <source>Shutter priority</source>
+        <translation>Priorité à la vitesse</translation>
+    </message>
+    <message>
+        <source>Creative</source>
+        <translation>Créatif</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Action</translation>
+    </message>
+    <message>
+        <source>Portrait</source>
+        <translation>Portrait</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Paysage</translation>
+    </message>
+    <message>
+        <source>RAW only</source>
+        <translation>RAW seul</translation>
+    </message>
+    <message>
+        <source>JPEG only</source>
+        <translation>JPEG seul</translation>
+    </message>
+    <message>
+        <source>RAW + JPEG</source>
+        <translation>RAW + JPEG</translation>
+    </message>
+    <message>
+        <source>JPEG twin of a RAW</source>
+        <translation>JPEG jumeau d'un RAW</translation>
+    </message>
+    <message>
+        <source>Prime lens</source>
+        <translation>Focale fixe</translation>
+    </message>
+    <message>
+        <source>Zoom lens</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>%1 EV</source>
+        <translation>%1 IL</translation>
     </message>
 </context>
 <context>

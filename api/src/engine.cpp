@@ -53,4 +53,9 @@ Quality Engine::quality(const Filter& f) const {
     return sillage::quality(d, select(d, f));
 }
 
+Profile Engine::profile(const Filter& f) const {
+    const Dataset& d = data_ ? *data_ : emptyDataset();
+    return sillage::profile(d, select(d, f));
+}
+
 }  // namespace sillage

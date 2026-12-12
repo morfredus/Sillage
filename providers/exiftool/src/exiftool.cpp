@@ -24,6 +24,11 @@ const char* const kTags[] = {
     // ISO: the standard EXIF tag, explicitly. A bare "-ISO#" lets ExifTool pick among duplicates, and on
     // Ricoh and Pentax it returns the maker note's raw index (9 for ISO 200) instead of the value.
     "-ExifIFD:ISO#", "-ExposureCompensation#", "-Rating#", "-GPSLatitude#", "-GPSLongitude#",
+    // How the photo was shot: the exposure mode as a number (language independent), and the picture style, which
+    // every make keeps under its own name. Explicit groups, so that a tag of the same name used for something else
+    // by another make (PictureMode is an exposure mode on Fujifilm and Pentax) is not read as a style.
+    "-ExifIFD:ExposureProgram#", "-FujiFilm:FilmMode", "-Nikon:PictureControlName", "-Sony:CreativeStyle",
+    "-Panasonic:PhotoStyle", "-Olympus:PictureMode", "-Pentax:ImageTone", "-PictureStyle",
 };
 
 // XMP tags of the library, read only when it is enabled. Explicit groups: without them "Title" or
@@ -83,6 +88,21 @@ std::optional<std::string> nonEmpty(const std::string& s) {
     std::string t = text::trim(s);
     if (t.empty()) return std::nullopt;
     return t;
+}
+
+// The exposure mode as a neutral key: the numbers are the EXIF standard's (0 is "not defined", so nothing is said).
+std::optional<std::string> exposureProgramKey(int code) {
+    switch (code) {
+        case 1: return "manual";
+        case 2: return "program";
+        case 3: return "aperture_priority";
+        case 4: return "shutter_priority";
+        case 5: return "creative";
+        case 6: return "action";
+        case 7: return "portrait";
+        case 8: return "landscape";
+        default: return std::nullopt;
+    }
 }
 
 }  // namespace
@@ -208,6 +228,23 @@ ProviderRead readEmbedded(std::string_view rawJson) {
     return r;
 }
 
+void applyShootingExtras(Photo& p, std::string_view rawJson) {
+    if (rawJson.empty()) return;  // the file was never read: nothing is said, everything stays absent
+    const json o = json::parse(rawJson.begin(), rawJson.end(), nullptr, /*allow_exceptions=*/false);
+    if (o.is_discarded() || !o.is_object()) {
+        p.exposureProgram = Value<std::string>::unusable();
+        return;
+    }
+    if (const std::optional<int> program = intVar(o, "ExposureProgram")) {
+        if (const std::optional<std::string> key = exposureProgramKey(*program)) p.exposureProgram = Value<std::string>::known(*key);
+    }
+    if (const std::optional<std::string> style = firstStr(o, {"FilmMode", "PictureControlName", "CreativeStyle", "PhotoStyle",
+                                                               "PictureMode", "ImageTone", "PictureStyle"}))
+        p.pictureStyle = Value<std::string>::known(*style);
+    if (const std::optional<double> ev = numVar(o, "ExposureCompensation"))
+        if (std::isfinite(*ev) && std::fabs(*ev) < 20) p.exposureCompensation = Value<double>::known(*ev);
+}
+
 void applyExif(Photo& p, const ExifRecord& r) {
     const auto text = [&r](const std::optional<std::string>& v) {
         return v ? Value<std::string>::known(*v) : (r.ok ? Value<std::string>::absent() : Value<std::string>::unusable());
@@ -230,6 +267,7 @@ void applyExif(Photo& p, const ExifRecord& r) {
     } else {
         p.takenAt = r.ok ? Value<std::int64_t>::absent() : Value<std::int64_t>::unusable();
     }
+    applyShootingExtras(p, r.rawJson);
 }
 
 }  // namespace sillage

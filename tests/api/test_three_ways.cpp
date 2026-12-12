@@ -32,7 +32,8 @@ int main() {
         R"({"v":1,"id":"5","op":"summary","query":{"excluded_cameras":["Cam B"]}})",
         R"({"v":1,"id":"6","op":"compare","query_a":{"filters":{"year":{"to":2020}}},"query_b":{"filters":{"year":{"from":2021}}}})",
         R"({"v":1,"id":"7","op":"histogram","dim":"nope"})",
-        R"({"v":1,"id":"8","op":"quality","query":{"filters":{"year":{"from":2021}}}})"};  // an error must also be identical
+        R"({"v":1,"id":"8","op":"quality","query":{"filters":{"year":{"from":2021}}}})",
+        R"({"v":1,"id":"9","op":"profile","query":{"excluded_cameras":["Cam B"]}})"};  // an error must also be identical
 
     // 1. C++.
     sillage::Engine engine;

@@ -14,6 +14,8 @@ duplicates, and on some Ricoh and Pentax bodies it returns the maker note's inde
 With the library enabled, the XMP tags of the library are added (label, keywords, title, description,
 creator, rights), with their group named so that ExifTool does not pick between XMP, IPTC and EXIF.
 
+The shooting habits are asked too: the exposure mode as the EXIF number (`ExposureProgram#`), and the picture style under the name each make gives it (Fujifilm film simulation, Nikon Picture Control, Sony creative style, Panasonic photo style, Olympus picture mode, Pentax and Ricoh image tone, `PictureStyle`), with explicit groups so that a tag of the same name used for something else by another make is not read as a style. They are read afterwards from the raw tags kept in the catalog (`applyShootingExtras`), so a photo indexed before they were asked has none of them until it is read again in full.
+
 ## What is returned
 
 Values are kept as ExifTool presents them: nothing is corrected, rounded or grouped. A blank text is not a

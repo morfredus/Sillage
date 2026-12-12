@@ -8,6 +8,8 @@
 #include <set>
 #include <unordered_map>
 
+#include "sillage/datetime.h"
+
 namespace sillage {
 
 namespace {
@@ -36,6 +38,10 @@ public:
             case Dim::Source: return d_.source.state(i);
             case Dim::ColorLabel: return d_.colorLabels.state(i);
             case Dim::Keyword: return d_.keywords.state(i);
+            case Dim::ExposureProgram: return d_.exposureProgram.state(i);
+            case Dim::PictureStyle: return d_.pictureStyle.state(i);
+            case Dim::FileKind: return d_.fileKind.state(i);
+            case Dim::LensKind: return d_.lensKind.state(i);
         }
         return State::Absent;
     }
@@ -57,6 +63,10 @@ public:
             case Dim::Picked: return d_.picked.value(i) ? 1 : 0;
             case Dim::Edited: return d_.editedAny.value(i) ? 1 : 0;
             case Dim::Source: return d_.source.code(i);
+            case Dim::ExposureProgram: return d_.exposureProgram.code(i);
+            case Dim::PictureStyle: return d_.pictureStyle.code(i);
+            case Dim::FileKind: return d_.fileKind.code(i);
+            case Dim::LensKind: return d_.lensKind.code(i);
             default: return 0;
         }
     }
@@ -76,6 +86,10 @@ public:
             case Dim::Source: return dictLabel(d_.source.dictionary(), k);
             case Dim::ColorLabel: return dictLabel(d_.colorLabels.dictionary(), k);
             case Dim::Keyword: return dictLabel(d_.keywords.dictionary(), k);
+            case Dim::ExposureProgram: return dictLabel(d_.exposureProgram.dictionary(), k);
+            case Dim::PictureStyle: return dictLabel(d_.pictureStyle.dictionary(), k);
+            case Dim::FileKind: return dictLabel(d_.fileKind.dictionary(), k);
+            case Dim::LensKind: return dictLabel(d_.lensKind.dictionary(), k);
             case Dim::Folder: {
                 const auto it = d_.folderLabels.find(static_cast<std::int32_t>(k));
                 return it != d_.folderLabels.end() ? it->second : "#" + std::to_string(k);
@@ -99,6 +113,10 @@ public:
             case Dim::Source: dictKeys(d_.source.dictionary(), text, out); break;
             case Dim::ColorLabel: dictKeys(d_.colorLabels.dictionary(), text, out); break;
             case Dim::Keyword: dictKeys(d_.keywords.dictionary(), text, out); break;
+            case Dim::ExposureProgram: dictKeys(d_.exposureProgram.dictionary(), text, out); break;
+            case Dim::PictureStyle: dictKeys(d_.pictureStyle.dictionary(), text, out); break;
+            case Dim::FileKind: dictKeys(d_.fileKind.dictionary(), text, out); break;
+            case Dim::LensKind: dictKeys(d_.lensKind.dictionary(), text, out); break;
             case Dim::Folder:
                 for (const auto& entry : d_.folderLabels) {
                     if (entry.second == text) {
@@ -153,6 +171,7 @@ const Column<double>& column(const Dataset& d, NumDim dim) {
         case NumDim::Aperture: return d.aperture;
         case NumDim::Iso: return d.iso;
         case NumDim::ShutterSpeed: return d.shutterSpeedS;
+        case NumDim::ExposureCompensation: return d.exposureCompensation;
     }
     return d.focalLength;
 }
@@ -198,6 +217,9 @@ std::vector<Range> buildDefaultRanges(NumDim dim) {
                     {0.004, 0.008, "1/250-1/125"},   {0.008, 0.0167, "1/125-1/60"},
                     {0.0167, 0.033, "1/60-1/30"},    {0.033, 0.125, "1/30-1/8"},
                     {0.125, 1, "1/8-1s"},            {1, kNoLimit, "> 1s"}};
+        case NumDim::ExposureCompensation:
+            return {{-kNoLimit, -0.84, "<= -1 EV"}, {-0.83, -0.2, "-2/3 to -1/3 EV"}, {-0.19, 0.19, "0 EV"},
+                    {0.2, 0.83, "+1/3 to +2/3 EV"}, {0.84, kNoLimit, ">= +1 EV"}};
     }
     return {};
 }
@@ -209,11 +231,13 @@ const std::vector<Range>& defaultRanges(NumDim dim) {
     static const std::vector<Range> aperture = buildDefaultRanges(NumDim::Aperture);
     static const std::vector<Range> iso = buildDefaultRanges(NumDim::Iso);
     static const std::vector<Range> shutter = buildDefaultRanges(NumDim::ShutterSpeed);
+    static const std::vector<Range> compensation = buildDefaultRanges(NumDim::ExposureCompensation);
     switch (dim) {
         case NumDim::FocalLength: return focal;
         case NumDim::Aperture: return aperture;
         case NumDim::Iso: return iso;
         case NumDim::ShutterSpeed: return shutter;
+        case NumDim::ExposureCompensation: return compensation;
     }
     return focal;
 }
@@ -414,6 +438,8 @@ Stat measure(const Dataset& data, const Selection& sel, Measure what) {
         case Measure::MedianAperture: return medianStat(data.aperture, sel);
         case Measure::MedianIso: return medianStat(data.iso, sel);
         case Measure::MedianShutterSpeed: return medianStat(data.shutterSpeedS, sel);
+        case Measure::MedianFocalLength35: return medianStat(data.focalLength35, sel);
+        case Measure::MedianExposureCompensation: return medianStat(data.exposureCompensation, sel);
         case Measure::AverageRating: {
             Stat s;
             s.total = sel.size();
@@ -614,6 +640,233 @@ Summary summarize(const Dataset& data, const Selection& sel) {
     s.topSources = head(countBy(data, sel, Dim::Source).rows, 3);
     s.topColorLabels = head(countBy(data, sel, Dim::ColorLabel).rows, 3);
     return s;
+}
+
+// The photographer's profile
+
+namespace {
+
+std::vector<CountRow> topWholeFocalLengths35(const Dataset& d, const Selection& sel, std::size_t n) {
+    std::map<long long, std::size_t> perMm;
+    for (const std::uint32_t i : sel) {
+        if (d.focalLength35.known(i)) {
+            ++perMm[std::llround(d.focalLength35.value(i))];
+        }
+    }
+    std::vector<std::pair<long long, std::size_t>> v(perMm.begin(), perMm.end());
+    std::stable_sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    std::vector<CountRow> out;
+    for (std::size_t k = 0; k < v.size() && k < n; ++k) {
+        CountRow row;
+        row.label = std::to_string(v[k].first) + " mm";
+        row.count = v[k].second;
+        row.range = Range{static_cast<double>(v[k].first) - 0.5, static_cast<double>(v[k].first) + 0.5, row.label};
+        out.push_back(row);
+    }
+    return out;
+}
+
+// Buckets that hold nothing say nothing: a profile shows where the photographer is, not where they never go.
+Counts withoutEmptyBuckets(Counts c) {
+    c.rows.erase(std::remove_if(c.rows.begin(), c.rows.end(), [](const CountRow& r) { return r.count == 0; }),
+                 c.rows.end());
+    return c;
+}
+
+// The cameras with the most shots, each with its most used picture styles. A style is only worth reading next to
+// its camera: "Standard" does not mean the same on two makes.
+std::vector<CameraStyles> stylesOfCameras(const Dataset& d, const Selection& shots, std::size_t cameras) {
+    std::map<int, std::map<int, std::size_t>> perCamera;  // camera code -> style code -> shots
+    std::map<int, std::size_t> total;
+    for (const std::uint32_t i : shots) {
+        if (!d.camera.known(i)) continue;
+        ++total[d.camera.code(i)];
+        if (d.pictureStyle.known(i)) ++perCamera[d.camera.code(i)][d.pictureStyle.code(i)];
+    }
+    std::vector<std::pair<int, std::size_t>> order(total.begin(), total.end());
+    std::stable_sort(order.begin(), order.end(), [&d](const auto& a, const auto& b) {
+        return a.second != b.second ? a.second > b.second : d.camera.dictionary()[static_cast<std::size_t>(a.first)] <
+                                                               d.camera.dictionary()[static_cast<std::size_t>(b.first)];
+    });
+    std::vector<CameraStyles> out;
+    for (std::size_t k = 0; k < order.size() && k < cameras; ++k) {
+        CameraStyles cs;
+        cs.camera = d.camera.dictionary()[static_cast<std::size_t>(order[k].first)];
+        cs.shots = order[k].second;
+        std::vector<std::pair<int, std::size_t>> styles(perCamera[order[k].first].begin(), perCamera[order[k].first].end());
+        std::stable_sort(styles.begin(), styles.end(), [&d](const auto& a, const auto& b) {
+            return a.second != b.second ? a.second > b.second : d.pictureStyle.dictionary()[static_cast<std::size_t>(a.first)] <
+                                                                   d.pictureStyle.dictionary()[static_cast<std::size_t>(b.first)];
+        });
+        for (std::size_t s = 0; s < styles.size() && s < 3; ++s) {
+            CountRow row;
+            row.label = d.pictureStyle.dictionary()[static_cast<std::size_t>(styles[s].first)];
+            row.count = styles[s].second;
+            cs.styles.push_back(row);
+        }
+        out.push_back(std::move(cs));
+    }
+    return out;
+}
+
+const char* const kWeekdays[7] = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"};
+
+Counts calendarCounts(const std::vector<std::string>& labels, const std::vector<std::size_t>& counts, std::size_t total,
+                      std::size_t known, std::size_t absent, std::size_t unusable, bool keepEmpty) {
+    Counts c;
+    c.total = total;
+    c.known = known;
+    c.absent = absent;
+    c.unusable = unusable;
+    for (std::size_t k = 0; k < labels.size(); ++k) {
+        if (keepEmpty || counts[k] > 0) {
+            CountRow row;
+            row.label = labels[k];
+            row.count = counts[k];
+            c.rows.push_back(row);
+        }
+    }
+    return c;
+}
+
+// Rhythm of the shots: years, calendar months, weekdays and hours, and the days the photographer shot on.
+void fillRhythm(const Dataset& d, const Selection& shots, Profile& p) {
+    std::map<int, std::size_t> perYear;
+    std::vector<std::size_t> perMonth(12, 0), perWeekday(7, 0), perHour(24, 0);
+    std::map<std::int64_t, std::size_t> perDay;
+    std::size_t known = 0, absent = 0, unusable = 0;
+    for (const std::uint32_t i : shots) {
+        if (!d.takenAt.known(i)) {
+            ++(d.takenAt.state(i) == State::Unusable ? unusable : absent);
+            continue;
+        }
+        ++known;
+        const std::int64_t seconds = d.takenAt.value(i);
+        const std::int64_t day = seconds >= 0 ? seconds / 86400 : -((-seconds + 86399) / 86400);
+        const CivilTime t = civilFromLocalSeconds(seconds);
+        ++perYear[t.year];
+        ++perMonth[static_cast<std::size_t>(t.month - 1)];
+        ++perWeekday[static_cast<std::size_t>(((day + 3) % 7 + 7) % 7)];  // 1970-01-01 was a Thursday; Monday is 0
+        ++perHour[static_cast<std::size_t>(t.hour)];
+        ++perDay[day];
+    }
+    std::vector<std::string> labels;
+    std::vector<std::size_t> counts;
+    for (const auto& y : perYear) {
+        labels.push_back(std::to_string(y.first));
+        counts.push_back(y.second);
+    }
+    p.byYear = calendarCounts(labels, counts, shots.size(), known, absent, unusable, false);
+    labels.clear();
+    for (int m = 1; m <= 12; ++m) labels.push_back(std::to_string(m));
+    p.byMonth = calendarCounts(labels, perMonth, shots.size(), known, absent, unusable, true);
+    labels.assign(kWeekdays, kWeekdays + 7);
+    p.byWeekday = calendarCounts(labels, perWeekday, shots.size(), known, absent, unusable, true);
+    labels.clear();
+    for (int h = 0; h < 24; ++h) labels.push_back((h < 10 ? "0" : "") + std::to_string(h));
+    p.byHour = calendarCounts(labels, perHour, shots.size(), known, absent, unusable, true);
+    p.activeDays = perDay.size();
+    p.shotsPerActiveDay.total = shots.size();
+    p.shotsPerActiveDay.known = known;
+    if (!perDay.empty()) {
+        std::vector<double> v;
+        for (const auto& day : perDay) v.push_back(static_cast<double>(day.second));
+        p.shotsPerActiveDay.value = medianOf(v);
+    }
+}
+
+// How concentrated the focal lengths are, in 35 mm equivalent whole millimetres.
+void fillConcentration(const Dataset& d, const Selection& shots, Profile& p) {
+    std::map<long long, std::size_t> perMm;
+    std::size_t known = 0;
+    for (const std::uint32_t i : shots) {
+        if (d.focalLength35.known(i)) {
+            ++perMm[std::llround(d.focalLength35.value(i))];
+            ++known;
+        }
+    }
+    p.topFocalShare.total = shots.size();
+    p.topFocalShare.known = known;
+    if (known == 0) return;
+    std::vector<std::size_t> v;
+    for (const auto& e : perMm) v.push_back(e.second);
+    std::sort(v.begin(), v.end(), std::greater<std::size_t>());
+    std::size_t top = 0;
+    for (std::size_t k = 0; k < v.size() && k < 3; ++k) top += v[k];
+    p.topFocalShare.value = static_cast<double>(top) / static_cast<double>(known);
+    for (const std::size_t c : v) {
+        if (static_cast<double>(c) >= 0.02 * static_cast<double>(known)) ++p.focalLengthsUsed;
+    }
+}
+
+// Each camera or lens with its number of shots and the first and last year it appears in.
+std::vector<GearSpan> gearSpans(const Dataset& d, const Selection& shots, const DictColumn& gear, std::size_t most) {
+    struct Acc {
+        std::size_t shots = 0;
+        int first = 0, last = 0;
+    };
+    std::map<int, Acc> acc;
+    for (const std::uint32_t i : shots) {
+        if (!gear.known(i)) continue;
+        Acc& a = acc[gear.code(i)];
+        ++a.shots;
+        if (d.year.known(i)) {
+            const int y = d.year.value(i);
+            a.first = a.first == 0 ? y : std::min(a.first, y);
+            a.last = std::max(a.last, y);
+        }
+    }
+    std::vector<std::pair<int, Acc>> order(acc.begin(), acc.end());
+    std::stable_sort(order.begin(), order.end(), [&gear](const auto& a, const auto& b) {
+        return a.second.shots != b.second.shots ? a.second.shots > b.second.shots
+                                                : gear.dictionary()[static_cast<std::size_t>(a.first)] <
+                                                      gear.dictionary()[static_cast<std::size_t>(b.first)];
+    });
+    std::vector<GearSpan> out;
+    for (std::size_t k = 0; k < order.size() && k < most; ++k) {
+        out.push_back({gear.dictionary()[static_cast<std::size_t>(order[k].first)], order[k].second.shots,
+                       order[k].second.first, order[k].second.last});
+    }
+    return out;
+}
+
+}  // namespace
+
+Profile profile(const Dataset& data, const Selection& sel) {
+    Profile p;
+    p.photos = sel.size();
+    Selection shots;
+    shots.reserve(sel.size());
+    for (const std::uint32_t i : sel) {
+        if (!(data.fileKind.known(i) && data.fileKind.text(i) == "jpeg_of_pair")) shots.push_back(i);
+    }
+    p.shots = shots.size();
+    p.edited = measure(data, shots, Measure::EditedRate);
+    p.rejected = measure(data, shots, Measure::RejectedRate);
+    p.picked = measure(data, shots, Measure::PickedRate);
+    p.rating = measure(data, shots, Measure::AverageRating);
+    p.focalLength = measure(data, shots, Measure::MedianFocalLength);
+    p.focalLength35 = measure(data, shots, Measure::MedianFocalLength35);
+    p.aperture = measure(data, shots, Measure::MedianAperture);
+    p.shutterSpeed = measure(data, shots, Measure::MedianShutterSpeed);
+    p.iso = measure(data, shots, Measure::MedianIso);
+    p.exposureCompensation = measure(data, shots, Measure::MedianExposureCompensation);
+    p.topFocalLengths35 = topWholeFocalLengths35(data, shots, 5);
+    p.focalLengths = withoutEmptyBuckets(histogram(data, shots, NumDim::FocalLength));
+    p.apertures = withoutEmptyBuckets(histogram(data, shots, NumDim::Aperture));
+    p.shutterSpeeds = withoutEmptyBuckets(histogram(data, shots, NumDim::ShutterSpeed));
+    p.isos = withoutEmptyBuckets(histogram(data, shots, NumDim::Iso));
+    p.compensations = withoutEmptyBuckets(histogram(data, shots, NumDim::ExposureCompensation));
+    p.exposureProgram = countBy(data, shots, Dim::ExposureProgram);
+    p.lensKind = countBy(data, shots, Dim::LensKind);
+    p.fileKind = countBy(data, shots, Dim::FileKind);
+    p.pictureStyle = countBy(data, shots, Dim::PictureStyle);
+    p.stylesByCamera = stylesOfCameras(data, shots, 6);
+    fillRhythm(data, shots, p);
+    fillConcentration(data, shots, p);
+    p.cameras = gearSpans(data, shots, data.camera, 8);
+    p.lenses = gearSpans(data, shots, data.lens, 8);
+    return p;
 }
 
 Quality quality(const Dataset& data, const Selection& sel) {

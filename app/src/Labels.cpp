@@ -32,6 +32,10 @@ const DimName kDims[] = {
     {Dim::Source, QT_TRANSLATE_NOOP("Labels", "Metadata source")},
     {Dim::ColorLabel, QT_TRANSLATE_NOOP("Labels", "Color label")},
     {Dim::Keyword, QT_TRANSLATE_NOOP("Labels", "Keyword")},
+    {Dim::ExposureProgram, QT_TRANSLATE_NOOP("Labels", "Exposure mode")},
+    {Dim::PictureStyle, QT_TRANSLATE_NOOP("Labels", "Picture style")},
+    {Dim::FileKind, QT_TRANSLATE_NOOP("Labels", "Files of the shot")},
+    {Dim::LensKind, QT_TRANSLATE_NOOP("Labels", "Lens kind")},
 };
 
 struct NumName {
@@ -43,6 +47,7 @@ const NumName kNums[] = {
     {NumDim::Aperture, QT_TRANSLATE_NOOP("Labels", "Aperture")},
     {NumDim::Iso, QT_TRANSLATE_NOOP("Labels", "ISO")},
     {NumDim::ShutterSpeed, QT_TRANSLATE_NOOP("Labels", "Shutter speed")},
+    {NumDim::ExposureCompensation, QT_TRANSLATE_NOOP("Labels", "Exposure compensation")},
 };
 
 struct MeasureName {
@@ -55,6 +60,8 @@ const MeasureName kMeasures[] = {
     {Measure::MedianAperture, QT_TRANSLATE_NOOP("Labels", "Median aperture")},
     {Measure::MedianIso, QT_TRANSLATE_NOOP("Labels", "Median ISO")},
     {Measure::MedianShutterSpeed, QT_TRANSLATE_NOOP("Labels", "Median shutter speed")},
+    {Measure::MedianFocalLength35, QT_TRANSLATE_NOOP("Labels", "Median focal length (35 mm equivalent)")},
+    {Measure::MedianExposureCompensation, QT_TRANSLATE_NOOP("Labels", "Median exposure compensation")},
     {Measure::AverageRating, QT_TRANSLATE_NOOP("Labels", "Average rating")},
     {Measure::EditedRate, QT_TRANSLATE_NOOP("Labels", "Share edited")},
     {Measure::RejectedRate, QT_TRANSLATE_NOOP("Labels", "Share rejected")},
@@ -129,7 +136,8 @@ QString choiceName(Choice choice) {
 QVector<Choice> countChoices() {
     QVector<Choice> out;
     for (Dim d : {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Year, Dim::Month, Dim::Rating, Dim::Rejected, Dim::Picked,
-                  Dim::Edited, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword})
+                  Dim::Edited, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword,
+                  Dim::ExposureProgram, Dim::PictureStyle, Dim::FileKind, Dim::LensKind})
         out.append(choiceOf(d));
     for (const NumName& n : kNums) out.append(choiceOf(n.num));
     return out;
@@ -144,7 +152,8 @@ QVector<Choice> axisChoices() {
 
 QVector<Dim> filterDims() {
     return {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Context, Dim::Subject, Dim::Rating,
-            Dim::Rejected, Dim::Picked, Dim::Edited, Dim::Source, Dim::ColorLabel};
+            Dim::Rejected, Dim::Picked, Dim::Edited, Dim::Source, Dim::ColorLabel, Dim::ExposureProgram,
+            Dim::PictureStyle, Dim::FileKind, Dim::LensKind};
 }
 
 QString dimName(Dim dim) {
@@ -179,7 +188,10 @@ QString groupName(const std::string& group) {
 
 QStringList summaryLabels() {
     QStringList out;
-    for (Measure m : measures()) out << measureName(m);  // the ten measures, in the order of summaryValues
+    for (Measure m : {Measure::Count, Measure::MedianFocalLength, Measure::MedianAperture, Measure::MedianIso,
+                      Measure::MedianShutterSpeed, Measure::AverageRating, Measure::EditedRate, Measure::RejectedRate,
+                      Measure::PickedRate, Measure::KeywordRate})
+        out << measureName(m);  // the ten measures of the summary, in the order of summaryValues
     out << tr("Most used focal lengths") << tr("Most used lenses") << tr("Most used keywords") << tr("Metadata sources") << tr("Color labels");
     return out;
 }
@@ -202,9 +214,35 @@ QStringList summaryValues(const Summary& s) {
             topText(s.topColorLabels)};
 }
 
+QString statLabel(Measure measure, const Stat& stat) { return statText(measure, stat); }
+
 QString knownText(const Stat& stat) {
     const QLocale locale;
     return tr("known on %1 of %2 photos").arg(locale.toString(static_cast<qulonglong>(stat.known)), locale.toString(static_cast<qulonglong>(stat.total)));
+}
+
+// The words for the neutral keys of the engine (exposure mode, files of the shot, lens kind, weekday). An unknown key
+// is shown as the engine sent it, so a newer engine never leaves a blank.
+QString keyLabel(const std::string& key) {
+    static const struct { const char* key; const char* text; } kKeys[] = {
+        {"manual", QT_TRANSLATE_NOOP("Labels", "Manual")},
+        {"program", QT_TRANSLATE_NOOP("Labels", "Program")},
+        {"aperture_priority", QT_TRANSLATE_NOOP("Labels", "Aperture priority")},
+        {"shutter_priority", QT_TRANSLATE_NOOP("Labels", "Shutter priority")},
+        {"creative", QT_TRANSLATE_NOOP("Labels", "Creative")},
+        {"action", QT_TRANSLATE_NOOP("Labels", "Action")},
+        {"portrait", QT_TRANSLATE_NOOP("Labels", "Portrait")},
+        {"landscape", QT_TRANSLATE_NOOP("Labels", "Landscape")},
+        {"raw", QT_TRANSLATE_NOOP("Labels", "RAW only")},
+        {"jpeg", QT_TRANSLATE_NOOP("Labels", "JPEG only")},
+        {"raw+jpeg", QT_TRANSLATE_NOOP("Labels", "RAW + JPEG")},
+        {"jpeg_of_pair", QT_TRANSLATE_NOOP("Labels", "JPEG twin of a RAW")},
+        {"prime", QT_TRANSLATE_NOOP("Labels", "Prime lens")},
+        {"zoom", QT_TRANSLATE_NOOP("Labels", "Zoom lens")},
+    };
+    for (const auto& k : kKeys)
+        if (key == k.key) return tr(k.text);
+    return QString::fromStdString(key);
 }
 
 QString categoryLabel(Dim dim, const std::string& key) {
@@ -214,6 +252,7 @@ QString categoryLabel(Dim dim, const std::string& key) {
         if (key == "true") return tr("Yes");
         if (key == "false") return tr("No");
     }
+    if (dim == Dim::ExposureProgram || dim == Dim::FileKind || dim == Dim::LensKind) return keyLabel(key);
     return text;
 }
 
@@ -224,6 +263,10 @@ QString formatMeasure(Measure measure, double value) {
             return locale.toString(static_cast<qlonglong>(std::llround(value)));
         case Measure::MedianFocalLength:
             return tr("%1 mm").arg(locale.toString(value, 'g', 4));
+        case Measure::MedianFocalLength35:
+            return tr("%1 mm").arg(locale.toString(value, 'g', 4));
+        case Measure::MedianExposureCompensation:
+            return tr("%1 EV").arg(locale.toString(value, 'f', 1));
         case Measure::MedianAperture:
             return tr("f/%1").arg(locale.toString(value, 'g', 3));
         case Measure::MedianIso:

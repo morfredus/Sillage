@@ -96,6 +96,16 @@ int main() {
     CHECK_EQ(q["result"]["groups"][2]["empty"].get<int>(), 1);     // one photo no sidecar speaks about
     CHECK_EQ(run(e, R"({"v":1,"op":"quality","query":{"filters":{"year":{"from":2021}}}})")["result"]["photos"].get<int>(), 3);
 
+    // Profile: the same selection as every other operation, numbers with their denominators, rhythm in calendar order.
+    const json pr = run(e, R"({"v":1,"op":"profile"})");
+    CHECK(pr["ok"].get<bool>());
+    CHECK_EQ(pr["result"]["photos"].get<int>(), 6);
+    CHECK_EQ(pr["result"]["by_month"]["rows"].size(), std::size_t(12));
+    CHECK_EQ(pr["result"]["by_weekday"]["rows"][0]["key"].get<std::string>(), std::string("mon"));
+    CHECK(pr["result"]["cameras"].is_array());
+    CHECK(pr["result"]["median_exposure_compensation"]["value"].is_null());  // nobody gave it: null, never 0
+    CHECK_EQ(run(e, R"({"v":1,"op":"profile","query":{"filters":{"year":{"from":2021}}}})")["result"]["photos"].get<int>(), 3);
+
     // Count: how many photos, and how many have each piece of information.
     const json n = run(e, R"({"v":1,"op":"count"})");
     CHECK_EQ(n["result"]["total"].get<int>(), 6);

@@ -23,6 +23,10 @@ CAMERAS = [  # make, model, lens, focal range, weight
     ("Demo", "Beta Mark II", "Demo 70-200mm F4", (70, 200), 2),
     ("Sample", "Pocket R", "Sample 18.3mm F2.8", (18, 18), 4),
 ]
+# Picture styles, as the cameras name them: the demo makes invent their own.
+STYLES = {"Alpha 1": ["Standard", "Neutral", "Vivid"], "Beta Mark II": ["Natural", "Portrait"], "Pocket R": ["Positive Film", "Bleach Bypass"]}
+# The exposure mode as the EXIF standard numbers it: aperture priority is the habit of this made-up photographer.
+PROGRAMS = [3, 3, 3, 3, 3, 1, 1, 4, 2]
 KEYWORDS = ["street", "portrait", "landscape", "family", "travel", "night", "macro"]
 SOURCES = ["xmp", "darktable", "dop"]
 FOLDERS = ["Photos/2022", "Photos/2023", "Photos/2024", "Photos/2025"]
@@ -58,15 +62,23 @@ def main():
         iso = rnd.choice([100, 200, 400, 800, 1600, 3200])
         aperture = rnd.choice([1.4, 1.8, 2.8, 4.0, 5.6, 8.0])
         shutter_s = rnd.choice([1 / 1000, 1 / 500, 1 / 250, 1 / 125, 1 / 60, 1 / 30])
-        path = "D:/Photos/%d/IMG_%04d.ARW" % (year, n)
-        cur = db.execute(
-            "INSERT INTO files (folder_id, path, directory, filename, extension, file_type, size, mtime, state, exif_ok,"
-            " first_seen_at, last_seen_at, last_indexed_at, taken_at, make, camera_model, lens, focal_length, focal_length_35mm,"
-            " aperture, shutter_speed, shutter_speed_s, iso, rating)"
-            " VALUES (?,?,?,?,'arw','raw',1000000,1,'present',1,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (folder, path, "D:/Photos/%d" % year, "IMG_%04d.ARW" % n, now, now, now, taken, make, model, lens, focal, focal,
-             aperture, "1/%d" % round(1 / shutter_s), shutter_s, iso, rnd.choice([0, 0, 0, 3, 4, 5])))
-        fid = cur.lastrowid
+        raw_exif = json.dumps({"ExposureProgram": rnd.choice(PROGRAMS), "FilmMode": rnd.choice(STYLES[model]),
+                               "ExposureCompensation": rnd.choice([0, 0, 0, 0, -0.33, -0.67, 0.33, 0.67])})
+        rating = rnd.choice([0, 0, 0, 3, 4, 5])
+
+        def insert_file(extension, file_type):
+            name = "IMG_%04d.%s" % (n, extension.upper())
+            return db.execute(
+                "INSERT INTO files (folder_id, path, directory, filename, extension, file_type, size, mtime, state, exif_ok,"
+                " first_seen_at, last_seen_at, last_indexed_at, taken_at, make, camera_model, lens, focal_length, focal_length_35mm,"
+                " aperture, shutter_speed, shutter_speed_s, iso, rating, raw_exif)"
+                " VALUES (?,?,?,?,?,?,1000000,1,'present',1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (folder, "D:/Photos/%d/%s" % (year, name), "D:/Photos/%d" % year, name, "." + extension, file_type, now, now, now, taken,
+                 make, model, lens, focal, focal, aperture, "1/%d" % round(1 / shutter_s), shutter_s, iso, rating, raw_exif)).lastrowid
+
+        fid = insert_file("arw", "raw")
+        if rnd.random() < 0.4:  # a JPEG shot with the RAW: the same name in the same folder
+            insert_file("jpg", "jpeg")
         edited = rnd.random() < 0.35
         rejected = rnd.random() < 0.08
         src = rnd.choice(SOURCES) if (edited or rejected or rnd.random() < 0.3) else None

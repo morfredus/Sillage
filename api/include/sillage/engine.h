@@ -33,6 +33,7 @@ public:
     Matrix matrix(const Filter& filter, const Axis& rows, const Axis& cols, Measure what) const;
     Summary summary(const Filter& filter) const;
     Quality quality(const Filter& filter) const;
+    Profile profile(const Filter& filter) const;
 
     // JSON operations: one request in, one response out, never an exception. See docs/en/API.md.
     std::string call(std::string_view requestJson);

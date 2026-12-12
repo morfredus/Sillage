@@ -58,4 +58,9 @@ ProviderRead readEmbedded(std::string_view rawJson);
 // understood becomes Unusable.
 void applyExif(Photo& photo, const ExifRecord& record);
 
+// The habits fields of a photo (exposure mode, picture style, exposure compensation) from the raw tags a record
+// kept. An empty text says nothing; a tag that is not there stays absent. A photo indexed before these tags were
+// asked has none of them until it is read again (a full pass).
+void applyShootingExtras(Photo& photo, std::string_view rawJson);
+
 }  // namespace sillage

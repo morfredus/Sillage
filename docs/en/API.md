@@ -49,8 +49,8 @@ Choices are labels (text, whole numbers, `true` or `false`), so a query written 
 the same on another. A misspelled filter is an error, never an empty filter.
 
 Dimensions: `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
-`rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`. Numeric dimensions:
-`focal_length`, `aperture`, `iso`, `shutter_speed`.
+`rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
+`lens_kind`. Numeric dimensions: `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
 
 ## Operations
 
@@ -63,12 +63,40 @@ Dimensions: `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year
 | `matrix` | `query`, `rows`, `cols`, optional `measure` | `rows`, `cols`, `cells[row][col]` of `{photos, value, known, total}`, `classified`, `unclassified` |
 | `summary` | `query` | medians, rates, average rating, and the most frequent focal lengths, lenses, keywords, sources, labels |
 | `compare` | `query_a`, `query_b` | `a` and `b`, two summaries calculated the same way |
+| `profile` | `query` | the practice of the photographer, see below |
 | `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`) and `groups` (`group`, `fields`, `complete`, `empty`) |
 
 Measures: `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
-`average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
+`median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
 
 `keyword` and `color_label` cannot be a matrix axis: a photo would fall in several cells.
+
+### Profile
+
+`profile` describes a practice from the metadata of the selected photos, in one pass and with the same counting as
+every other operation. A RAW and its JPEG twin (`file_kind` `jpeg_of_pair`) are one shot: the twin is left out of
+every number, `photos` is the size of the selection and `shots` what is left. Every statistic comes with the photos it
+stands on (`known`, `total`); a value nobody has is `null`, never 0.
+
+- **Development**: `edited_rate`, `rejected_rate`, `picked_rate`, `average_rating`.
+- **Technique**: `median_focal_length`, `median_focal_length_35`, `median_aperture`, `median_shutter_speed`,
+  `median_iso`, `median_exposure_compensation`; `top_focal_lengths_35` (whole millimetres, 35 mm equivalent);
+  distributions in the default buckets, empty ones left out: `focal_lengths`, `apertures`, `shutter_speeds`, `isos`,
+  `exposure_compensations`.
+- **Concentration**: `top_focal_share` (share of the shots made at the three most used focal lengths) and
+  `focal_lengths_used` (how many hold at least 2 % of the shots).
+- **Habits**: `exposure_program` (`manual`, `program`, `aperture_priority`, `shutter_priority`, `creative`, `action`,
+  `portrait`, `landscape`), `lens_kind` (`prime` or `zoom`, told from the focal lengths the lens was used at, from
+  three shots), `file_kind` (`raw`, `jpeg`, `raw+jpeg`), `picture_style` (as the camera names it) and
+  `styles_by_camera`, the most used styles of the six cameras with most shots.
+- **Rhythm**: `by_year` (ascending), `by_month` (`1` to `12`), `by_weekday` (`mon` to `sun`) and `by_hour` (`00` to
+  `23`), with their empty buckets kept so that a quiet month reads as a gap; `active_days` and
+  `shots_per_active_day` (the median).
+- **Equipment**: `cameras` and `lenses`, the eight most used, each with `shots`, `first_year` and `last_year`.
+
+The engine never names a temperament: it reports what the metadata shows and leaves the reading to the person. The
+exposure mode, the picture style and the compensation come from the shooting data of the files; a catalog indexed
+before they were asked must be indexed again in full to fill them.
 
 ### Quality
 

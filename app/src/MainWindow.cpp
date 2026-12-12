@@ -37,6 +37,7 @@
 #include "IndexStrip.h"
 #include "MatrixView.h"
 #include "PreferencesDialog.h"
+#include "ProfileView.h"
 #include "QualityView.h"
 #include "UpdateChecker.h"
 #include "VersionText.h"
@@ -50,11 +51,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     filters_ = new FilterPanel;
     counts_ = new CountsView;
     matrix_ = new MatrixView;
+    profile_ = new ProfileView;
     quality_ = new QualityView;
     comparison_ = new ComparisonView;
     tabs_ = new QTabWidget;
     tabs_->addTab(counts_, QString());
     tabs_->addTab(matrix_, QString());
+    tabs_->addTab(profile_, QString());
     tabs_->addTab(quality_, QString());
     tabs_->addTab(comparison_, QString());
 
@@ -138,7 +141,7 @@ void MainWindow::buildMenus() {
     // The tabs by number, the panel of filters on and off, and a way back to every photo.
     viewMenu_ = menuBar()->addMenu(QString());
     auto* tabGroup = new QActionGroup(this);
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         tabActions_[i] = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | static_cast<Qt::Key>(Qt::Key_1 + i)), this, [this, i] { tabs_->setCurrentIndex(i); });
         tabActions_[i]->setCheckable(true);
         tabGroup->addAction(tabActions_[i]);
@@ -199,8 +202,9 @@ void MainWindow::retranslate() {
     viewMenu_->setTitle(tr("&View"));
     tabActions_[0]->setText(tr("&Counts"));
     tabActions_[1]->setText(tr("C&ross table"));
-    tabActions_[2]->setText(tr("&Data quality"));
-    tabActions_[3]->setText(tr("Co&mparison"));
+    tabActions_[2]->setText(tr("&Profile"));
+    tabActions_[3]->setText(tr("&Data quality"));
+    tabActions_[4]->setText(tr("Co&mparison"));
     filtersAction_->setText(tr("&Filters panel"));
     resetFiltersAction_->setText(tr("Reset the f&ilters"));
     settingsMenu_->setTitle(tr("&Settings"));
@@ -212,8 +216,9 @@ void MainWindow::retranslate() {
     quitButton_->setToolTip(tr("Quit Sillage"));
     tabs_->setTabText(0, tr("Counts"));
     tabs_->setTabText(1, tr("Cross table"));
-    tabs_->setTabText(2, tr("Data quality"));
-    tabs_->setTabText(3, tr("Comparison"));
+    tabs_->setTabText(2, tr("Profile"));
+    tabs_->setTabText(3, tr("Data quality"));
+    tabs_->setTabText(4, tr("Comparison"));
     if (!engine_.dataset()) statusBar()->showMessage(tr("No catalog open: File, New catalog, or Open catalog."));
     refresh();
 }
@@ -340,7 +345,7 @@ void MainWindow::updateEnabled() {
 void MainWindow::updateView() {
     const int tab = tabs_->currentIndex();
     const bool onComparison = tab == tabs_->indexOf(comparison_);
-    if (tab >= 0 && tab < 4) tabActions_[tab]->setChecked(true);
+    if (tab >= 0 && tab < 5) tabActions_[tab]->setChecked(true);
     filtersAction_->setEnabled(!onComparison);
     filters_->setVisible(!onComparison && filtersAction_->isChecked());
 }
@@ -417,6 +422,7 @@ void MainWindow::refresh() {
     const Filter filter = filters_->filter();
     counts_->show(&engine_, filter);
     matrix_->show(&engine_, filter);
+    profile_->show(&engine_, filter);
     quality_->show(&engine_, filter);
 
     if (!engine_.dataset()) {
