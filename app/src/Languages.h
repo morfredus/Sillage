@@ -18,7 +18,13 @@ QVector<Language> availableLanguages();
 // The language saved by the person, else the system's, else English.
 QString initialLanguage();
 
-// Installs the translation for `code`; English removes it. False when the code is unknown.
+// The translation Qt ships for its own texts (the file dialogs, Yes, No, Cancel...) in `code`: next to the program (the
+// Windows package), in the share folder of the Linux packages, else in the Qt install. Empty when there is none; those
+// texts then stay in English.
+QString qtTranslationFile(const QString& code);
+
+// Installs the translation for `code`, and the one of Qt's own texts when it can be found; English removes both. False
+// when the code is unknown.
 bool applyLanguage(const QString& code);
 
 }  // namespace sillage::app

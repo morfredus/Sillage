@@ -51,7 +51,7 @@ Name: "{autodesktop}\Sillage"; Filename: "{app}\sillage.exe"; WorkingDir: "{app}
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "shellmenu"; Description: "{cm:ShellMenuTask}"; GroupDescription: "{cm:ShellMenuGroup}"
-Name: "updatecheck"; Description: "{cm:UpdateCheckTask}"; GroupDescription: "{cm:UpdateCheckGroup}"; Flags: unchecked
+Name: "updatecheck"; Description: "{cm:UpdateCheckTask}"; GroupDescription: "{cm:UpdateCheckGroup}"
 Name: "prereleases"; Description: "{cm:PrereleasesTask}"; GroupDescription: "{cm:UpdateCheckGroup}"; Flags: unchecked
 
 [CustomMessages]
@@ -77,9 +77,10 @@ Root: HKCU; Subkey: "Software\Classes\Directory\shell\sillage\command"; ValueTyp
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\sillage"; ValueType: string; ValueName: ""; ValueData: "{cm:ShellMenu}"; Flags: uninsdeletekey; Tasks: shellmenu
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\sillage"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\sillage.exe"",0"; Tasks: shellmenu
 Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\sillage\command"; ValueType: string; ValueName: ""; ValueData: """{app}\sillage.exe"" --add-folder ""%V"""; Tasks: shellmenu
-; The same keys as the settings window (QSettings keeps them in the registry). An unticked box writes nothing: a
-; choice already made in the program is kept.
+; The same keys as the settings window (QSettings keeps them in the registry). The new-version check is ticked as the
+; program has it by default, and an unticked box writes "false"; the beta option, off by default, writes only when ticked.
 Root: HKCU; Subkey: "Software\sillage\sillage\updates"; ValueType: string; ValueName: "check"; ValueData: "true"; Tasks: updatecheck
+Root: HKCU; Subkey: "Software\sillage\sillage\updates"; ValueType: string; ValueName: "check"; ValueData: "false"; Tasks: not updatecheck
 Root: HKCU; Subkey: "Software\sillage\sillage\updates"; ValueType: string; ValueName: "prereleases"; ValueData: "true"; Tasks: prereleases
 
 [Run]

@@ -15,6 +15,8 @@ sillage_add_test(test_update test_update.cpp sillage_update sillage_languages)
 sillage_add_test(test_single test_single.cpp sillage_single)
 # The real windows, offscreen.
 sillage_add_test(test_folders test_folders.cpp sillage_window)
+sillage_add_test(test_languages test_languages.cpp sillage_languages)
+sillage_add_test(test_theme test_theme.cpp sillage_theme)
 sillage_add_test(test_indexstrip test_indexstrip.cpp sillage_window sillage::exiftool)
 sillage_add_test(test_folderpicker test_folderpicker.cpp sillage_window)
 sillage_add_test(test_mainwindow test_mainwindow.cpp sillage_window)
@@ -24,7 +26,7 @@ target_compile_definitions(test_help PRIVATE SILLAGE_APP_DIR="${CMAKE_SOURCE_DIR
 # One screenshot as a resource, as in the program, for the test that clicks on it.
 qt_add_resources(test_help help PREFIX /help BASE "${CMAKE_SOURCE_DIR}/app/help"
                  FILES "${CMAKE_SOURCE_DIR}/app/help/img/en/counts.png")
-foreach(t test_barchart test_heatmap test_labels test_filterpanel test_indexjob test_location test_shell test_update test_single
+foreach(t test_languages test_theme test_barchart test_heatmap test_labels test_filterpanel test_indexjob test_location test_shell test_update test_single
           test_folders test_indexstrip test_folderpicker test_mainwindow test_help test_preferences)
     target_include_directories(${t} PRIVATE ${CMAKE_SOURCE_DIR}/tests)
     set_tests_properties(${t} PROPERTIES ENVIRONMENT "${SILLAGE_OFFSCREEN}")

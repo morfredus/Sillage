@@ -70,6 +70,20 @@ trap 'rm -rf "$STAGE_ROOT"' EXIT
 PKGDIR="$STAGE_ROOT/${CMD}_${DEB_VERSION}_${ARCH}"
 DESTDIR="$PKGDIR" cmake --install "$BUILD_DIR" --prefix /usr
 
+# Qt's own texts (file dialogs, Yes, No, Cancel...) in each language of the program: copied from the Qt of this machine
+# next to the program's data, where it looks for them, so the package does not depend on Qt's separate translation
+# package. A missing file only leaves those texts in English.
+QT_TRANSLATIONS="$( (qtpaths6 --query QT_INSTALL_TRANSLATIONS || qmake6 -query QT_INSTALL_TRANSLATIONS || qmake -query QT_INSTALL_TRANSLATIONS) 2>/dev/null | head -n1 || true)"
+[ -d "$QT_TRANSLATIONS" ] || QT_TRANSLATIONS=/usr/share/qt6/translations
+for ts in "$ROOT"/app/i18n/sillage_*.ts; do
+    code="$(basename "$ts" .ts)"; code="${code#sillage_}"
+    if [ -f "$QT_TRANSLATIONS/qtbase_$code.qm" ]; then
+        install -Dm644 "$QT_TRANSLATIONS/qtbase_$code.qm" "$PKGDIR/usr/share/sillage/translations/qtbase_$code.qm"
+    else
+        echo "Warning: no qtbase_$code.qm in $QT_TRANSLATIONS: the texts of Qt itself stay in English." >&2
+    fi
+done
+
 install -d "$PKGDIR/usr/share/doc/$CMD"
 cat > "$PKGDIR/usr/share/doc/$CMD/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/

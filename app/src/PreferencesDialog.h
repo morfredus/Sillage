@@ -38,6 +38,8 @@ private:
     ShellPlaces places_;
     QGroupBox* languageBox_ = nullptr;
     QComboBox* language_ = nullptr;
+    QGroupBox* appearanceBox_ = nullptr;
+    QComboBox* theme_ = nullptr;
     QGroupBox* catalogBox_ = nullptr;
     QLabel* catalogNote_ = nullptr;
     QLineEdit* directory_ = nullptr;

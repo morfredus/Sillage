@@ -69,9 +69,38 @@ std::optional<Release> newerRelease(std::string_view json, std::string_view curr
         if ((item.value("prerelease", false) || isCandidate(tag)) && !useCandidates) continue;
         if (compareVersions(tag, current) <= 0) continue;
         if (best && compareVersions(tag, best->version) <= 0) continue;
-        best = Release{tag, url, item.contains("body") && item["body"].is_string() ? item["body"].get<std::string>() : ""};
+        Release release{tag, url, item.contains("body") && item["body"].is_string() ? item["body"].get<std::string>() : "", {}};
+        if (item.contains("assets") && item["assets"].is_array()) {
+            for (const nlohmann::json& a : item["assets"]) {
+                if (!a.is_object()) continue;
+                const std::string name = a.contains("name") && a["name"].is_string() ? a["name"].get<std::string>() : "";
+                const std::string link = a.contains("browser_download_url") && a["browser_download_url"].is_string() ? a["browser_download_url"].get<std::string>() : "";
+                if (name.empty() || !text::startsWith(link, "https://github.com/")) continue;
+                release.assets.push_back({name, link, a.contains("size") && a["size"].is_number_integer() ? a["size"].get<long long>() : 0});
+            }
+        }
+        best = std::move(release);
     }
     return best;
+}
+
+std::optional<Asset> chooseAsset(const Release& release, const Platform& platform) {
+    // The file name written by the packaging scripts, for this version.
+    std::string suffix;
+    if (platform.os == "windows" && platform.arch == "x86_64") {
+        if (platform.packaging == "installer") suffix = "-win64-setup.exe";
+        else if (platform.packaging == "portable") suffix = "-win64-portable.zip";
+    } else if (platform.os == "linux") {
+        if (platform.packaging == "deb" && platform.arch == "x86_64") suffix = "-linux-amd64.deb";
+        else if (platform.packaging == "deb" && platform.arch == "arm64") suffix = "-linux-arm64.deb";
+        else if (platform.packaging == "appimage" && platform.arch == "x86_64") suffix = "-x86_64.AppImage";
+    }
+    if (suffix.empty()) return std::nullopt;
+    const std::string wanted = "sillage-" + release.version + suffix;
+    for (const Asset& a : release.assets) {
+        if (a.name == wanted) return a;
+    }
+    return std::nullopt;
 }
 
 std::string releaseNotesFor(std::string_view body, std::string_view language) {

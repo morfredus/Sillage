@@ -29,8 +29,8 @@ dependencies of every program, library and plugin of the folder with `objdump` a
 MSYS2 folder, until nothing new turns up. The result is checked on a `PATH` that holds nothing of MSYS2.
 
 The installer (`installer/sillage.iss`, Inno Setup 6) installs per user unless asked otherwise. Optional tasks:
-desktop icon, the right-click "Add to Sillage" on folders, and the new-version check (with or without beta and
-release candidates). An unticked task writes nothing: a choice already made in the program is kept. Uninstalling
+desktop icon, the right-click "Add to Sillage" on folders, and the new-version check (on by default, with or without
+beta and release candidates). Unticking the check writes "off" for it; the other unticked tasks write nothing. Uninstalling
 removes the files and the registry keys of the installer, and keeps the catalogs and the settings.
 
 The settings live in the registry of the user (`HKEY_CURRENT_USER\Software\sillage`), so the zip is a portable

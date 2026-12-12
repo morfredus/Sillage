@@ -11,4 +11,4 @@ add_library(sillage::core ALIAS sillage_core)
 target_include_directories(sillage_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
-target_compile_definitions(sillage_core PRIVATE SILLAGE_VERSION_STRING="${SILLAGE_VERSION_LINE}")
+target_compile_definitions(sillage_core PRIVATE SILLAGE_VERSION_STRING="${SILLAGE_VERSION_LINE}" SILLAGE_BUILD_STRING="${SILLAGE_BUILD}")

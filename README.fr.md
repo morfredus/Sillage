@@ -4,7 +4,7 @@
 
 *Lire dans une autre langue : [English](README.md) · **Français** (ce document).*
 
-[![Version](https://img.shields.io/badge/version-0.10.0--beta.4-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0--beta.5-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20ou%20commerciale-blue)
@@ -32,11 +32,11 @@ Les paquets sont sur la [page des releases](https://github.com/morfredus/Sillage
 portable pour Windows, un `.deb` (x86-64 et ARM64) ou une AppImage pour Linux. Les paquets Linux sont signés ; la
 vérification est expliquée dans [docs/fr/PACKAGING.md](docs/fr/PACKAGING.md). L'indexation d'une photothèque a besoin
 d'[ExifTool](https://exiftool.org). Rien ne quitte l'ordinateur : la seule requête réseau est la recherche de nouvelle
-version, et elle est désactivée tant qu'elle n'est pas activée.
+version (activée par défaut, désactivable dans les préférences).
 
 ## État
 
-**0.10.0-beta.4, une préversion.** Ce qui existe aujourd'hui :
+**0.10.0-beta.5, une préversion.** Ce qui existe aujourd'hui :
 
 - **Le moteur** lit un jeu de données ou un catalogue et répond par C++, une interface C, du JSON et la ligne de
   commande `sillage-cli` : filtres, comptages, histogrammes, tableaux croisés, résumés de groupe et rapport de qualité

@@ -2,6 +2,8 @@
 // The new-version check against a small server of this process: a newer release, up to date, an error, and when the
 // daily check is due. No network is used.
 #include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QEventLoop>
 #include <QSettings>
 #include <QTcpServer>
@@ -18,6 +20,7 @@ namespace {
 struct Answer {
     bool ok = false;
     QString version, url, notes, error;
+    UpdateFile file;
 };
 
 // Serves `body` with `status` to every request, then closes.
@@ -48,8 +51,8 @@ Answer ask(const QUrl& url, bool prereleases) {
     checker.setEndpoint(url);
     Answer out;
     QEventLoop loop;
-    QObject::connect(&checker, &UpdateChecker::finished, [&](bool ok, const QString& v, const QString& u, const QString& n, const QString& e) {
-        out = {ok, v, u, n, e};
+    QObject::connect(&checker, &UpdateChecker::finished, [&](bool ok, const QString& v, const QString& u, const QString& n, const QString& e, const UpdateFile& f) {
+        out = {ok, v, u, n, e, f};
         loop.quit();
     });
     QTimer::singleShot(15000, &loop, &QEventLoop::quit);
@@ -113,13 +116,35 @@ int main(int argc, char** argv) {
         CHECK(!a.ok);
     }
 
-    // The daily check: off by default, once a day when on.
+    // How this copy was installed, which tells the file that replaces it (every case, without touching the machine).
+    {
+        const QString dir = QDir::tempPath() + QStringLiteral("/sillage-test-platform");
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir);
+        const auto windows = platformFor(QStringLiteral("windows"), QStringLiteral("x86_64"), dir, false);
+        CHECK(windows.os == "windows" && windows.arch == "x86_64" && windows.packaging == "portable");  // no uninstaller: unpacked
+        QFile uninstaller(dir + QStringLiteral("/unins000.exe"));
+        CHECK(uninstaller.open(QIODevice::WriteOnly));
+        uninstaller.close();
+        CHECK(platformFor(QStringLiteral("windows"), QStringLiteral("x86_64"), dir, false).packaging == "installer");
+        CHECK(platformFor(QStringLiteral("linux"), QStringLiteral("x86_64"), QStringLiteral("/tmp/.mount_x/usr/bin"), true).packaging == "appimage");
+        CHECK(platformFor(QStringLiteral("linux"), QStringLiteral("x86_64"), QStringLiteral("/usr/bin"), false).packaging == "deb");
+        CHECK(platformFor(QStringLiteral("linux"), QStringLiteral("arm64"), QStringLiteral("/usr/bin"), false).arch == "arm64");
+        CHECK(platformFor(QStringLiteral("linux"), QStringLiteral("x86_64"), QStringLiteral("/home/me/build/app"), false).packaging.empty());  // own build: no guess
+        CHECK(platformFor(QStringLiteral("macos"), QStringLiteral("arm64"), dir, false).os.empty());
+        QDir(dir).removeRecursively();
+    }
+
+    // The daily check: on by default, once a day, and off when the person switched it off.
     UpdateSettings s = updateSettings();
-    CHECK(!s.check && !s.prereleases && s.lastCheck.isEmpty());
-    CHECK(!updateCheckDue(s, QStringLiteral("2026-12-11")));
+    CHECK(s.check && !s.prereleases && s.lastCheck.isEmpty());
+    CHECK(updateCheckDue(s, QStringLiteral("2026-12-11")));
+    s.check = false;
+    saveUpdateSettings(s);
+    CHECK(!updateSettings().check);
+    CHECK(!updateCheckDue(updateSettings(), QStringLiteral("2026-12-11")));
     s.check = true;
     saveUpdateSettings(s);
-    CHECK(updateSettings().check);
     CHECK(updateCheckDue(updateSettings(), QStringLiteral("2026-12-11")));
     s.lastCheck = QStringLiteral("2026-12-11");
     saveUpdateSettings(s);

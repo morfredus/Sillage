@@ -175,6 +175,22 @@
         <translation>Langue</translation>
     </message>
     <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Follow the system</source>
+        <translation>Suivre le système</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
         <source>Catalogs</source>
         <translation>Catalogues</translation>
     </message>
@@ -246,6 +262,10 @@
 <context>
     <name>sillage::app::AboutDialog</name>
     <message>
+        <source>Build: %1</source>
+        <translation>Build : %1</translation>
+    </message>
+    <message>
         <source>About Sillage</source>
         <translation>À propos de Sillage</translation>
     </message>
@@ -254,8 +274,8 @@
         <translation>Analyse d'une pratique photographique : ce qui a été pris avec quel matériel, comment c'est développé, à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus.</translation>
     </message>
     <message>
-        <source>Free software under the GPL-3.0, with a commercial license for products that are sold. No data leaves the computer: the only network request is the new-version check, and only if it is switched on.</source>
-        <translation>Logiciel libre sous GPL-3.0, avec une licence commerciale pour les produits vendus. Aucune donnée ne quitte l'ordinateur : la seule requête réseau est la recherche de nouvelle version, et seulement si elle est activée.</translation>
+        <source>Free software under the GPL-3.0, with a commercial license for products that are sold. No data leaves the computer: the only network request is the new-version check, on by default and switched off in the settings.</source>
+        <translation>Logiciel libre sous GPL-3.0, avec une licence commerciale pour les produits vendus. Aucune donnée ne quitte l'ordinateur : la seule requête réseau est la recherche de nouvelle version, activée par défaut et désactivable dans les préférences.</translation>
     </message>
     <message>
         <source>Report a problem or suggest something</source>
@@ -410,8 +430,26 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Cette version est à jour.</translation>
     </message>
     <message>
-        <source>A new version is available: %1 (this one is %2). Open the download page?</source>
-        <translation>Une nouvelle version est disponible : %1 (celle-ci est la %2). Ouvrir la page de téléchargement ?</translation>
+        <source>A new version is available: %1 (this one is %2).</source>
+        <translation>Une nouvelle version est disponible : %1 (celle-ci est la %2).</translation>
+    </message>
+    <message>
+        <source>See the release</source>
+        <translation>Voir la version</translation>
+    </message>
+    <message>
+        <source>Download for this computer</source>
+        <translation>Télécharger pour cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Plus tard</translation>
+    </message>
+    <message>
+        <source>
+The Linux packages are signed: the signature and the checksums are on the release page.</source>
+        <translation>
+Les paquets Linux sont signés : la signature et les sommes de contrôle sont sur la page de la version.</translation>
     </message>
     <message>
         <source>What changes:</source>
@@ -890,6 +928,40 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
     <message>
         <source>English</source>
         <translation>Français</translation>
+    </message>
+</context>
+<context>
+    <name>QFileDialog</name>
+    <message>
+        <source>&amp;Look in:</source>
+        <translation>&amp;Regarder dans :</translation>
+    </message>
+    <message>
+        <source>Files of &amp;type:</source>
+        <translation>Fichiers de &amp;type :</translation>
+    </message>
+</context>
+<context>
+    <name>QFileSystemModel</name>
+    <message>
+        <source>File Folder</source>
+        <translation>Dossier de fichiers</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Drive</source>
+        <translation>Lecteur</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <source>%1 File</source>
+        <translation>Fichier %1</translation>
     </message>
 </context>
 </TS>

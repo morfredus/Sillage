@@ -43,10 +43,12 @@ New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
 # Only what is needed at run time. windeployqt copies the Qt libraries, the platform and style plugins, the TLS plugin
 # (the new-version check speaks HTTPS) and the MinGW runtime. The translations of sillage are inside the program; the
-# ones of Qt itself are not used.
+# ones of Qt itself (file dialogs, Yes, No, Cancel...) are deployed for each language of the program, and for those only.
 Copy-Item $exe $stage
 Copy-Item $cli $stage
-& (Join-Path $bin "windeployqt6.exe") --no-translations --no-opengl-sw --no-system-d3d-compiler --dir $stage (Join-Path $stage "sillage.exe")
+$languages = @(Get-ChildItem (Join-Path $root "app\i18n") -Filter "sillage_*.ts" | ForEach-Object { $_.BaseName -replace '^sillage_', '' })
+$translations = if ($languages.Count -gt 0) { @("--translations", ($languages -join ",")) } else { @("--no-translations") }
+& (Join-Path $bin "windeployqt6.exe") @translations --no-opengl-sw --no-system-d3d-compiler --dir $stage (Join-Path $stage "sillage.exe")
 if ($LASTEXITCODE -ne 0) { throw "windeployqt6 failed." }
 # windeployqt copies the Qt libraries but not the MinGW libraries they need in turn (harfbuzz, freetype, glib, icu, zlib,
 # the C++ runtime...). Follow the dependencies of every program, library and plugin of the folder, and copy what is found

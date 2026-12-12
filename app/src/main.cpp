@@ -7,6 +7,7 @@
 
 #include "HelpShots.h"
 #include "Languages.h"
+#include "Theme.h"
 #include "MainWindow.h"
 #include "SingleInstance.h"
 #include "sillage/version.h"
@@ -70,6 +71,7 @@ int main(int argc, char** argv) {
     QApplication::setWindowIcon(icon);
 
     sillage::app::applyLanguage(sillage::app::initialLanguage());
+    sillage::app::applyTheme(sillage::app::savedTheme());
     sillage::app::MainWindow window;
     single.listen();
     QObject::connect(&single, &sillage::app::SingleInstance::received, &window, &sillage::app::MainWindow::handleRequest);

@@ -51,7 +51,7 @@ jobs:
       - name: Dependencies
         run: >-
           sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
-          qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools appstream desktop-file-utils
+          qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools qt6-translations-l10n appstream desktop-file-utils
       - name: Build
         run: cmake --preset linux-app -DSILLAGE_WERROR=ON && cmake --build --preset linux-app
       - name: Tests
@@ -79,7 +79,7 @@ jobs:
       - name: Dependencies
         run: >-
           sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
-          qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools appstream desktop-file-utils
+          qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools qt6-translations-l10n appstream desktop-file-utils
       - name: Build
         run: cmake --preset linux-app -DSILLAGE_WERROR=ON && cmake --build --preset linux-app
       - name: Tests
@@ -145,6 +145,7 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-qt6-translations
       - name: Build and tests
         shell: msys2 {0}
         run: |

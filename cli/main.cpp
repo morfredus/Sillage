@@ -169,7 +169,7 @@ int main(int argc, char** argv) {
         return args.empty() ? 2 : 0;
     }
     if (args[0] == "--version") {
-        std::cout << "sillage " << sillage::version() << " (api " << sillage::Engine::kApiVersion << ")\n";
+        std::cout << "sillage " << sillage::version() << " (build " << sillage::build() << ", api " << sillage::Engine::kApiVersion << ")\n";
         return 0;
     }
 
