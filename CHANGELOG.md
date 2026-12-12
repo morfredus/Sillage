@@ -5,6 +5,11 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+### Changed
+
+- **A reworked logo** (`assets/sillage-logo.svg`): the camera, the iris and the shutter ribbon, with the name drawn as vector
+  paths, now on a light rounded card of its own, so it reads the same on a light or a dark page (the README shows it).
+
 ## [0.11.0-beta.2] - 2026-12-12
 
 ### Added
