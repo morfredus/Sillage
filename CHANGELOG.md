@@ -5,8 +5,14 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.10.0-beta.3] - 2026-12-12
+
 ### Changed
 
+- The README of both languages shows the logo and a screenshot of the window, gains a download section and a shorter,
+  up to date status.
+- The GitHub links of the README, CONTRIBUTING, SECURITY, the issue templates, the About window and the AppStream file
+  use the name of the repository as GitHub writes it (`morfredus/Sillage`).
 - The data quality texts are plainer. "Absent" and "unusable" become "missing" (no file, photo or sidecar, gives the
   information) and "unreadable" (a file has it, but it cannot be read or does not follow the format), in the quality
   table and its caption, the counts caption, the cross table caption, the help, the documentation and the README. The

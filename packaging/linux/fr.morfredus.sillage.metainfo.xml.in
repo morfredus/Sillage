@@ -22,9 +22,9 @@
 
   <launchable type="desktop-id">@SILLAGE_DESKTOP_ID@.desktop</launchable>
 
-  <url type="homepage">https://github.com/morfredus/sillage</url>
-  <url type="bugtracker">https://github.com/morfredus/sillage/issues</url>
-  <url type="vcs-browser">https://github.com/morfredus/sillage</url>
+  <url type="homepage">https://github.com/morfredus/Sillage</url>
+  <url type="bugtracker">https://github.com/morfredus/Sillage/issues</url>
+  <url type="vcs-browser">https://github.com/morfredus/Sillage</url>
   <url type="donation">https://github.com/sponsors/morfredus</url>
 
   <keywords>

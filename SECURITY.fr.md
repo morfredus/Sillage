@@ -10,7 +10,7 @@ Seule la dernière version publiée de Sillage reçoit des correctifs. En cas de
 
 Ne **pas** ouvrir d'issue ni de discussion publique pour un problème de sécurité.
 
-Utiliser plutôt le signalement privé de GitHub : sur l'[onglet Security du dépôt](https://github.com/morfredus/sillage/security), cliquer sur *Report a vulnerability*. Seul le mainteneur voit le signalement. Sans compte GitHub, écrire via le profil [morfredus](https://github.com/morfredus) sans mettre les détails dans un lieu public.
+Utiliser plutôt le signalement privé de GitHub : sur l'[onglet Security du dépôt](https://github.com/morfredus/Sillage/security), cliquer sur *Report a vulnerability*. Seul le mainteneur voit le signalement. Sans compte GitHub, écrire via le profil [morfredus](https://github.com/morfredus) sans mettre les détails dans un lieu public.
 
 Indiquer la version, le système, ce qui a été fait et ce qui s'est passé.
 
@@ -22,4 +22,4 @@ Sillage lit des fichiers qu'il ne contrôle pas : photos, sidecars (XMP, DxO, da
 
 ## Ce qui n'est pas une faille
 
-Une statistique fausse ou une valeur mal lue est une [issue](https://github.com/morfredus/sillage/issues) ordinaire. De même pour un format de métadonnées non pris en charge.
+Une statistique fausse ou une valeur mal lue est une [issue](https://github.com/morfredus/Sillage/issues) ordinaire. De même pour un format de métadonnées non pris en charge.

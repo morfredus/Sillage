@@ -4,7 +4,7 @@ Merci de l'intérêt porté au projet. ([English version](CONTRIBUTING.md))
 
 ## Avant de commencer
 
-- **Un bug, une idée, une question ?** Ouvrir une [issue](https://github.com/morfredus/sillage/issues) (bugs, demandes de fonctionnalité, intégrations, nouvelles sources de métadonnées) ou une [discussion](https://github.com/morfredus/sillage/discussions) (questions, idées).
+- **Un bug, une idée, une question ?** Ouvrir une [issue](https://github.com/morfredus/Sillage/issues) (bugs, demandes de fonctionnalité, intégrations, nouvelles sources de métadonnées) ou une [discussion](https://github.com/morfredus/Sillage/discussions) (questions, idées).
 - **Un changement important ?** En parler d'abord dans une issue, pour que personne ne travaille sur quelque chose qui ne sera pas intégré.
 - Les issues et les pull requests peuvent être écrites en anglais ou en français.
 

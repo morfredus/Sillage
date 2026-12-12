@@ -27,8 +27,8 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
                                           "how complete the metadata is. The photos and their sidecars are only read.")) +
         QStringLiteral("<p>%1</p>").arg(tr("Free software under the GPL-3.0, with a commercial license for products that are sold. "
                                           "No data leaves the computer: the only network request is the new-version check, and only if it is switched on.")) +
-        QStringLiteral("<p><a href=\"https://github.com/morfredus/sillage\">github.com/morfredus/sillage</a><br>"
-                       "<a href=\"https://github.com/morfredus/sillage/issues\">%1</a></p>").arg(tr("Report a problem or suggest something")) +
+        QStringLiteral("<p><a href=\"https://github.com/morfredus/Sillage\">github.com/morfredus/Sillage</a><br>"
+                       "<a href=\"https://github.com/morfredus/Sillage/issues\">%1</a></p>").arg(tr("Report a problem or suggest something")) +
         QStringLiteral("<p>Qt %1, SQLite, ExifTool (Phil Harvey).</p>").arg(QString::fromLatin1(qVersion())));
     auto* row = new QHBoxLayout;
     row->addWidget(icon);

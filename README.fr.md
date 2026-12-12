@@ -1,8 +1,10 @@
+<p align="center"><img src="assets/sillage-logo.svg" alt="Sillage" width="420"></p>
+
 # Sillage
 
 *Lire dans une autre langue : [English](README.md) · **Français** (ce document).*
 
-[![Version](https://img.shields.io/badge/version-0.10.0--beta.2-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0--beta.3-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20ou%20commerciale-blue)
@@ -22,16 +24,32 @@ Il tient en deux parties qui ne se mélangent jamais :
 Le même moteur s'appelle en C++, par l'API C, par messages JSON ou en ligne de commande : un autre
 logiciel peut tout embarquer sans réécrire une seule règle.
 
-> **État : moteur, application et paquets (0.10.0-beta.2).** Le moteur lit un jeu de données ou un catalogue, filtre,
-> compte, construit des histogrammes, des croisements, des résumés de groupe et un rapport de qualité
-> des données, et répond par C++, une interface C, du JSON et la ligne de commande `sillage-cli`. Ses
-> résultats sont comparés à la page Photo de morfAnalytics. Il indexe seul des dossiers de photos
-> (ExifTool, sidecars de darktable, du XMP générique, de Lightcraft, de DxO PhotoLab et de RawTherapee, fichier de contexte
-> de chaque dossier) dans un catalogue que morfPhoto sait lire aussi. L'application (Qt 6 Widgets, anglais
-> et français, compilée sur demande) ouvre un catalogue et propose des filtres, des comptages et des
-> histogrammes, un tableau croisé en carte de chaleur, le rapport de qualité des données et la comparaison de
-> deux groupes, et indexe des dossiers de photos depuis sa fenêtre ; elle a une aide illustrée, une recherche de nouvelle version (désactivée par défaut) et un clic droit « Ajouter à Sillage » sur les dossiers ; elle ne calcule rien elle-même. Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md) et
-> [docs/fr/INDEXING.md](docs/fr/INDEXING.md).
+<p align="center"><img src="app/help/img/fr/counts.png" alt="La fenêtre principale de Sillage : filtres à gauche, comptage des photos par boîtier à droite" width="820"></p>
+
+## Téléchargement
+
+Les paquets sont sur la [page des releases](https://github.com/morfredus/Sillage/releases) : un installeur ou une archive
+portable pour Windows, un `.deb` (x86-64 et ARM64) ou une AppImage pour Linux. Les paquets Linux sont signés ; la
+vérification est expliquée dans [docs/fr/PACKAGING.md](docs/fr/PACKAGING.md). L'indexation d'une photothèque a besoin
+d'[ExifTool](https://exiftool.org). Rien ne quitte l'ordinateur : la seule requête réseau est la recherche de nouvelle
+version, et elle est désactivée tant qu'elle n'est pas activée.
+
+## État
+
+**0.10.0-beta.3, une préversion.** Ce qui existe aujourd'hui :
+
+- **Le moteur** lit un jeu de données ou un catalogue et répond par C++, une interface C, du JSON et la ligne de
+  commande `sillage-cli` : filtres, comptages, histogrammes, tableaux croisés, résumés de groupe et rapport de qualité
+  des données. Ses résultats sont comparés à la page Photo de morfAnalytics.
+- **L'indexation** : il lit seul des dossiers de photos (ExifTool, sidecars de darktable, XMP générique, Lightcraft, DxO
+  PhotoLab et RawTherapee, fichier de contexte de chaque dossier) dans un catalogue que morfPhoto sait lire aussi.
+- **L'application** (Qt 6 Widgets, anglais et français) ouvre un catalogue et propose des filtres, des comptages, un
+  tableau croisé en carte de chaleur, le rapport de qualité des données et la comparaison de deux groupes. Elle indexe
+  des dossiers depuis sa fenêtre, avec une barre pour le passage entier et une pour le dossier en cours. Elle a une aide
+  illustrée, un clic droit « Ajouter à Sillage » sur les dossiers et la recherche de nouvelle version. Elle ne calcule
+  rien elle-même.
+
+Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md) et [docs/fr/INDEXING.md](docs/fr/INDEXING.md).
 
 ## Principes
 

@@ -10,7 +10,7 @@ Only the latest published version of Sillage receives fixes. If you find a probl
 
 Please do **not** open a public issue or discussion for a security problem.
 
-Use the private reporting of GitHub instead: on the [Security tab of the repository](https://github.com/morfredus/sillage/security), click *Report a vulnerability*. Only the maintainer sees the report. Without a GitHub account, write through the profile [morfredus](https://github.com/morfredus) without putting the details in a public place.
+Use the private reporting of GitHub instead: on the [Security tab of the repository](https://github.com/morfredus/Sillage/security), click *Report a vulnerability*. Only the maintainer sees the report. Without a GitHub account, write through the profile [morfredus](https://github.com/morfredus) without putting the details in a public place.
 
 Please include the version, the system, what you did and what happened.
 
@@ -22,4 +22,4 @@ Sillage reads files it does not control: photos, sidecars (XMP, DxO, darktable, 
 
 ## What is not a vulnerability
 
-A wrong statistic or a misread value is a normal [issue](https://github.com/morfredus/sillage/issues). So is an unsupported metadata format.
+A wrong statistic or a misread value is a normal [issue](https://github.com/morfredus/Sillage/issues). So is an unsupported metadata format.
