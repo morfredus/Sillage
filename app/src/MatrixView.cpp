@@ -120,7 +120,7 @@ void MatrixView::refresh() {
     map_->setData(std::move(heat));
 
     const QLocale locale;
-    caption_->setText(tr("%1 photos placed in the table, %2 left out because a value is missing or unusable.")
+    caption_->setText(tr("%1 photos placed in the table, %2 left out because a value is missing or unreadable.")
                           .arg(locale.toString(static_cast<qulonglong>(m.classified)), locale.toString(static_cast<qulonglong>(m.unclassified))));
 }
 

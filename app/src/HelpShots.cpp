@@ -65,6 +65,16 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                 path->setText(kShownCatalog);
                 path->setCursorPosition(0);
             }
+            // A pass in progress, as the help describes it: the whole pass and, below, the folder in hand.
+            IndexProgressInfo info;
+            info.seen = 2140;
+            info.total = 5600;
+            info.foldersDone = 1;
+            info.foldersTotal = 3;
+            info.folderSeen = 840;
+            info.folderTotal = 1800;
+            info.folder = QStringLiteral("D:\\Photos\\2024");
+            index.onProgress(info);
             save(index, QDir(dir).filePath(QStringLiteral("index.png")), written);
         }
         {

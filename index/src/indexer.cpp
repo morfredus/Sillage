@@ -56,7 +56,6 @@ public:
 
     IndexResult run(const std::vector<int>& folderIds) {
         IndexResult res;
-        const std::int64_t estimate = cat_.lastFilesSeen();
         res.runId = cat_.startRun(opt_.full ? "full" : "incremental", opt_.trigger, nowIso());
         runId_ = res.runId;
         std::vector<FolderRow> folders = cat_.activeFolders();
@@ -64,29 +63,41 @@ public:
             std::set<int> wanted(folderIds.begin(), folderIds.end());
             folders.erase(std::remove_if(folders.begin(), folders.end(), [&](const FolderRow& f) { return !wanted.count(f.id); }), folders.end());
         }
-        progress_.phase = "indexing";
         progress_.foldersTotal = static_cast<int>(folders.size());
-        progress_.filesTotal = estimate > 0 ? estimate : -1;
+        // Every folder is listed once before anything is read, so the whole pass has an exact total from the first file
+        // on: the listing is far cheaper than the reads, and the total never has to be guessed or to jump.
+        progress_.phase = "counting";
+        progress_.filesTotal = -1;
         report();
-        bool interrupted = false;
-        if (folders.empty()) {
-            progress_.filesTotal = 0;
-            progress_.filesTotalFinal = true;
+        std::vector<std::int64_t> perFolder(folders.size(), 0);
+        std::int64_t total = 0;
+        for (std::size_t i = 0; i < folders.size() && !cancelled(); ++i) {
+            progress_.currentFolder = folders[i].path;
+            perFolder[i] = countFiles(folders[i]);
+            total += perFolder[i];
+            progress_.foldersDone = static_cast<int>(i) + 1;
             report();
         }
-        for (const FolderRow& folder : folders) {
+        progress_.phase = "indexing";
+        progress_.foldersDone = 0;
+        progress_.filesTotal = total;
+        progress_.filesTotalFinal = true;
+        report();
+        bool interrupted = false;
+        for (std::size_t i = 0; i < folders.size(); ++i) {
+            const FolderRow& folder = folders[i];
             if (cancelled()) {
                 interrupted = true;
                 break;
             }
             progress_.currentFolder = folder.path;
+            progress_.folderFilesTotal = perFolder[i];
+            folderStartSeen_ = counts_.seen;
             report();
             if (reconcile(folder)) interrupted = true;
             ++progress_.foldersDone;
-            if (progress_.foldersDone >= progress_.foldersTotal) {
-                progress_.filesTotal = discovered_;  // the last folder is listed: the total is exact
-                progress_.filesTotalFinal = true;
-            }
+            // The last folder is done: what was really found is the total (a source that went away counted for nothing).
+            if (progress_.foldersDone >= progress_.foldersTotal) progress_.filesTotal = discovered_;
             report();
         }
         res.state = interrupted ? "interrupted" : "done";
@@ -97,8 +108,19 @@ public:
 
 private:
     bool cancelled() const { return opt_.cancelled && opt_.cancelled(); }
+    // The photos of a folder, with the same refusals as reconcile(): a folder that pass would skip counts for nothing.
+    std::int64_t countFiles(const FolderRow& folder) {
+        if (!isWithinRoots(folder.path, {folder.rootPath}) || !probeAccessible(folder.rootPath, opt_.probeTimeoutMs)) return 0;
+        ScanOptions so;
+        so.recursive = folder.recursive;
+        std::int64_t n = 0;
+        for (const FileEntry& f : scanFolder(folder.path, so).files)
+            if (within(f)) ++n;
+        return n;
+    }
     void report() {
         progress_.filesSeen = counts_.seen;
+        progress_.folderFilesSeen = counts_.seen - folderStartSeen_;
         if (opt_.progress) opt_.progress(progress_);
     }
     void fail(const std::string& path, const std::string& stage, const std::string& message) {
@@ -156,7 +178,8 @@ private:
         for (const FileEntry& f : scan.files)
             if (within(f)) ++here;
         discovered_ += here;
-        if (progress_.filesTotal < 0 || discovered_ > progress_.filesTotal) progress_.filesTotal = discovered_;
+        progress_.folderFilesTotal = here;   // what the folder really holds now (the same as the count, unless files came or went)
+        if (discovered_ > progress_.filesTotal) progress_.filesTotal = discovered_;
         report();
 
         // Writes go in batches (one transaction per 200 files or per second); a batch is closed around the slow
@@ -328,6 +351,7 @@ private:
     RunCounts counts_;
     IndexProgress progress_;
     std::int64_t discovered_ = 0;
+    std::int64_t folderStartSeen_ = 0;
     std::unordered_set<std::string> unavailableRoots_;
     std::unordered_map<std::string, bool> withinCache_;
     std::unordered_map<std::string, std::int64_t> contextMtimes_;

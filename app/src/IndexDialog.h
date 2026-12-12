@@ -36,6 +36,8 @@ protected:
 public:
     // Puts folders in the list, to be read at the next Start (a folder already listed is left alone).
     void addFolders(const QStringList& folders);
+    // Shows one progress report: the job's thread sends them here, and the help picture of a pass in progress uses it too.
+    void onProgress(const IndexProgressInfo& info);
 
 private:
 
@@ -48,7 +50,6 @@ private:
     void refreshWatched();
     void refreshExiftool();
     void start();
-    void onProgress(qint64 seen, qint64 total, bool totalFinal, const QString& folder);
     void onFinished(const IndexSummary& summary);
     void setRunning(bool running);
     QStringList providers() const;
@@ -68,7 +69,8 @@ private:
     QLineEdit* exiftool_ = nullptr;
     QPushButton* exiftoolButton_ = nullptr;
     QLabel* exiftoolState_ = nullptr;
-    QProgressBar* bar_ = nullptr;
+    QProgressBar* bar_ = nullptr;          // the whole pass
+    QProgressBar* folderBar_ = nullptr;    // the folder in hand
     QLabel* counter_ = nullptr;
     QLabel* current_ = nullptr;
     QLabel* result_ = nullptr;

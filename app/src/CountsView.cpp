@@ -91,7 +91,7 @@ void CountsView::refresh() {
     chart_->setBars(bars);
 
     const QLocale locale;
-    caption_->setText(tr("%1 photos. Known: %2, absent: %3, unusable: %4.")
+    caption_->setText(tr("%1 photos. Known: %2, missing: %3, unreadable: %4.")
                           .arg(locale.toString(static_cast<qulonglong>(counts.total)), locale.toString(static_cast<qulonglong>(counts.known)),
                                locale.toString(static_cast<qulonglong>(counts.absent)), locale.toString(static_cast<qulonglong>(counts.unusable))));
 }

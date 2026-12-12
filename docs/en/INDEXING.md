@@ -34,9 +34,11 @@ application's Stop button uses it. The next pass picks up where the data stops.
 
 ## Progress
 
-The callback receives the folder in progress, the files handled and the total. The total is an estimate (the
-previous pass's count) until the last folder is listed, then exact. The counter moves after each file ExifTool
-reads, not every few files, so a slow share never looks stuck.
+The pass lists every folder once before it reads anything (phase `counting`, with the folders listed so far), so the
+total of the whole pass is exact from the first file on and never moves; the listing costs far less than the reads.
+Then, in phase `indexing`, the callback receives the folder in progress with its own count (`folderFilesSeen` out of
+`folderFilesTotal`, back to zero at each folder) and the files handled in the whole pass out of the total. The counter
+moves after each file ExifTool reads, not every few files, so a slow share never looks stuck.
 
 ## The library digest
 

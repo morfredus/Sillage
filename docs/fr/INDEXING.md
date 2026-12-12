@@ -38,9 +38,12 @@ rien du reste). Le bouton Arrêter de l'application s'en sert. La passe suivante
 
 ## La progression
 
-Le rappel reçoit le dossier en cours, les fichiers traités et le total. Le total est une estimation (le compte de la
-passe précédente) jusqu'à ce que le dernier dossier soit listé, puis exact. Le compteur avance après chaque fichier
-lu par ExifTool, pas tous les quelques fichiers : un partage lent ne paraît jamais bloqué.
+La passe liste chaque dossier une fois avant de lire quoi que ce soit (phase `counting`, avec les dossiers listés
+jusque-là), donc le total du passage entier est exact dès le premier fichier et ne bouge plus ; le listage coûte bien
+moins que les lectures. Ensuite, en phase `indexing`, le rappel reçoit le dossier en cours avec son propre compte
+(`folderFilesSeen` sur `folderFilesTotal`, à zéro à chaque dossier) et les fichiers traités du passage entier sur le
+total. Le compteur avance après chaque fichier lu par ExifTool, pas tous les quelques fichiers : un partage lent ne
+paraît jamais bloqué.
 
 ## L'empreinte de la bibliothèque
 

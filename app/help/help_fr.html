@@ -21,10 +21,10 @@
 <p><b>Fichier, Indexer des photos</b> lit les dossiers de photos dans le catalogue. Il faut <b>ExifTool</b>, un programme libre qui lit les données de prise de vue de tous les boîtiers : la fenêtre dit s'il a été trouvé et permet de choisir le programme sinon.</p>
 <p><a href="zoom:img/fr/index.png"><img src="img/fr/index.png" width="460"></a></p>
 <ul>
-<li><b>Ajouter un dossier</b> met un dossier dans la liste (ses sous-dossiers sont lus aussi). Les dossiers déjà connus sont listés avec un premier passage fait.</li>
+<li><b>Ajouter des dossiers</b> met un ou plusieurs dossiers dans la liste : Ctrl ou Maj en sélectionne plusieurs dans la fenêtre (leurs sous-dossiers sont lus aussi). Les dossiers déjà connus sont listés avec un premier passage fait.</li>
 <li><b>Sidecars</b> : les fichiers placés à côté d'une photo, qui gardent son développement (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Décocher une source l'ignore.</li>
 <li><b>Relire toutes les photos</b> force un passage complet ; sinon seules les photos nouvelles et modifiées sont lues.</li>
-<li>Pendant le passage, la barre et le compteur indiquent combien de photos sont traitées sur combien. <b>Arrêter</b> termine après la photo en cours : ce qui a été lu est gardé, et rien n'est marqué comme disparu.</li>
+<li>Pendant le passage, deux barres montrent l'avancement : la première, avec son compteur, est le passage entier (photos traitées sur les photos de tous les dossiers, comptées au début, ce qui prend un instant), la seconde est le dossier en cours et repart à zéro à chaque dossier. <b>Arrêter</b> termine après la photo en cours : ce qui a été lu est gardé, et rien n'est marqué comme disparu.</li>
 </ul>
 
 <h2 id="folders"><a name="folders"></a>Dossiers surveillés</h2>
@@ -40,7 +40,7 @@
 <p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Deux cases bornent les années. <b>Effacer les filtres</b> repart de zéro. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
 
 <h2 id="counts"><a name="counts"></a>Comptages</h2>
-<p>Regroupe les photos sélectionnées selon n'importe quel champ (boîtier, objectif, année, mois, note, retouchée, mot-clé, focale, ISO...) et dessine une barre par valeur. Les champs numériques sont découpés en tranches usuelles. Sous le graphique, une ligne donne combien de photos ont l'information (<i>connues</i>), combien ne l'ont pas (<i>absentes</i>) et combien l'ont sous une forme illisible (<i>inexploitables</i>).</p>
+<p>Regroupe les photos sélectionnées selon n'importe quel champ (boîtier, objectif, année, mois, note, retouchée, mot-clé, focale, ISO...) et dessine une barre par valeur. Les champs numériques sont découpés en tranches usuelles. Sous le graphique, une ligne donne combien de photos ont l'information (<i>connues</i>), combien ne l'ont pas (<i>manquantes</i> : aucun fichier, photo ou sidecar, ne la donne) et combien l'ont sous une forme illisible (<i>illisibles</i> : un fichier la contient, mais il est abîmé ou non conforme).</p>
 
 <h2 id="cross"><a name="cross"></a>Tableau croisé</h2>
 <p>Deux regroupements l'un contre l'autre, avec une valeur par case : nombre de photos, focale, ouverture, ISO ou vitesse médianes, note moyenne, ou part de photos retouchées, rejetées, retenues ou avec mots-clés.</p>
@@ -48,7 +48,7 @@
 <p>Une case hachurée veut dire qu'aucune photo n'a l'information : ce n'est jamais un zéro. Les photos qui n'ont pas de valeur sur l'un des deux axes sont comptées à part, sous le tableau.</p>
 
 <h2 id="quality"><a name="quality"></a>Qualité des données</h2>
-<p>Pour chaque champ : combien de photos le connaissent, combien ne le portent pas (<i>absent</i>) et combien le portent de façon illisible (<i>inexploitable</i>). Cela dit si une statistique repose sur toutes les photos ou sur une partie, et où il vaut la peine de compléter les métadonnées.</p>
+<p>Pour chaque champ : combien de photos le connaissent, combien ne l'ont pas (<i>manquante</i> : aucun fichier, photo ou sidecar, ne la donne) et combien l'ont dans un fichier illisible ou non conforme (<i>illisible</i>). Cela dit si une statistique repose sur toutes les photos ou sur une partie, et où il vaut la peine de compléter les métadonnées.</p>
 <p><a href="zoom:img/fr/quality.png"><img src="img/fr/quality.png" width="560"></a></p>
 
 <h2 id="compare"><a name="compare"></a>Comparaison</h2>
