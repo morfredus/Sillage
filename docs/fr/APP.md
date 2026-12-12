@@ -18,7 +18,7 @@ Qt 6.4 ou plus récent, avec Widgets et les outils Linguist. Le moteur et ses te
 Ouvrir un catalogue par Fichier, Ouvrir un catalogue (un fichier écrit par `sillage-cli index` ou par morfPhoto),
 en choisir un dans Fichier, Ouvrir un catalogue récent, ou donner son chemin en ligne de commande. Le dernier
 catalogue se rouvre au démarrage suivant. Fichier, Nouveau catalogue demande un nom et un emplacement et ouvre la
-fenêtre d'indexation sur le nouveau fichier ; un nom qui existe est ouvert, jamais écrasé : un catalogue ne fait que
+fenêtre de choix des dossiers sur le nouveau fichier ; un nom qui existe est ouvert, jamais écrasé : un catalogue ne fait que
 s'enrichir. Choisir la
 dimension de regroupement ; le graphique montre les vingt valeurs les plus fréquentes et une barre pour toutes
 les autres. Sous le graphique, la légende donne combien de photos ont l'information, ne l'ont pas, ou portent
@@ -26,17 +26,28 @@ une valeur impossible à lire.
 
 ## Indexer depuis la fenêtre
 
-Fichier, Indexer des photos (Ctrl+I) ouvre la fenêtre qui lit des dossiers de photos dans un catalogue, la même
-passe que `sillage-cli index`. Elle propose le catalogue en cours (ou n'importe quel fichier, créé s'il manque),
+Indexation, Ajouter et indexer des dossiers (Ctrl+I) ouvre la fenêtre qui choisit ce qui est lu dans un catalogue, pour
+la même passe que `sillage-cli index`. Elle propose le catalogue en cours (ou n'importe quel fichier, créé s'il manque),
 liste les dossiers que le catalogue surveille déjà, permet d'en ajouter, et propose les sources de sidecars
-(darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee), l'option « relire toutes les photos » et le programme ExifTool (la
-fenêtre dit s'il est trouvé). Démarrer lance la passe dans son propre fil : la fenêtre reste réactive, la passe liste
-d'abord les dossiers (« Comptage des photos... ») pour que son total soit exact dès la première photo, puis deux barres
-avancent après chaque photo : le passage entier, avec le compte « X / N photos traitées », et le dossier en cours, qui
-repart à zéro à chaque dossier. Arrêter termine la passe après la photo en main ; ce qui a été lu est gardé et
-rien n'est marqué disparu. Quand la passe se termine, la fenêtre principale recharge le catalogue, et le bilan donne
-les photos vues, nouvelles, mises à jour, disparues et en erreur. Fermer la fenêtre pendant une passe l'arrête
-d'abord.
+(darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee) et le programme ExifTool (la fenêtre dit s'il est trouvé). Elle ne
+lance rien elle-même : Démarrer la ferme et confie la demande au bandeau du bas de la fenêtre principale.
+
+Ce bandeau est sous tous les onglets, donc une passe est toujours en vue quel que soit l'onglet affiché. Il lance la
+passe dans son propre fil, si bien que les onglets restent utilisables : la passe liste d'abord les dossiers
+(« Comptage des photos... ») pour que son total soit exact dès la première photo, puis deux barres avancent après
+chaque photo : le passage entier, avec le compte « X / N photos traitées », et le dossier en cours, qui repart à zéro à
+chaque dossier. Arrêter termine la passe après la photo en main ; ce qui a été lu est gardé et rien n'est marqué
+disparu. Quand la passe se termine, la fenêtre principale recharge le catalogue et le bandeau donne les photos vues,
+nouvelles, mises à jour, disparues et en erreur. Fermer la fenêtre pendant une passe l'arrête d'abord. Une seconde passe
+ne peut pas démarrer pendant qu'une autre tourne.
+
+Deux boutons du bandeau (et le menu Indexation) lancent une passe sur les dossiers que le catalogue surveille déjà, avec
+les sources de sidecars et le programme ExifTool retenus par la dernière fenêtre, sans en ouvrir aucune :
+
+- Mettre à jour l'index (Ctrl+U) lit seulement ce qui est nouveau ou modifié.
+- Tout réindexer (Ctrl+Maj+U) relit toutes les photos, après confirmation.
+
+Sans catalogue ouvert, ou sans dossier surveillé, les deux ouvrent la fenêtre qui choisit les dossiers.
 
 ## Graphiques
 
@@ -56,20 +67,19 @@ quand aucun n'est ouvert.
 
 ## Menus et préférences
 
-- **Fichier** : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Indexer des
-  photos (Ctrl+I), Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le même Quitter est un bouton à icône (sans texte, son info-bulle le nomme) en haut
-  à droite de la barre de menus, dans le style des autres programmes de la famille.
-- **Réglages** : Dossiers surveillés et Préférences (Ctrl+,).
+- **Fichier** : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Afficher le
+  catalogue dans son dossier, Quitter (Ctrl+Q). Le même Quitter est un bouton à icône (sans texte, son info-bulle le
+  nomme) en haut à droite de la barre de menus, dans le style des autres programmes de la famille.
+- **Indexation** : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I),
+  Dossiers surveillés.
+- **Affichage** : les quatre onglets (Ctrl+1 à Ctrl+4, l'entrée de l'onglet affiché est cochée), Panneau des filtres
+  (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
+  Réinitialiser les filtres (Ctrl+R).
+- **Réglages** : Préférences (Ctrl+,).
 - **Aide** : Aide (F1), Rechercher des mises à jour, À propos.
 
-La taille et la place de la fenêtre principale sont conservées et reviennent au démarrage suivant.
-
-Dossiers surveillés liste les dossiers du catalogue ouvert avec leur nombre de photos et leur dernier passage.
-Arrêter de surveiller retire un dossier des analyses comme le fait morfPhoto : rien n'est effacé, ni dans le catalogue
-ni sur le disque, et Surveiller de nouveau le ramène au prochain passage d'indexation.
-
-Les préférences regroupent la langue, l'emplacement des catalogues, la recherche de nouvelle version et l'entrée du
-gestionnaire de fichiers. La langue s'y choisit ; le programme propose chaque fichier de traduction trouvé.
+Une entrée qui ne peut pas encore agir est grisée : Dossiers surveillés, Afficher le catalogue dans son dossier et
+Réinitialiser les filtres demandent un catalogue ouvert, et les entrées d'Indexation attendent la fin d'une passe en cours.
 
 ## Nouvelles versions
 

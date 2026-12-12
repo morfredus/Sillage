@@ -21,6 +21,8 @@ public:
     // Lists the values of `engine`'s dataset. The checks the person made are kept where the value still exists.
     void setEngine(const Engine* engine);
     Filter filter() const;
+    // Clears every condition (the menu View, Reset the filters).
+    void reset();
 
 signals:
     void changed();
@@ -31,7 +33,6 @@ protected:
 private:
     void populate();
     void retranslate();
-    void reset();
     void refreshTitles();
 
     const Engine* engine_ = nullptr;

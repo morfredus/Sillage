@@ -13,6 +13,7 @@
 #include "CatalogLocation.h"
 #include "FoldersDialog.h"
 #include "IndexDialog.h"
+#include "IndexStrip.h"
 #include "Languages.h"
 #include "MainWindow.h"
 #include "PreferencesDialog.h"
@@ -53,6 +54,19 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                 tabs->setCurrentIndex(i);
                 save(window, QDir(dir).filePath(QStringLiteral("%1.png").arg(QLatin1String(names[i]))), written);
             }
+            // The band under every tab, with a pass in progress: the whole pass and, below, the folder in hand.
+            if (auto* strip = window.findChild<IndexStrip*>()) {
+                IndexProgressInfo info;
+                info.seen = 2140;
+                info.total = 5600;
+                info.foldersDone = 1;
+                info.foldersTotal = 3;
+                info.folderSeen = 840;
+                info.folderTotal = 1800;
+                info.folder = QStringLiteral("D:\\Photos\\2024");
+                strip->onProgress(info);
+                save(*strip, QDir(dir).filePath(QStringLiteral("strip.png")), written);
+            }
         }
         {
             FoldersDialog folders(catalog);
@@ -65,16 +79,6 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                 path->setText(kShownCatalog);
                 path->setCursorPosition(0);
             }
-            // A pass in progress, as the help describes it: the whole pass and, below, the folder in hand.
-            IndexProgressInfo info;
-            info.seen = 2140;
-            info.total = 5600;
-            info.foldersDone = 1;
-            info.foldersTotal = 3;
-            info.folderSeen = 840;
-            info.folderTotal = 1800;
-            info.folder = QStringLiteral("D:\\Photos\\2024");
-            index.onProgress(info);
             save(index, QDir(dir).filePath(QStringLiteral("index.png")), written);
         }
         {

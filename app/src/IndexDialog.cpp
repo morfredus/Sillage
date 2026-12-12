@@ -6,20 +6,15 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontMetrics>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QLocale>
-#include <QProgressBar>
 #include <QPushButton>
 #include <QSettings>
-#include <QThread>
 #include <QVBoxLayout>
-
-#include <algorithm>
 
 #include "FolderPicker.h"
 #include "sillage/catalog.h"
@@ -32,6 +27,20 @@ namespace {
 constexpr int kPendingRole = Qt::UserRole + 1;  // a folder the person added, not yet in the catalog
 }
 
+QStringList savedProviders() {
+    return QSettings().value(QStringLiteral("indexProviders"), QStringList{QStringLiteral("darktable"), QStringLiteral("xmp"), QStringLiteral("dxo"),
+                                                                           QStringLiteral("lightcraft"), QStringLiteral("rawtherapee")}).toStringList();
+}
+
+IndexRequest savedIndexRequest(const QString& catalog) {
+    IndexRequest request;
+    request.catalog = catalog;
+    request.providers = savedProviders();
+    const QString binary = QSettings().value(QStringLiteral("exiftool"), QStringLiteral("exiftool")).toString().trimmed();
+    request.exiftool = binary == QStringLiteral("exiftool") ? QString() : binary;
+    return request;
+}
+
 IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(parent) {
     const QSettings settings;
     catalog_ = new QLineEdit(catalog);
@@ -42,8 +51,7 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     removeButton_ = new QPushButton;
     removeButton_->setEnabled(false);
 
-    const QStringList chosen = settings.value(QStringLiteral("indexProviders"), QStringList{QStringLiteral("darktable"), QStringLiteral("xmp"),
-                                                                                            QStringLiteral("dxo"), QStringLiteral("lightcraft"), QStringLiteral("rawtherapee")}).toStringList();
+    const QStringList chosen = savedProviders();
     const auto box = [&](const QString& id) {
         auto* b = new QCheckBox;
         b->setChecked(chosen.contains(id));
@@ -54,19 +62,9 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     dxo_ = box(QStringLiteral("dxo"));
     lightcraft_ = box(QStringLiteral("lightcraft"));
     rawtherapee_ = box(QStringLiteral("rawtherapee"));
-    full_ = new QCheckBox;
     exiftool_ = new QLineEdit(settings.value(QStringLiteral("exiftool"), QStringLiteral("exiftool")).toString());
     exiftoolButton_ = new QPushButton;
     exiftoolState_ = new QLabel;
-    bar_ = new QProgressBar;
-    bar_->setRange(0, 100);
-    bar_->setValue(0);
-    folderBar_ = new QProgressBar;
-    folderBar_->setRange(0, 100);
-    folderBar_->setValue(0);
-    folderBar_->setFormat(QStringLiteral("%v / %m"));
-    counter_ = new QLabel;
-    current_ = new QLabel;
     result_ = new QLabel;
     result_->setWordWrap(true);
     startButton_ = new QPushButton;
@@ -90,7 +88,6 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     providerRow->addStretch(1);
     grid->addWidget(providersLabel_, 3, 0);
     grid->addLayout(providerRow, 3, 1, 1, 2);
-    grid->addWidget(full_, 4, 1, 1, 2);
     grid->addWidget(exiftoolLabel_, 5, 0);
     grid->addWidget(exiftool_, 5, 1);
     grid->addWidget(exiftoolButton_, 5, 2);
@@ -104,10 +101,6 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
 
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(grid);
-    layout->addWidget(counter_);
-    layout->addWidget(bar_);
-    layout->addWidget(current_);
-    layout->addWidget(folderBar_);
     layout->addWidget(result_);
     layout->addLayout(buttons);
 
@@ -117,35 +110,17 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     connect(removeButton_, &QPushButton::clicked, this, &IndexDialog::removeFolder);
     connect(folders_, &QListWidget::currentRowChanged, this, [this] {
         const QListWidgetItem* item = folders_->currentItem();
-        removeButton_->setEnabled(!running_ && item && item->data(kPendingRole).toBool());
+        removeButton_->setEnabled(item && item->data(kPendingRole).toBool());
     });
     connect(exiftoolButton_, &QPushButton::clicked, this, &IndexDialog::chooseExiftool);
     connect(exiftool_, &QLineEdit::editingFinished, this, &IndexDialog::refreshExiftool);
-    connect(startButton_, &QPushButton::clicked, this, [this] {
-        if (running_) {
-            // Stop: the pass ends after the file in hand, with what was read so far saved.
-            if (job_) job_->cancel();
-            startButton_->setEnabled(false);
-        } else {
-            start();
-        }
-    });
+    connect(startButton_, &QPushButton::clicked, this, &IndexDialog::start);
     connect(closeButton_, &QPushButton::clicked, this, &QDialog::reject);
 
     retranslate();
     refreshWatched();
     refreshExiftool();
-    resize(640, 520);
-}
-
-IndexDialog::~IndexDialog() {
-    // Closed in the middle of a pass: stop it and wait, so nothing writes to the catalog after the window is gone.
-    if (thread_) {
-        if (job_) job_->cancel();
-        thread_->quit();
-        thread_->wait();
-        delete job_;
-    }
+    resize(640, 430);
 }
 
 void IndexDialog::retranslate() {
@@ -161,29 +136,16 @@ void IndexDialog::retranslate() {
     dxo_->setText(QStringLiteral("DxO PhotoLab"));
     lightcraft_->setText(QStringLiteral("Lightcraft"));
     rawtherapee_->setText(QStringLiteral("RawTherapee"));
-    full_->setText(tr("Read every photo again (slower)"));
     exiftoolLabel_->setText(tr("ExifTool:"));
     exiftoolButton_->setText(tr("Choose..."));
-    startButton_->setText(running_ ? tr("Stop") : tr("Start"));
-    closeButton_->setText(tr("Close"));
+    startButton_->setText(tr("Start"));
+    closeButton_->setText(tr("Cancel"));
     refreshExiftool();
 }
 
 void IndexDialog::changeEvent(QEvent* event) {
     if (event->type() == QEvent::LanguageChange && startButton_) retranslate();
     QDialog::changeEvent(event);
-}
-
-void IndexDialog::reject() {
-    // A pass is under way: ask it to stop and close once it has, so the catalog is never left in the middle of a write.
-    if (running_) {
-        closeWhenDone_ = true;
-        if (job_) job_->cancel();
-        startButton_->setEnabled(false);
-        closeButton_->setEnabled(false);
-        return;
-    }
-    QDialog::reject();
 }
 
 void IndexDialog::chooseCatalog() {
@@ -277,18 +239,6 @@ QStringList IndexDialog::pendingFolders() const {
     return list;
 }
 
-void IndexDialog::setRunning(bool running) {
-    running_ = running;
-    for (QWidget* w : {static_cast<QWidget*>(catalog_), static_cast<QWidget*>(catalogButton_), static_cast<QWidget*>(addButton_),
-                       static_cast<QWidget*>(removeButton_), static_cast<QWidget*>(folders_), static_cast<QWidget*>(darktable_),
-                       static_cast<QWidget*>(xmp_), static_cast<QWidget*>(dxo_), static_cast<QWidget*>(lightcraft_),
-                       static_cast<QWidget*>(rawtherapee_), static_cast<QWidget*>(full_), static_cast<QWidget*>(exiftool_), static_cast<QWidget*>(exiftoolButton_)}) {
-        w->setEnabled(!running);
-    }
-    startButton_->setText(running ? tr("Stop") : tr("Start"));
-    startButton_->setEnabled(true);
-}
-
 void IndexDialog::start() {
     const QString catalog = QDir::cleanPath(catalog_->text().trimmed());
     if (catalog.isEmpty() || QFileInfo(catalog).isDir()) {
@@ -299,92 +249,17 @@ void IndexDialog::start() {
         result_->setText(tr("Add at least one folder to index."));
         return;
     }
-    IndexRequest request;
-    request.catalog = catalog;
-    for (const QString& folder : pendingFolders()) request.folders << QDir::cleanPath(folder);
-    request.providers = providers();
-    request.full = full_->isChecked();
+    request_ = IndexRequest();
+    request_.catalog = catalog;
+    for (const QString& folder : pendingFolders()) request_.folders << QDir::cleanPath(folder);
+    request_.providers = providers();
     const QString binary = exiftool_->text().trimmed();
-    request.exiftool = binary == QStringLiteral("exiftool") ? QString() : binary;
+    request_.exiftool = binary == QStringLiteral("exiftool") ? QString() : binary;
 
     QSettings settings;
-    settings.setValue(QStringLiteral("indexProviders"), request.providers);
+    settings.setValue(QStringLiteral("indexProviders"), request_.providers);
     settings.setValue(QStringLiteral("exiftool"), binary);
-
-    result_->clear();
-    counter_->setText(tr("Starting..."));
-    current_->clear();
-    bar_->setRange(0, 0);  // busy until the counting is over
-    folderBar_->setRange(0, 0);
-    closeWhenDone_ = false;
-    setRunning(true);
-
-    job_ = new IndexJob(request);
-    thread_ = new QThread(this);
-    job_->moveToThread(thread_);
-    connect(thread_, &QThread::started, job_, &IndexJob::run);
-    connect(job_, &IndexJob::progress, this, &IndexDialog::onProgress);
-    connect(job_, &IndexJob::finished, this, &IndexDialog::onFinished);
-    // Direct, not queued: the thread must stop from its own side, because onFinished (queued to this thread) waits for it.
-    connect(job_, &IndexJob::finished, thread_, &QThread::quit, Qt::DirectConnection);
-    thread_->start();
-}
-
-void IndexDialog::onProgress(const IndexProgressInfo& info) {
-    const QLocale locale;
-    const QFontMetrics metrics(current_->font());
-    const int room = std::max(200, width() - 40);
-    if (info.counting) {
-        // Every folder is listed first, so that the bar of the whole pass has an exact total from the first photo on.
-        bar_->setRange(0, 0);
-        folderBar_->setRange(0, 0);
-        counter_->setText(tr("Counting the photos... %1 of %2 folders listed").arg(info.foldersDone).arg(info.foldersTotal));
-        current_->setText(metrics.elidedText(QDir::toNativeSeparators(info.folder), Qt::ElideMiddle, room));
-        return;
-    }
-    if (info.total > 0) {
-        bar_->setRange(0, 100);
-        bar_->setValue(static_cast<int>(std::min<qint64>(100, info.seen * 100 / info.total)));
-        counter_->setText(tr("%1 / %2 photos processed").arg(locale.toString(info.seen), locale.toString(info.total)));
-    } else {
-        bar_->setRange(0, 100);
-        bar_->setValue(0);
-        counter_->setText(tr("%1 photos processed").arg(locale.toString(info.seen)));
-    }
-    // The folder in hand has its own bar, back to zero at each folder.
-    folderBar_->setRange(0, static_cast<int>(std::max<qint64>(1, info.folderTotal)));
-    folderBar_->setValue(static_cast<int>(std::min(info.folderSeen, std::max<qint64>(1, info.folderTotal))));
-    current_->setText(metrics.elidedText(tr("Folder %1 of %2: %3").arg(std::min(info.foldersDone + 1, info.foldersTotal)).arg(info.foldersTotal)
-                                             .arg(QDir::toNativeSeparators(info.folder)), Qt::ElideMiddle, room));
-}
-
-void IndexDialog::onFinished(const IndexSummary& s) {
-    // The worker has returned from its slot: wait for its loop to end, then both objects can go.
-    thread_->wait();
-    delete job_;
-    delete thread_;
-    job_ = nullptr;
-    thread_ = nullptr;
-    setRunning(false);
-    closeButton_->setEnabled(true);
-    bar_->setRange(0, 100);
-    folderBar_->setRange(0, 100);
-    const QLocale locale;
-    if (s.state == QLatin1String("failed")) {
-        bar_->setValue(0);
-        folderBar_->setValue(0);
-        result_->setText(tr("The indexing could not start: %1").arg(s.error));
-        return;
-    }
-    bar_->setValue(s.state == QLatin1String("done") ? 100 : bar_->value());
-    folderBar_->setValue(s.state == QLatin1String("done") ? 100 : folderBar_->value());
-    QString text = s.cancelled ? tr("Stopped. ") : (s.state == QLatin1String("done") ? QString() : tr("Interrupted: a source became unavailable. "));
-    text += tr("%1 photos seen, %2 new, %3 updated, %4 gone, %5 errors.")
-                .arg(locale.toString(s.seen), locale.toString(s.created), locale.toString(s.updated), locale.toString(s.missing), locale.toString(s.errors));
-    result_->setText(text);
-    refreshWatched();
-    if (s.seen > 0) emit indexed(QDir::cleanPath(catalog_->text().trimmed()));
-    if (closeWhenDone_) QDialog::reject();
+    accept();
 }
 
 }  // namespace sillage::app

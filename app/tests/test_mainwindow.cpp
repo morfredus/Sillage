@@ -5,6 +5,8 @@
 #include <QApplication>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPushButton>
+#include <QTabWidget>
 #include <QSettings>
 
 #include <cstdlib>
@@ -12,6 +14,8 @@
 #include <QToolButton>
 
 #include "CatalogLocation.h"
+#include "FilterPanel.h"
+#include "IndexStrip.h"
 #include "MainWindow.h"
 #include "check.h"
 #include "sillage/database.h"
@@ -28,27 +32,55 @@ int main(int argc, char** argv) {
     MainWindow window;
     window.show();
 
-    // The menus: File, Settings, Help, and an exit button in the corner of the bar.
+    // The menus: File, Index, View, Settings, Help, and an exit button in the corner of the bar.
     QStringList titles;
     for (QAction* a : window.menuBar()->actions()) titles << a->text();
-    CHECK_EQ(titles.size(), 3);
-    CHECK(titles.contains(QStringLiteral("&File")) && titles.contains(QStringLiteral("&Settings")) && titles.contains(QStringLiteral("&Help")));
+    CHECK_EQ(titles.size(), 5);
+    for (const char* title : {"&File", "&Index", "&View", "&Settings", "&Help"}) CHECK(titles.contains(QString::fromLatin1(title)));
     auto* quit = qobject_cast<QToolButton*>(window.menuBar()->cornerWidget(Qt::TopRightCorner));
     CHECK(quit != nullptr);
     // The icon alone, named by its tooltip.
     CHECK(quit && quit->text().isEmpty());
     CHECK(quit && !quit->icon().isNull());
     CHECK(quit && !quit->toolTip().isEmpty());
-    QMenu* file = nullptr;
-    for (QAction* a : window.menuBar()->actions()) {
-        if (a->text() == QStringLiteral("&File")) file = a->menu();
-    }
-    QStringList items;
-    for (QAction* a : file->actions()) {
-        if (!a->isSeparator()) items << a->text();
-    }
+    const auto menuItems = [&](const QString& title) {
+        QStringList list;
+        for (QAction* a : window.menuBar()->actions()) {
+            if (a->text() != title || !a->menu()) continue;
+            for (QAction* item : a->menu()->actions()) {
+                if (!item->isSeparator()) list << item->text();
+            }
+        }
+        return list;
+    };
+    const auto action = [&](const QString& text) {
+        for (QAction* a : window.findChildren<QAction*>()) {
+            if (a->text() == text) return a;
+        }
+        return static_cast<QAction*>(nullptr);
+    };
+    const QStringList items = menuItems(QStringLiteral("&File"));
     CHECK(items.contains(QStringLiteral("&New catalog...")) && items.contains(QStringLiteral("&Open catalog...")));
-    CHECK(items.contains(QStringLiteral("Open &recent")) && items.contains(QStringLiteral("&Index photos...")));
+    CHECK(items.contains(QStringLiteral("Open &recent")) && items.contains(QStringLiteral("Show the catalog in its &folder")));
+    const QStringList index = menuItems(QStringLiteral("&Index"));
+    for (const char* item : {"&Update the index", "&Reindex everything", "&Add and index folders...", "&Watched folders..."}) CHECK(index.contains(QString::fromLatin1(item)));
+    const QStringList view = menuItems(QStringLiteral("&View"));
+    for (const char* item : {"&Counts", "C&ross table", "&Data quality", "Co&mparison", "&Filters panel", "Reset the f&ilters"}) CHECK(view.contains(QString::fromLatin1(item)));
+
+    // The band under every tab: the two ways to run a pass, and nothing in progress yet.
+    auto* strip = window.findChild<IndexStrip*>();
+    CHECK(strip != nullptr);
+    CHECK(strip && !strip->running());
+    QPushButton* update = nullptr;
+    QPushButton* reindex = nullptr;
+    for (QPushButton* b : strip->findChildren<QPushButton*>()) {
+        if (b->text() == QStringLiteral("Update the index")) update = b;
+        if (b->text() == QStringLiteral("Reindex everything")) reindex = b;
+    }
+    CHECK(update && reindex && update->isEnabled() && reindex->isEnabled());
+    // Nothing needing a catalog is on offer before one is open.
+    CHECK(!action(QStringLiteral("&Watched folders..."))->isEnabled());
+    CHECK(!action(QStringLiteral("Show the catalog in its &folder"))->isEnabled());
 
     // A new catalog holds no photo: it opens all the same, and counts nothing.
     QTemporaryDir dir;
@@ -60,6 +92,26 @@ int main(int argc, char** argv) {
     }
     CHECK(window.openCatalog(path));
     CHECK_EQ(recentCatalogs().size(), 1);
+    CHECK(action(QStringLiteral("&Watched folders..."))->isEnabled());
+    CHECK(action(QStringLiteral("Show the catalog in its &folder"))->isEnabled());
+
+    // The menu View moves between the tabs and follows them; the filters panel goes with its menu entry, and is off on
+    // the comparison (which has its own conditions).
+    auto* tabs = window.findChild<QTabWidget*>();
+    auto* filters = window.findChild<FilterPanel*>();
+    CHECK(tabs && filters && filters->isVisible());
+    action(QStringLiteral("C&ross table"))->trigger();
+    CHECK_EQ(tabs->currentIndex(), 1);
+    CHECK(action(QStringLiteral("C&ross table"))->isChecked());
+    action(QStringLiteral("&Filters panel"))->trigger();
+    CHECK(!filters->isVisible());
+    action(QStringLiteral("&Filters panel"))->trigger();
+    CHECK(filters->isVisible());
+    action(QStringLiteral("Co&mparison"))->trigger();
+    CHECK_EQ(tabs->currentIndex(), 3);
+    CHECK(!filters->isVisible() && !action(QStringLiteral("&Filters panel"))->isEnabled());
+    tabs->setCurrentIndex(0);   // from the tabs themselves: the menu follows
+    CHECK(action(QStringLiteral("&Counts"))->isChecked() && filters->isVisible());
     CHECK_EQ(QSettings().value(QStringLiteral("lastCatalog")).toString().toStdString(), path.toStdString());
 
     // The quit button closes the window, and the size it had comes back at the next start.

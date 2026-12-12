@@ -56,6 +56,7 @@ add_library(sillage_window STATIC
     src/QualityView.cpp
     src/ComparisonView.cpp
     src/IndexDialog.cpp
+    src/IndexStrip.cpp
     src/FolderPicker.cpp
     src/FoldersDialog.cpp
     src/PreferencesDialog.cpp

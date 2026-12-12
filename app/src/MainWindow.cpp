@@ -19,6 +19,8 @@
 #include <QSettings>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QVBoxLayout>
+#include <QActionGroup>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
@@ -32,10 +34,12 @@
 #include "FoldersDialog.h"
 #include "HelpWindow.h"
 #include "IndexDialog.h"
+#include "IndexStrip.h"
 #include "MatrixView.h"
 #include "PreferencesDialog.h"
 #include "QualityView.h"
 #include "UpdateChecker.h"
+#include "sillage/catalog.h"
 #include "sillage/database.h"
 
 namespace sillage::app {
@@ -57,21 +61,35 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     split->addWidget(tabs_);
     split->setStretchFactor(1, 1);
     split->setSizes({260, 640});
-    setCentralWidget(split);
+    strip_ = new IndexStrip;
+    auto* central = new QWidget;
+    auto* column = new QVBoxLayout(central);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    column->addWidget(split, 1);
+    column->addWidget(strip_);  // under every tab: what the indexing is doing is always in sight
+    setCentralWidget(central);
 
     selection_ = new QLabel;
     statusBar()->addPermanentWidget(selection_);
 
     buildMenus();
     connect(filters_, &FilterPanel::changed, this, &MainWindow::refresh);
+    connect(strip_, &IndexStrip::updateRequested, this, [this] { runWatched(false); });
+    connect(strip_, &IndexStrip::reindexRequested, this, [this] { runWatched(true); });
+    connect(strip_, &IndexStrip::indexed, this, &MainWindow::openCatalog);  // what the pass wrote is shown as soon as it ends
+    connect(strip_, &IndexStrip::runningChanged, this, [this] { updateEnabled(); });
     // The comparison has its own conditions for each group: the panel of the other tabs would mislead there.
-    connect(tabs_, &QTabWidget::currentChanged, this, [this](int tab) { filters_->setVisible(tab != tabs_->indexOf(comparison_)); });
+    connect(tabs_, &QTabWidget::currentChanged, this, [this] { updateView(); });
     retranslate();
+    updateEnabled();
+    updateView();
     // The size and place the person left the window at come back at the next start; the first start uses a default.
     if (!restoreGeometry(QSettings().value(QStringLiteral("window/geometry")).toByteArray())) resize(1100, 650);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    strip_->cancelAndWait();  // the pass ends after the file in hand, so the catalog is never left in the middle of a write
     QSettings().setValue(QStringLiteral("window/geometry"), saveGeometry());
     QMainWindow::closeEvent(event);
 }
@@ -102,15 +120,38 @@ void MainWindow::buildMenus() {
     recentMenu_ = fileMenu_->addMenu(QString());
     connect(recentMenu_, &QMenu::aboutToShow, this, &MainWindow::updateRecentMenu);
     fileMenu_->addSeparator();
-    indexAction_ = fileMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_I), this, [this] { indexPhotos(); });
     showFolderAction_ = fileMenu_->addAction(QString(), this, [this] {
         if (!catalog_.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(catalog_).absolutePath()));
     });
     fileMenu_->addSeparator();
     quitAction_ = fileMenu_->addAction(QString(), QKeySequence::Quit, this, &QWidget::close);
 
+    indexMenu_ = menuBar()->addMenu(QString());
+    updateIndexAction_ = indexMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_U), this, [this] { runWatched(false); });
+    reindexAction_ = indexMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_U), this, [this] { runWatched(true); });
+    indexMenu_->addSeparator();
+    indexAction_ = indexMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_I), this, [this] { indexPhotos(); });
+    foldersAction_ = indexMenu_->addAction(QString(), this, &MainWindow::watchedFolders);
+
+    // The tabs by number, the panel of filters on and off, and a way back to every photo.
+    viewMenu_ = menuBar()->addMenu(QString());
+    auto* tabGroup = new QActionGroup(this);
+    for (int i = 0; i < 4; ++i) {
+        tabActions_[i] = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | static_cast<Qt::Key>(Qt::Key_1 + i)), this, [this, i] { tabs_->setCurrentIndex(i); });
+        tabActions_[i]->setCheckable(true);
+        tabGroup->addAction(tabActions_[i]);
+    }
+    viewMenu_->addSeparator();
+    filtersAction_ = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_F));
+    filtersAction_->setCheckable(true);
+    filtersAction_->setChecked(QSettings().value(QStringLiteral("view/filters"), true).toBool());
+    connect(filtersAction_, &QAction::toggled, this, [this](bool on) {
+        QSettings().setValue(QStringLiteral("view/filters"), on);
+        updateView();
+    });
+    resetFiltersAction_ = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_R), filters_, &FilterPanel::reset);
+
     settingsMenu_ = menuBar()->addMenu(QString());
-    foldersAction_ = settingsMenu_->addAction(QString(), this, &MainWindow::watchedFolders);
     preferencesAction_ = settingsMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, &MainWindow::preferences);
 
     helpMenu_ = menuBar()->addMenu(QString());
@@ -146,11 +187,21 @@ void MainWindow::retranslate() {
     newAction_->setText(tr("&New catalog..."));
     openAction_->setText(tr("&Open catalog..."));
     recentMenu_->setTitle(tr("Open &recent"));
-    indexAction_->setText(tr("&Index photos..."));
     showFolderAction_->setText(tr("Show the catalog in its &folder"));
     quitAction_->setText(tr("&Quit"));
-    settingsMenu_->setTitle(tr("&Settings"));
+    indexMenu_->setTitle(tr("&Index"));
+    updateIndexAction_->setText(tr("&Update the index"));
+    reindexAction_->setText(tr("&Reindex everything"));
+    indexAction_->setText(tr("&Add and index folders..."));
     foldersAction_->setText(tr("&Watched folders..."));
+    viewMenu_->setTitle(tr("&View"));
+    tabActions_[0]->setText(tr("&Counts"));
+    tabActions_[1]->setText(tr("C&ross table"));
+    tabActions_[2]->setText(tr("&Data quality"));
+    tabActions_[3]->setText(tr("Co&mparison"));
+    filtersAction_->setText(tr("&Filters panel"));
+    resetFiltersAction_->setText(tr("Reset the f&ilters"));
+    settingsMenu_->setTitle(tr("&Settings"));
     preferencesAction_->setText(tr("&Settings..."));
     helpMenu_->setTitle(tr("&Help"));
     helpAction_->setText(tr("&Help"));
@@ -233,13 +284,63 @@ void MainWindow::handleRequest(const QStringList& folders) {
     if (!folders.isEmpty() && !ensureCatalog().isEmpty()) indexPhotos(folders);
 }
 
+namespace {
+// Whether the catalog already watches a folder: the update has something to read only then.
+bool hasWatchedFolders(const QString& catalogPath) {
+    std::string error;
+    auto db = Database::open(QDir::cleanPath(catalogPath).toStdString(), Database::Mode::ReadOnly, &error);
+    return db && !Catalog(*db).activeFolders().empty();
+}
+}  // namespace
+
 void MainWindow::indexPhotos(const QStringList& folders) {
+    if (strip_->running()) {
+        QMessageBox::information(this, tr("Index photos"), tr("An indexing pass is already running: wait for it to end, or stop it."));
+        return;
+    }
     const QString start = catalog_.isEmpty() ? defaultCatalogPath() : catalog_;
     IndexDialog dialog(start, this);
     dialog.addFolders(folders);
-    // What the pass wrote is shown as soon as it ends, even when the window stays open for the next one.
-    connect(&dialog, &IndexDialog::indexed, this, &MainWindow::openCatalog);
-    dialog.exec();
+    if (dialog.exec() == QDialog::Accepted) strip_->start(dialog.request());
+}
+
+// The watched folders of the open catalog, read again: only what is new or changed, or every photo. With no catalog or
+// no watched folder there is nothing to read yet, so the window that chooses the folders opens instead.
+void MainWindow::runWatched(bool full) {
+    if (strip_->running()) return;
+    if (catalog_.isEmpty() || !hasWatchedFolders(catalog_)) {
+        indexPhotos();
+        return;
+    }
+    if (full && QMessageBox::question(this, tr("Reindex everything"),
+                                      tr("Every photo of the watched folders will be read again. This can take a long time. Continue?")) != QMessageBox::Yes) {
+        return;
+    }
+    IndexRequest request = savedIndexRequest(catalog_);
+    request.full = full;
+    strip_->start(request);
+}
+
+// What the menus offer depends on the state: a pass in progress, a catalog open or not.
+void MainWindow::updateEnabled() {
+    const bool idle = !strip_->running();
+    const bool open = !catalog_.isEmpty();
+    updateIndexAction_->setEnabled(idle);
+    reindexAction_->setEnabled(idle);
+    indexAction_->setEnabled(idle);
+    foldersAction_->setEnabled(open && idle);
+    showFolderAction_->setEnabled(open);
+    resetFiltersAction_->setEnabled(open);
+}
+
+// The menu View follows the tab shown; the comparison has its own conditions for each group, so the panel of the
+// other tabs would mislead there.
+void MainWindow::updateView() {
+    const int tab = tabs_->currentIndex();
+    const bool onComparison = tab == tabs_->indexOf(comparison_);
+    if (tab >= 0 && tab < 4) tabActions_[tab]->setChecked(true);
+    filtersAction_->setEnabled(!onComparison);
+    filters_->setVisible(!onComparison && filtersAction_->isChecked());
 }
 
 void MainWindow::watchedFolders() {
@@ -302,6 +403,7 @@ bool MainWindow::openCatalog(const QString& path) {
     catalog_ = path;
     QSettings().setValue(QStringLiteral("lastCatalog"), path);
     rememberCatalog(path);
+    updateEnabled();
     statusBar()->showMessage(QDir::toNativeSeparators(path));
     filters_->setEngine(&engine_);  // lists what the new catalog holds
     comparison_->show(&engine_);

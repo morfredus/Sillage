@@ -27,6 +27,7 @@ namespace {
 struct Topic { const char* id; const char* title; };
 const Topic kTopics[] = {
     {"start", QT_TRANSLATE_NOOP("HelpWindow", "Getting started")},
+    {"menus", QT_TRANSLATE_NOOP("HelpWindow", "Menus and shortcuts")},
     {"catalogs", QT_TRANSLATE_NOOP("HelpWindow", "Catalogs")},
     {"indexing", QT_TRANSLATE_NOOP("HelpWindow", "Indexing photos")},
     {"folders", QT_TRANSLATE_NOOP("HelpWindow", "Watched folders")},

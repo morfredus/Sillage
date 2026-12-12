@@ -5,6 +5,33 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.10.0-beta.4] - 2026-12-12
+
+### Added
+
+- A band at the bottom of the main window, under every tab, that shows the indexing: the whole pass and the folder in
+  hand, each with its bar, the counter and the folder being read, a Stop button, and how the last pass ended. It owns
+  the worker thread of the pass, so the tabs stay usable while it runs.
+- Two buttons in that band, and in the new Index menu: "Update the index" (Ctrl+U) reads only what is new or changed in
+  the watched folders, "Reindex everything" (Ctrl+Shift+U) reads every photo again after a confirmation. Both use the
+  sources and the ExifTool program saved by the last window and open no window; with no watched folder yet they open the
+  one that chooses the folders.
+- An Index menu (update, reindex, add and index folders, watched folders) and a View menu: the four tabs by Ctrl+1 to
+  Ctrl+4, the filters panel on and off (Ctrl+F, remembered, off on the comparison tab), Reset the filters (Ctrl+R).
+  Entries that cannot act yet are greyed out (no catalog open, a pass in progress).
+- "Menus and shortcuts" in the help, and a picture of the band with a pass in progress; the help text of the indexing
+  section follows the new behaviour.
+- `test_indexstrip`: the band (buttons, two bars from a progress report, a pass that cannot start, a pass over an empty
+  folder) and the window that chooses (Start hands the request over, Cancel hands nothing); `test_mainwindow` checks the
+  five menus, the greyed entries, the tabs by menu and the filters panel.
+
+### Changed
+
+- The indexing window no longer runs the pass: Start closes it and hands the request to the band, which shows the
+  progress. Its "Read every photo again" box is gone, the "Reindex everything" button does that. The Close button is
+  now Cancel. Watched folders moves from the Settings menu to the Index menu, which is where it belongs.
+- A second pass cannot start while one runs, and closing the window during a pass stops it first, as before.
+
 ## [0.10.0-beta.3] - 2026-12-12
 
 ### Changed

@@ -20,10 +20,6 @@
         <translation>Ouvrir un catalogue &amp;récent</translation>
     </message>
     <message>
-        <source>&amp;Index photos...</source>
-        <translation>&amp;Indexer des photos...</translation>
-    </message>
-    <message>
         <source>Show the catalog in its &amp;folder</source>
         <translation>Afficher le catalogue dans son &amp;dossier</translation>
     </message>
@@ -106,6 +102,66 @@
     <message>
         <source>%1 of %2 photos selected</source>
         <translation>%1 sur %2 photos sélectionnées</translation>
+    </message>
+    <message>
+        <source>&amp;Index</source>
+        <translation>&amp;Indexation</translation>
+    </message>
+    <message>
+        <source>&amp;Update the index</source>
+        <translation>&amp;Mettre à jour l'index</translation>
+    </message>
+    <message>
+        <source>&amp;Reindex everything</source>
+        <translation>&amp;Tout réindexer</translation>
+    </message>
+    <message>
+        <source>&amp;Add and index folders...</source>
+        <translation>&amp;Ajouter et indexer des dossiers...</translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
+        <translation>&amp;Affichage</translation>
+    </message>
+    <message>
+        <source>&amp;Counts</source>
+        <translation>&amp;Comptages</translation>
+    </message>
+    <message>
+        <source>C&amp;ross table</source>
+        <translation>Tableau c&amp;roisé</translation>
+    </message>
+    <message>
+        <source>&amp;Data quality</source>
+        <translation>&amp;Qualité des données</translation>
+    </message>
+    <message>
+        <source>Co&amp;mparison</source>
+        <translation>Co&amp;mparaison</translation>
+    </message>
+    <message>
+        <source>&amp;Filters panel</source>
+        <translation>&amp;Panneau des filtres</translation>
+    </message>
+    <message>
+        <source>Reset the f&amp;ilters</source>
+        <translation>Réinitialiser les &amp;filtres</translation>
+    </message>
+    <message>
+        <source>Index photos</source>
+        <translation>Indexer des photos</translation>
+    </message>
+    <message>
+        <source>An indexing pass is already running: wait for it to end, or stop it.</source>
+        <translation>Une indexation est déjà en cours : attendre sa fin, ou l'arrêter.</translation>
+    </message>
+    <message>
+        <source>Reindex everything</source>
+        <translation>Tout réindexer</translation>
+    </message>
+    <message>
+        <source>Every photo of the watched folders will be read again. This can take a long time. Continue?</source>
+        <translation>Toutes les photos des dossiers surveillés vont être relues. Cela peut prendre beaucoup de temps. Continuer ?</translation>
     </message>
 </context>
 <context>
@@ -267,6 +323,10 @@
         <source>Right-click menu</source>
         <translation>Menu du clic droit</translation>
     </message>
+    <message>
+        <source>Menus and shortcuts</source>
+        <translation>Menus et raccourcis</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::FoldersDialog</name>
@@ -389,24 +449,12 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Sidecars :</translation>
     </message>
     <message>
-        <source>Read every photo again (slower)</source>
-        <translation>Relire toutes les photos (plus lent)</translation>
-    </message>
-    <message>
         <source>ExifTool:</source>
         <translation>ExifTool :</translation>
     </message>
     <message>
         <source>Start</source>
         <translation>Démarrer</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Arrêter</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Fermer</translation>
     </message>
     <message>
         <source>Catalog to index into</source>
@@ -439,6 +487,41 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
     <message>
         <source>Add at least one folder to index.</source>
         <translation>Ajouter au moins un dossier à indexer.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::IndexStrip</name>
+    <message>
+        <source>Update the index</source>
+        <translation>Mettre à jour l'index</translation>
+    </message>
+    <message>
+        <source>Read only the photos that are new or changed in the watched folders.</source>
+        <translation>Lire seulement les photos nouvelles ou modifiées dans les dossiers surveillés.</translation>
+    </message>
+    <message>
+        <source>Reindex everything</source>
+        <translation>Tout réindexer</translation>
+    </message>
+    <message>
+        <source>Read every photo of the watched folders again (slower).</source>
+        <translation>Relire toutes les photos des dossiers surveillés (plus lent).</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Indexing in progress...</source>
+        <translation>Indexation en cours...</translation>
+    </message>
+    <message>
+        <source>No indexing in progress.</source>
+        <translation>Aucune indexation en cours.</translation>
     </message>
     <message>
         <source>Starting...</source>

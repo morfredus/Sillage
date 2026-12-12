@@ -4,8 +4,18 @@
 
 <h2 id="start"><a name="start"></a>Getting started</h2>
 <p>Sillage reads a photo library and shows how it was shot and developed: gear, focal lengths, settings, years, ratings, edits, and how complete the metadata is. The photos and their sidecars are only read, never changed.</p>
-<p>Three steps: create a catalog (File, New catalog), index the photo folders into it, then explore. The window has four tabs, Counts, Cross table, Data quality and Comparison, and a filter panel on the left that applies to the first three.</p>
+<p>Three steps: create a catalog (File, New catalog), index the photo folders into it, then explore. The window has four tabs, Counts, Cross table, Data quality and Comparison (Ctrl+1 to Ctrl+4), and a filter panel on the left that applies to the first three. The band at the bottom stays under every tab: it shows what the indexing is doing.</p>
 <p><a href="zoom:img/en/counts.png"><img src="img/en/counts.png" width="560"></a></p>
+
+<h2 id="menus"><a name="menus"></a>Menus and shortcuts</h2>
+<ul>
+<li><b>File</b>: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Show the catalog in its folder, Quit (Ctrl+Q). The exit button at the top right does the same.</li>
+<li><b>Index</b>: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched folders. The first two are also the buttons of the band at the bottom.</li>
+<li><b>View</b>: the four tabs (Ctrl+1 to Ctrl+4), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R).</li>
+<li><b>Settings</b>: Settings (Ctrl+,).</li>
+<li><b>Help</b>: Help (F1), Check for updates, About Sillage.</li>
+</ul>
+<p>An entry that cannot work yet is greyed out: the watched folders and the catalog folder need a catalog, and the indexing entries wait for a pass in progress to end.</p>
 <p>Every number comes from the same engine as the command line tool and the integrations. The window only shows it.</p>
 
 <h2 id="catalogs"><a name="catalogs"></a>Catalogs</h2>
@@ -18,17 +28,24 @@
 </ul>
 
 <h2 id="indexing"><a name="indexing"></a>Indexing photos</h2>
-<p><b>File, Index photos</b> reads the photo folders into the catalog. It needs <b>ExifTool</b>, a free program that reads the shooting data of every camera: the window says whether it was found and lets the program be chosen if not.</p>
+<p><b>Index, Add and index folders</b> opens the window that chooses what to read into the catalog. It needs <b>ExifTool</b>, a free program that reads the shooting data of every camera: the window says whether it was found and lets the program be chosen if not.</p>
 <p><a href="zoom:img/en/index.png"><img src="img/en/index.png" width="460"></a></p>
 <ul>
 <li><b>Add folders</b> puts one or several folders in the list: Ctrl or Shift selects more than one in the dialog (their sub-folders are read too). Folders already known are listed with a first pass done.</li>
 <li><b>Sidecars</b>: the files that sit next to a photo and hold its development (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Untick a source to ignore it.</li>
-<li><b>Read every photo again</b> forces a full pass; otherwise only new and changed photos are read.</li>
-<li>While it runs, two bars show the progress: the first, with its counter, is the whole pass (photos processed out of the photos of every folder, counted at the start, which takes a moment), the second is the folder in hand and starts again at each folder. <b>Stop</b> ends it after the current photo: what was read is kept, and nothing is marked as gone.</li>
+<li><b>Start</b> closes the window and the pass runs in the band at the bottom of the main window, so the tabs stay usable.</li>
 </ul>
+<p>Once the folders are known, two buttons of that band run the pass again without any window:</p>
+<ul>
+<li><b>Update the index</b> (Ctrl+U) reads only the photos that are new or changed in the watched folders. This is the everyday choice.</li>
+<li><b>Reindex everything</b> (Ctrl+Shift+U) reads every photo of the watched folders again, after asking. It is slower, and useful after a change of sidecar sources or of ExifTool.</li>
+</ul>
+<p>With no watched folder yet, both open the window above.</p>
+<p><a href="zoom:img/en/strip.png"><img src="img/en/strip.png" width="560"></a></p>
+<p>While a pass runs, the band shows two bars: the first, with its counter, is the whole pass (photos processed out of the photos of every folder, counted at the start, which takes a moment), the second is the folder in hand and starts again at each folder. <b>Stop</b> ends it after the current photo: what was read is kept, and nothing is marked as gone. When it ends, the catalog is loaded again and the band says how it went.</p>
 
 <h2 id="folders"><a name="folders"></a>Watched folders</h2>
-<p><b>Settings, Watched folders</b> lists the folders of the open catalog with their number of photos and the date of the last pass.</p>
+<p><b>Index, Watched folders</b> lists the folders of the open catalog with their number of photos and the date of the last pass.</p>
 <p><a href="zoom:img/en/folders.png"><img src="img/en/folders.png" width="520"></a></p>
 <ul>
 <li><b>Stop watching</b> takes the photos of a folder out of the analyses. Nothing is erased, neither in the catalog nor on the disk.</li>
@@ -37,7 +54,7 @@
 </ul>
 
 <h2 id="filters"><a name="filters"></a>Filters</h2>
-<p>The panel on the left narrows what the Counts, Cross table and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Two boxes bound the years. <b>Clear filters</b> starts over. The status bar says how many photos are selected out of how many.</p>
+<p>The panel on the left narrows what the Counts, Cross table and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Two boxes bound the years. <b>Clear filters</b> (or <b>View, Reset the filters</b>, Ctrl+R) starts over, and <b>View, Filters panel</b> (Ctrl+F) hides the panel to give the tabs the whole width. The status bar says how many photos are selected out of how many.</p>
 
 <h2 id="counts"><a name="counts"></a>Counts</h2>
 <p>Groups the selected photos by any field (camera, lens, year, month, rating, edited, keyword, focal length, ISO...) and draws one bar per value. Numeric fields are cut into the usual ranges. Below the chart, a line gives how many photos have the information (<i>known</i>), how many do not (<i>missing</i>: no file, photo or sidecar, gives it) and how many have it in a form that cannot be read (<i>unreadable</i>: a file has it, but it is damaged or does not follow the format).</p>

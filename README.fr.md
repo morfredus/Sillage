@@ -4,7 +4,7 @@
 
 *Lire dans une autre langue : [English](README.md) · **Français** (ce document).*
 
-[![Version](https://img.shields.io/badge/version-0.10.0--beta.3-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0--beta.4-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20ou%20commerciale-blue)
@@ -36,7 +36,7 @@ version, et elle est désactivée tant qu'elle n'est pas activée.
 
 ## État
 
-**0.10.0-beta.3, une préversion.** Ce qui existe aujourd'hui :
+**0.10.0-beta.4, une préversion.** Ce qui existe aujourd'hui :
 
 - **Le moteur** lit un jeu de données ou un catalogue et répond par C++, une interface C, du JSON et la ligne de
   commande `sillage-cli` : filtres, comptages, histogrammes, tableaux croisés, résumés de groupe et rapport de qualité
@@ -45,8 +45,9 @@ version, et elle est désactivée tant qu'elle n'est pas activée.
   PhotoLab et RawTherapee, fichier de contexte de chaque dossier) dans un catalogue que morfPhoto sait lire aussi.
 - **L'application** (Qt 6 Widgets, anglais et français) ouvre un catalogue et propose des filtres, des comptages, un
   tableau croisé en carte de chaleur, le rapport de qualité des données et la comparaison de deux groupes. Elle indexe
-  des dossiers depuis sa fenêtre, avec une barre pour le passage entier et une pour le dossier en cours. Elle a une aide
-  illustrée, un clic droit « Ajouter à Sillage » sur les dossiers et la recherche de nouvelle version. Elle ne calcule
+  des dossiers dans un bandeau sous tous les onglets (une barre pour le passage entier, une pour le dossier en cours),
+  avec un bouton « Mettre à jour l'index » pour ce qui est nouveau et un bouton « Tout réindexer ». Elle a des menus
+  avec raccourcis clavier, une aide illustrée, un clic droit « Ajouter à Sillage » sur les dossiers et la recherche de nouvelle version. Elle ne calcule
   rien elle-même.
 
 Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md) et [docs/fr/INDEXING.md](docs/fr/INDEXING.md).

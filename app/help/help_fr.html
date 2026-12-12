@@ -4,8 +4,18 @@
 
 <h2 id="start"><a name="start"></a>Premiers pas</h2>
 <p>Sillage lit une photothèque et montre comment elle a été prise et développée : matériel, focales, réglages, années, notes, retouches, et à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus, jamais modifiés.</p>
-<p>Trois étapes : créer un catalogue (Fichier, Nouveau catalogue), y indexer les dossiers de photos, puis explorer. La fenêtre a quatre onglets, Comptages, Tableau croisé, Qualité des données et Comparaison, et un panneau de filtres à gauche qui s'applique aux trois premiers.</p>
+<p>Trois étapes : créer un catalogue (Fichier, Nouveau catalogue), y indexer les dossiers de photos, puis explorer. La fenêtre a quatre onglets, Comptages, Tableau croisé, Qualité des données et Comparaison (Ctrl+1 à Ctrl+4), et un panneau de filtres à gauche qui s'applique aux trois premiers. Le bandeau du bas reste sous tous les onglets : il montre ce que fait l'indexation.</p>
 <p><a href="zoom:img/fr/counts.png"><img src="img/fr/counts.png" width="560"></a></p>
+
+<h2 id="menus"><a name="menus"></a>Menus et raccourcis</h2>
+<ul>
+<li><b>Fichier</b> : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le bouton de sortie en haut à droite fait de même.</li>
+<li><b>Indexation</b> : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I), Dossiers surveillés. Les deux premiers sont aussi les boutons du bandeau du bas.</li>
+<li><b>Affichage</b> : les quatre onglets (Ctrl+1 à Ctrl+4), le panneau de filtres affiché ou masqué (Ctrl+F, retenu pour le démarrage suivant), Réinitialiser les filtres (Ctrl+R).</li>
+<li><b>Réglages</b> : Préférences (Ctrl+,).</li>
+<li><b>Aide</b> : Aide (F1), Rechercher des mises à jour, À propos de Sillage.</li>
+</ul>
+<p>Une entrée qui ne peut pas encore agir est grisée : les dossiers surveillés et le dossier du catalogue demandent un catalogue, et les entrées d'indexation attendent la fin d'un passage en cours.</p>
 <p>Chaque chiffre vient du même moteur que l'outil en ligne de commande et les intégrations. La fenêtre ne fait que l'afficher.</p>
 
 <h2 id="catalogs"><a name="catalogs"></a>Catalogues</h2>
@@ -18,17 +28,24 @@
 </ul>
 
 <h2 id="indexing"><a name="indexing"></a>Indexer des photos</h2>
-<p><b>Fichier, Indexer des photos</b> lit les dossiers de photos dans le catalogue. Il faut <b>ExifTool</b>, un programme libre qui lit les données de prise de vue de tous les boîtiers : la fenêtre dit s'il a été trouvé et permet de choisir le programme sinon.</p>
+<p><b>Indexation, Ajouter et indexer des dossiers</b> ouvre la fenêtre qui choisit ce qui est lu dans le catalogue. Il faut <b>ExifTool</b>, un programme libre qui lit les données de prise de vue de tous les boîtiers : la fenêtre dit s'il a été trouvé et permet de choisir le programme sinon.</p>
 <p><a href="zoom:img/fr/index.png"><img src="img/fr/index.png" width="460"></a></p>
 <ul>
 <li><b>Ajouter des dossiers</b> met un ou plusieurs dossiers dans la liste : Ctrl ou Maj en sélectionne plusieurs dans la fenêtre (leurs sous-dossiers sont lus aussi). Les dossiers déjà connus sont listés avec un premier passage fait.</li>
 <li><b>Sidecars</b> : les fichiers placés à côté d'une photo, qui gardent son développement (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Décocher une source l'ignore.</li>
-<li><b>Relire toutes les photos</b> force un passage complet ; sinon seules les photos nouvelles et modifiées sont lues.</li>
-<li>Pendant le passage, deux barres montrent l'avancement : la première, avec son compteur, est le passage entier (photos traitées sur les photos de tous les dossiers, comptées au début, ce qui prend un instant), la seconde est le dossier en cours et repart à zéro à chaque dossier. <b>Arrêter</b> termine après la photo en cours : ce qui a été lu est gardé, et rien n'est marqué comme disparu.</li>
+<li><b>Démarrer</b> ferme la fenêtre et le passage se déroule dans le bandeau du bas de la fenêtre principale : les onglets restent utilisables.</li>
 </ul>
+<p>Une fois les dossiers connus, deux boutons de ce bandeau relancent le passage sans aucune fenêtre :</p>
+<ul>
+<li><b>Mettre à jour l'index</b> (Ctrl+U) lit seulement les photos nouvelles ou modifiées dans les dossiers surveillés. C'est le choix de tous les jours.</li>
+<li><b>Tout réindexer</b> (Ctrl+Maj+U) relit toutes les photos des dossiers surveillés, après confirmation. C'est plus lent, et utile après un changement de sources de sidecars ou d'ExifTool.</li>
+</ul>
+<p>Sans dossier surveillé, les deux ouvrent la fenêtre ci-dessus.</p>
+<p><a href="zoom:img/fr/strip.png"><img src="img/fr/strip.png" width="560"></a></p>
+<p>Pendant un passage, le bandeau montre deux barres : la première, avec son compteur, est le passage entier (photos traitées sur les photos de tous les dossiers, comptées au début, ce qui prend un instant), la seconde est le dossier en cours et repart à zéro à chaque dossier. <b>Arrêter</b> termine après la photo en cours : ce qui a été lu est gardé, et rien n'est marqué comme disparu. À la fin, le catalogue est rechargé et le bandeau dit comment cela s'est passé.</p>
 
 <h2 id="folders"><a name="folders"></a>Dossiers surveillés</h2>
-<p><b>Réglages, Dossiers surveillés</b> liste les dossiers du catalogue ouvert avec leur nombre de photos et la date du dernier passage.</p>
+<p><b>Indexation, Dossiers surveillés</b> liste les dossiers du catalogue ouvert avec leur nombre de photos et la date du dernier passage.</p>
 <p><a href="zoom:img/fr/folders.png"><img src="img/fr/folders.png" width="520"></a></p>
 <ul>
 <li><b>Arrêter de surveiller</b> retire les photos d'un dossier des analyses. Rien n'est effacé, ni dans le catalogue ni sur le disque.</li>
@@ -37,7 +54,7 @@
 </ul>
 
 <h2 id="filters"><a name="filters"></a>Filtres</h2>
-<p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Deux cases bornent les années. <b>Effacer les filtres</b> repart de zéro. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
+<p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Deux cases bornent les années. <b>Effacer les filtres</b> (ou <b>Affichage, Réinitialiser les filtres</b>, Ctrl+R) repart de zéro, et <b>Affichage, Panneau des filtres</b> (Ctrl+F) masque le panneau pour donner toute la largeur aux onglets. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
 
 <h2 id="counts"><a name="counts"></a>Comptages</h2>
 <p>Regroupe les photos sélectionnées selon n'importe quel champ (boîtier, objectif, année, mois, note, retouchée, mot-clé, focale, ISO...) et dessine une barre par valeur. Les champs numériques sont découpés en tranches usuelles. Sous le graphique, une ligne donne combien de photos ont l'information (<i>connues</i>), combien ne l'ont pas (<i>manquantes</i> : aucun fichier, photo ou sidecar, ne la donne) et combien l'ont sous une forme illisible (<i>illisibles</i> : un fichier la contient, mais il est abîmé ou non conforme).</p>

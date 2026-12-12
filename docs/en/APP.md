@@ -17,24 +17,34 @@ Qt 6.4 or newer, with Widgets and the Linguist tools. The engine and its tests d
 
 Open a catalog with File, Open catalog (a file written by `sillage-cli index` or by morfPhoto), pick one from
 File, Open recent, or give its path on the command line. The last catalog opens again at the next start.
-File, New catalog asks for a name and a place and opens the indexing window on the new file; a name that exists is
+File, New catalog asks for a name and a place and opens the window that chooses the folders, on the new file; a name that exists is
 opened, never overwritten, so a catalog is only ever added to. Choose the dimension to group by; the chart
 shows the twenty most frequent values and one bar for all the others. Under the chart, the caption gives how many
 photos have the information, lack it, or carry a value that could not be read.
 
 ## Indexing from the window
 
-File, Index photos (Ctrl+I) opens the window that reads photo folders into a catalog, the same pass as
+Index, Add and index folders (Ctrl+I) opens the window that chooses what to read into a catalog, for the same pass as
 `sillage-cli index`. It proposes the catalog in use (or any file, created when missing), lists the folders the
 catalog already watches, lets more folders be added, and offers the sidecar sources (darktable, XMP, DxO PhotoLab,
-Lightcraft, RawTherapee), a "read every photo again" option and the ExifTool program (the window says whether it is found).
-Start runs the pass in its own thread, so the window stays responsive: the pass lists the
-folders first ("Counting the photos...") so that its total is exact from the first photo on, then two bars move after
-each photo: the whole pass, with the count "X / N photos processed", and the folder in progress, which starts again at
-each folder. Stop ends the
-pass after the photo in hand; what was read is kept and nothing is marked gone. When the pass ends, the main window
-loads the catalog again, and the summary gives the photos seen, new, updated, gone and in error. Closing the window
-during a pass stops it first.
+Lightcraft, RawTherapee) and the ExifTool program (the window says whether it is found). It runs nothing itself:
+Start closes it and hands the request to the band at the bottom of the main window.
+
+That band sits under every tab, so a pass is always in sight whatever tab is shown. It runs the pass in its own
+thread, so the tabs stay usable: the pass lists the folders first ("Counting the photos...") so that its total is
+exact from the first photo on, then two bars move after each photo: the whole pass, with the count "X / N photos
+processed", and the folder in progress, which starts again at each folder. Stop ends the pass after the photo in hand;
+what was read is kept and nothing is marked gone. When the pass ends, the main window loads the catalog again and the
+band gives the photos seen, new, updated, gone and in error. Closing the window during a pass stops it first. A second
+pass cannot start while one runs.
+
+Two buttons of the band (and the Index menu) run a pass over the folders the catalog already watches, with the
+sidecar sources and the ExifTool program saved by the last window, without opening any:
+
+- Update the index (Ctrl+U) reads only what is new or changed.
+- Reindex everything (Ctrl+Shift+U) reads every photo again, after a confirmation.
+
+With no catalog open, or no watched folder yet, both open the window that chooses the folders.
 
 ## Charts
 
@@ -52,20 +62,18 @@ the one a request from outside (see "Right-click menu") works on when none is op
 
 ## Menus and settings
 
-- **File**: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Index photos (Ctrl+I), Show the catalog in its
-  folder, Quit (Ctrl+Q). The same Quit sits as an icon button (no text, its tooltip names it) at the top right of the
-  menu bar, in the style of the other programs of the family.
-- **Settings**: Watched folders and Settings (Ctrl+,).
+- **File**: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Show the catalog in its folder, Quit (Ctrl+Q). The
+  same Quit sits as an icon button (no text, its tooltip names it) at the top right of the menu bar, in the style of
+  the other programs of the family.
+- **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched
+  folders.
+- **View**: the four tabs (Ctrl+1 to Ctrl+4, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
+  for the next start, off on the comparison tab, which has its own conditions), Reset the filters (Ctrl+R).
+- **Settings**: Settings (Ctrl+,).
 - **Help**: Help (F1), Check for updates, About.
 
-The size and the place of the main window are remembered and come back at the next start.
-
-Watched folders lists the folders of the open catalog with their photo count and last pass. Stop watching takes a
-folder out of the analyses the way morfPhoto does: nothing is erased, neither in the catalog nor on the disk, and
-Watch again brings it back at the next indexing pass.
-
-Settings holds the language, the place of the catalogs, the new-version check and the file manager entry. The
-language is chosen there; the program offers every translation file it finds.
+An entry that cannot act yet is greyed out: Watched folders, Show the catalog in its folder and Reset the filters need
+a catalog open, and the Index entries wait for a pass in progress to end.
 
 ## New versions
 
