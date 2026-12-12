@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QEvent>
+#include <algorithm>
 #include <QFileDialog>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -18,6 +19,7 @@
 
 #include "CatalogLocation.h"
 #include "Languages.h"
+#include "Theme.h"
 #include "UpdateChecker.h"
 
 namespace sillage::app {
@@ -32,6 +34,13 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     }
     auto* languageLayout = new QVBoxLayout(languageBox_);
     languageLayout->addWidget(language_);
+
+    appearanceBox_ = new QGroupBox;
+    theme_ = new QComboBox;
+    for (const char* code : {"system", "light", "dark"}) theme_->addItem(QString(), QString::fromLatin1(code));
+    theme_->setCurrentIndex(std::max(0, theme_->findData(savedTheme())));
+    auto* appearanceLayout = new QVBoxLayout(appearanceBox_);
+    appearanceLayout->addWidget(theme_);
 
     catalogBox_ = new QGroupBox;
     catalogNote_ = new QLabel;
@@ -77,6 +86,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     buttons->addWidget(cancel_);
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(languageBox_);
+    layout->addWidget(appearanceBox_);
     layout->addWidget(catalogBox_);
     layout->addWidget(updatesBox_);
     layout->addWidget(shellBox_);
@@ -100,6 +110,10 @@ void PreferencesDialog::changeEvent(QEvent* event) {
 void PreferencesDialog::retranslate() {
     setWindowTitle(tr("Settings"));
     languageBox_->setTitle(tr("Language"));
+    appearanceBox_->setTitle(tr("Appearance"));
+    theme_->setItemText(0, tr("Follow the system"));
+    theme_->setItemText(1, tr("Light"));
+    theme_->setItemText(2, tr("Dark"));
     catalogBox_->setTitle(tr("Catalogs"));
     catalogNote_->setText(tr("The folder where a new catalog is proposed. By default, a \"catalog\" folder next to the program when it can be "
                              "written, otherwise the personal data folder."));
@@ -138,6 +152,7 @@ void PreferencesDialog::applyShellChoice() {
 void PreferencesDialog::accept() {
     const QString code = language_->currentData().toString();
     if (code != initialLanguage()) applyLanguage(code);
+    if (theme_->currentData().toString() != savedTheme()) applyTheme(theme_->currentData().toString());
     // The default folder is stored as "no choice", so a program moved elsewhere follows its own folder.
     const QString chosen = QDir::cleanPath(QDir::fromNativeSeparators(directory_->text()));
     setCatalogDirectory(chosen == QDir::cleanPath(defaultCatalogDirectory()) ? QString() : chosen);

@@ -28,6 +28,11 @@ add_library(sillage_languages STATIC src/Languages.cpp)
 target_include_directories(sillage_languages PUBLIC src)
 target_link_libraries(sillage_languages PUBLIC Qt6::Core)
 
+# Follow the system, or force the light or the dark look.
+add_library(sillage_theme STATIC src/Theme.cpp)
+target_include_directories(sillage_theme PUBLIC src)
+target_link_libraries(sillage_theme PUBLIC Qt6::Widgets)
+
 # Where the catalogs live and which were opened lately.
 add_library(sillage_location STATIC src/CatalogLocation.cpp)
 target_include_directories(sillage_location PUBLIC src)
@@ -46,7 +51,7 @@ target_link_libraries(sillage_single PUBLIC Qt6::Network)
 # The new-version check: the request here, the choice of the release in the engine.
 add_library(sillage_update STATIC src/UpdateChecker.cpp)
 target_include_directories(sillage_update PUBLIC src)
-target_link_libraries(sillage_update PUBLIC Qt6::Widgets Qt6::Network PRIVATE sillage::updates sillage_languages)
+target_link_libraries(sillage_update PUBLIC Qt6::Widgets Qt6::Network sillage::updates PRIVATE sillage_languages)
 
 # Every window and the main window itself, as a library: a test builds the real window without starting the program.
 add_library(sillage_window STATIC
@@ -65,7 +70,7 @@ add_library(sillage_window STATIC
     src/HelpShots.cpp
 )
 target_include_directories(sillage_window PUBLIC src)
-target_link_libraries(sillage_window PUBLIC Qt6::Widgets sillage_charts sillage_labels sillage_filter sillage_indexjob sillage_languages
+target_link_libraries(sillage_window PUBLIC Qt6::Widgets sillage_charts sillage_labels sillage_filter sillage_indexjob sillage_languages sillage_theme
     sillage_location sillage_shell sillage_update sillage::api sillage::sqlite sillage::exiftool)
 
 qt_add_executable(sillage-app WIN32 src/main.cpp)

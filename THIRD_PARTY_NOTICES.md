@@ -20,3 +20,11 @@ there. The engine core (`core/`) uses none of them.
 - Why vendored: a header-only JSON parser, so a build needs nothing installed. Why this one: it is
   the most widespread C++ choice and its license is compatible with both licenses of the project.
   The headers were copied from the MSYS2 package `mingw-w64-ucrt-x86_64-nlohmann-json`.
+
+## Qt translation files (qtbase_<code>.qm)
+
+- Not in the repository: the packaging scripts copy them from the Qt of the machine that builds (the `qt6-translations-l10n`
+  package on Debian and Ubuntu, `mingw-w64-ucrt-x86_64-qt6-translations` on MSYS2), one per language of the program.
+- License: GPL-3.0-only WITH Qt-GPL-exception-1.0, like Qt itself. <https://www.qt.io/licensing/>
+- Used by: `app/src/Languages.cpp` (the texts of Qt's own windows, in the language chosen for the program).
+- Why shipped: without them the folder chooser and the standard buttons stay in English whatever the language chosen.

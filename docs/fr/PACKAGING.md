@@ -31,8 +31,8 @@ trouve dans le dossier MSYS2, jusqu'à ce que plus rien de nouveau n'apparaisse.
 
 L'installeur (`installer/sillage.iss`, Inno Setup 6) installe par utilisateur sauf demande contraire. Tâches
 optionnelles : icône du bureau, « Ajouter à Sillage » au clic droit des dossiers, et la recherche de nouvelle version
-(avec ou sans bêtas et candidates). Une tâche décochée n'écrit rien : un choix déjà fait dans le programme est
-conservé. La désinstallation retire les fichiers et les clés de registre de l'installeur, et conserve les
+(activée par défaut, avec ou sans bêtas et candidates). Décocher la recherche écrit « désactivée » ; les autres tâches
+décochées n'écrivent rien. La désinstallation retire les fichiers et les clés de registre de l'installeur, et conserve les
 catalogues et les réglages.
 
 Les réglages vivent dans le registre de l'utilisateur (`HKEY_CURRENT_USER\Software\sillage`) : le zip est un

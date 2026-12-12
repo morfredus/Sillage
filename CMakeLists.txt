@@ -9,6 +9,20 @@ string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" SILLAGE_VERSION_NUMERIC "${SILLAG
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
 
 project(sillage VERSION ${SILLAGE_VERSION_NUMERIC} LANGUAGES CXX C)
+
+# The build number: the short hash of the commit, read when CMake configures. A tarball without .git says "unknown";
+# -DSILLAGE_BUILD=... sets it by hand.
+if(NOT DEFINED SILLAGE_BUILD)
+    find_package(Git QUIET)
+    set(SILLAGE_BUILD "unknown")
+    if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}" rev-parse --short=8 HEAD
+                        OUTPUT_VARIABLE SILLAGE_GIT_HASH OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE SILLAGE_GIT_RESULT)
+        if(SILLAGE_GIT_RESULT EQUAL 0 AND SILLAGE_GIT_HASH)
+            set(SILLAGE_BUILD "${SILLAGE_GIT_HASH}")
+        endif()
+    endif()
+endif()
 # The Windows resource compiler is only needed to give the executable its icon.
 if(WIN32)
     enable_language(RC)

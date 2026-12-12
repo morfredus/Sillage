@@ -39,6 +39,8 @@
 #include "PreferencesDialog.h"
 #include "QualityView.h"
 #include "UpdateChecker.h"
+#include "VersionText.h"
+#include "sillage/version.h"
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 
@@ -182,7 +184,7 @@ void MainWindow::buildMenus() {
 }
 
 void MainWindow::retranslate() {
-    setWindowTitle(QStringLiteral("Sillage"));
+    setWindowTitle(titleWithVersion(QString::fromLatin1(sillage::version()), QString::fromLatin1(sillage::build())));
     fileMenu_->setTitle(tr("&File"));
     newAction_->setText(tr("&New catalog..."));
     openAction_->setText(tr("&Open catalog..."));
@@ -374,7 +376,7 @@ void MainWindow::startUpdateCheck() {
 void MainWindow::checkUpdates(bool manual) {
     if (updater_) return;  // one at a time
     updater_ = new UpdateChecker(this);
-    connect(updater_, &UpdateChecker::finished, this, [this, manual](bool ok, const QString& version, const QString& url, const QString& notes, const QString& error) {
+    connect(updater_, &UpdateChecker::finished, this, [this, manual](bool ok, const QString& version, const QString& url, const QString& notes, const QString& error, const UpdateFile& file) {
         updater_->deleteLater();
         updater_ = nullptr;
         if (ok) {
@@ -382,7 +384,7 @@ void MainWindow::checkUpdates(bool manual) {
             settings.lastCheck = QDate::currentDate().toString(Qt::ISODate);  // a failure is tried again at the next start
             saveUpdateSettings(settings);
         }
-        reportUpdate(this, ok, version, url, notes, error, manual);
+        reportUpdate(this, ok, version, url, notes, error, file, manual);
     });
     updater_->check(updateSettings().prereleases);
 }

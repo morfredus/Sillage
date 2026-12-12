@@ -83,9 +83,14 @@ Réinitialiser les filtres demandent un catalogue ouvert, et les entrées d'Inde
 
 ## Nouvelles versions
 
-Désactivé par défaut, puisque le programme n'envoie rien de lui-même. Activé dans les préférences, il interroge les
+Activé par défaut, et désactivable dans les préférences : c'est la seule requête que le programme fait, un simple GET qui
+ne porte rien sur la personne ni sur les photos. Tant qu'il l'est, il interroge les
 releases GitHub du projet une fois par jour, quelques secondes après le démarrage, et ne le dit que si une version
-plus récente existe, avec ses notes de version dans la langue du programme et un lien vers la page de téléchargement.
+plus récente existe, avec ses notes de version dans la langue du programme. Deux boutons : « Voir la version » (par défaut, la page qui porte
+les notes, les sommes de contrôle et les signatures) et « Télécharger pour cet ordinateur », qui ouvre dans le navigateur le
+fichier fait pour cette machine (installeur ou archive portable sous Windows, .deb ou AppImage sous Linux, x86-64 ou ARM64) ;
+le programme ne télécharge rien lui-même. Le fichier est choisi d'après la façon dont le programme a été installé, et quand on
+ne peut pas le dire (une compilation de la personne, une architecture sans ce fichier) seule la page est proposée.
 Une seconde case annonce aussi les bêtas et les candidates. Aide, Rechercher des mises à jour interroge tout de suite
 et répond toujours. La requête est un simple GET portant le nom et la version du programme, rien sur la personne ni sur
 les photos. Le choix de la release et la comparaison des numéros de version vivent dans le moteur (`sillage::updates`),
@@ -127,6 +132,24 @@ transforme en mots : aucune traduction ne peut changer un résultat.
 
 La langue est enregistrée avec les autres réglages du programme et suit celle du système par défaut.
 
+Les textes de Qt lui-même (le choix d'un dossier, Oui, Non, Annuler, Enregistrer...) utilisent la traduction que Qt fournit
+pour la même langue, `qtbase_<code>.qm`. Chaque paquet l'embarque pour chaque langue du programme : à côté du programme
+sous Windows (`translations/qt_<code>.qm`, les mêmes textes tels que `windeployqt` les écrit), dans `/usr/share/sillage/translations/` pour le .deb et dans l'AppImage. Une langue sans ce
+fichier fonctionne quand même, seuls ces textes restent en anglais. Quelques textes de la fenêtre de fichiers que le
+français de Qt n'a pas sont dans `sillage_fr.ts` (contextes `QFileDialog` et `QFileSystemModel`).
+
+## Apparence et version
+
+Préférences, Apparence : suivre le système (par défaut), clair ou sombre. Le choix s'applique tout de suite et est
+conservé. Il fonctionne de la même façon sur toutes les plateformes, avec le style Fusion et une palette propre au
+programme ; suivre le système redonne l'aspect avec lequel le programme a démarré. Les graphiques se dessinent avec la
+palette, donc ils suivent.
+
+La barre de titre montre la version à côté du nom : « Sillage 0.10.0 » pour une version finale, et pour une bêta ou
+une candidate aussi le build, « Sillage 0.10.0-beta.5 (build 1a2b3c4d) ». La fenêtre À propos donne toujours le build.
+Le build est le hash court du commit dont le programme est issu, lu à la configuration de CMake (`-DSILLAGE_BUILD=...` le
+fixe à la main, et une compilation hors d'un dépôt git dit « unknown ») ; `sillage-cli --version` l'affiche aussi.
+
 ## Filtres
 
 Le panneau de gauche liste, pour chaque catégorie, les valeurs que contient le catalogue avec le nombre de
@@ -156,7 +179,11 @@ valeur impossible à lire, avec la part connue. Manquante et illisible restent s
 valeur manquante est une information qu'aucun fichier ne donne (ni la photo, ni un sidecar), une valeur illisible est
 là mais son fichier ne se lit pas ou n'est pas conforme, ce qui est un défaut à regarder (elle est écrite en rouge). Le
 moteur les nomme `absent` et `unusable`. Sous le tableau, chaque groupe de champs (prise de vue, lieu, développement)
-dit combien de photos ont tous leurs champs connus et combien n'en ont aucun. L'onglet suit les filtres du panneau de gauche.
+dit combien de photos ont tous leurs champs connus et combien n'en ont aucun. « Développement » est le groupe de ce qu'une personne a fait
+ensuite : note, rejet, retouche, sélection, mots-clés, étiquettes de couleur et source des métadonnées. « Retouchée » est vrai
+dès qu'un sidecar d'un programme connu dit que la photo a été retouchée, et sa part (aussi sur les onglets Comptages et
+Comparaison) est calculée sur les photos où elle est connue ; un programme qui ne le dit pas (DxO PhotoLab) la laisse inconnue
+plutôt que fausse. L'onglet suit les filtres du panneau de gauche.
 
 ## Comparaison
 

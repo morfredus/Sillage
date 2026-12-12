@@ -4,7 +4,7 @@
 
 *Read in another language: **English** (this document) · [Français](README.fr.md).*
 
-[![Version](https://img.shields.io/badge/version-0.10.0--beta.4-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0--beta.5-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20or%20commercial-blue)
@@ -29,12 +29,12 @@ so another software can embed all of it without rewriting a rule.
 The packages are on the [releases page](https://github.com/morfredus/Sillage/releases): an installer or a portable
 archive for Windows, a `.deb` (x86-64 and ARM64) or an AppImage for Linux. The Linux packages are signed; how to check
 them is in [docs/en/PACKAGING.md](docs/en/PACKAGING.md). Indexing a library needs
-[ExifTool](https://exiftool.org). Nothing leaves the computer: the only network request is the new-version check, and it
-is off until it is switched on.
+[ExifTool](https://exiftool.org). Nothing leaves the computer: the only network request is the new-version check (on by default,
+switched off in the settings).
 
 ## Status
 
-**0.10.0-beta.4, a pre-release.** What exists today:
+**0.10.0-beta.5, a pre-release.** What exists today:
 
 - **The engine** reads a dataset or a catalog and answers through C++, a C interface, JSON and the `sillage-cli`
   command line: filters, counts, histograms, cross tables, group summaries and a data quality report. Its results are

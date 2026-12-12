@@ -23,10 +23,11 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
     text->setWordWrap(true);
     text->setText(
         QStringLiteral("<h2>Sillage %1</h2>").arg(QString::fromLatin1(version())) +
+        QStringLiteral("<p>%1</p>").arg(tr("Build: %1").arg(QString::fromLatin1(build()))) +
         QStringLiteral("<p>%1</p>").arg(tr("Analysis of a photographic practice: what was shot with which gear, how it was developed, "
                                           "how complete the metadata is. The photos and their sidecars are only read.")) +
         QStringLiteral("<p>%1</p>").arg(tr("Free software under the GPL-3.0, with a commercial license for products that are sold. "
-                                          "No data leaves the computer: the only network request is the new-version check, and only if it is switched on.")) +
+                                          "No data leaves the computer: the only network request is the new-version check, on by default and switched off in the settings.")) +
         QStringLiteral("<p><a href=\"https://github.com/morfredus/Sillage\">github.com/morfredus/Sillage</a><br>"
                        "<a href=\"https://github.com/morfredus/Sillage/issues\">%1</a></p>").arg(tr("Report a problem or suggest something")) +
         QStringLiteral("<p>Qt %1, SQLite, ExifTool (Phil Harvey).</p>").arg(QString::fromLatin1(qVersion())));

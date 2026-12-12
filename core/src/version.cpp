@@ -7,4 +7,8 @@ const char* version() noexcept {
     return SILLAGE_VERSION_STRING;
 }
 
+const char* build() noexcept {
+    return SILLAGE_BUILD_STRING;
+}
+
 }  // namespace sillage

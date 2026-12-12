@@ -5,6 +5,32 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.10.0-beta.5] - 2026-12-12
+
+### Added
+
+- The new-version window has a second button, "Download for this computer": it opens in the browser the file of the release
+  made for this machine (installer or portable archive on Windows, .deb or AppImage on Linux, x86-64 or ARM64). The
+  default button stays "See the release", the page that holds the notes, the checksums and the signatures. The program
+  downloads nothing itself. The file is chosen from how the program was installed; when that cannot be told, only the
+  page is offered. Engine: `sillage::chooseAsset` and the files of a release (`Release::assets`), tested on a real list.
+- The texts of Qt's own windows (the folder chooser, Yes, No, Cancel, Save...) are in the language of the program: each
+  package carries `qtbase_<code>.qm` for every language of the program, and a test checks that it is found and applied.
+- A few file dialog texts that Qt's French lacks are translated in `sillage_fr.ts`.
+
+- Settings, Appearance: follow the system (default), light or dark, the same on every platform and applied at once.
+- The title bar shows the version next to the name, with the build for a beta or a release candidate ("Sillage
+  0.10.0-beta.5 (build 1a2b3c4d)"); the About window always gives the build, and `sillage-cli --version` prints it. The
+  build is the short hash of the commit, read when CMake configures (`sillage::build()`, `-DSILLAGE_BUILD=...`).
+
+### Changed
+
+- The new-version check is now on by default, and switched off in the settings. The statements that it is off by
+  default (docs, help, About, README, the AppStream description) are corrected, and the Windows installer task is ticked
+  as the program has it, an unticked task writing "off".
+- The packaging scripts copy the Qt translations (Windows: `windeployqt --translations`, deb and AppImage: next to the
+  program's data), and the CI installs the packages that hold them.
+
 ## [0.10.0-beta.4] - 2026-12-12
 
 ### Added

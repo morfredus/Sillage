@@ -77,9 +77,14 @@ a catalog open, and the Index entries wait for a pass in progress to end.
 
 ## New versions
 
-Off by default, as the program sends nothing on its own. When switched on in the settings, it asks the GitHub
+On by default, and switched off in the settings: it is the only request the program makes, a plain GET that carries
+nothing about the person or the photos. While on, it asks the GitHub
 releases of the project once a day, a few seconds after starting, and says so only when a newer version exists,
-with its release notes in the language of the program and a link to the download page. A second box also announces
+with its release notes in the language of the program. Two buttons: "See the release" (the default, the page that holds
+the notes, the checksums and the signatures) and "Download for this computer", which opens in the browser the file made
+for this machine (installer or portable archive on Windows, .deb or AppImage on Linux, x86-64 or ARM64); the program
+downloads nothing itself. The file is chosen from how the program was installed, and when that cannot be told (a build of
+the person's own, an architecture with no such file) only the page is offered. A second box also announces
 betas and release candidates. Help, Check for updates asks at once and always answers. The request is a plain GET
 carrying the program's name and version, nothing about the person or the photos. The choice of the release and the
 comparison of version numbers live in the engine (`sillage::updates`), tested without a network.
@@ -120,6 +125,23 @@ change a result.
 
 The language is saved with the other settings of the program and defaults to the system's.
 
+The texts of Qt itself (the folder chooser, Yes, No, Cancel, Save...) use the translation Qt ships for the same
+language, `qtbase_<code>.qm`. Each package carries it for every language of the program: next to the program on
+Windows (`translations/qt_<code>.qm`, the same texts as `windeployqt` writes them), in `/usr/share/sillage/translations/` for the .deb and inside the AppImage. A language with no such
+file still works, only those texts stay in English. A few texts of the file dialog that Qt's own French lacks are in
+`sillage_fr.ts` (context `QFileDialog` and `QFileSystemModel`).
+
+## Appearance and version
+
+Settings, Appearance: follow the system (default), light or dark. The choice is applied at once and kept. It works the
+same on every platform, with the Fusion style and a palette of the program's own; following the system gives back the
+look the program started with. The charts draw with the palette, so they follow.
+
+The title bar shows the version next to the name: "Sillage 0.10.0" for a final version, and for a beta or a release
+candidate also the build, "Sillage 0.10.0-beta.5 (build 1a2b3c4d)". The About window always gives the build. The build is
+the short hash of the commit the program was built from, read when CMake configures (`-DSILLAGE_BUILD=...` sets it by
+hand, and a build outside a git checkout says "unknown"); `sillage-cli --version` prints it too.
+
 ## Filters
 
 The panel on the left lists, for each category, the values the catalog holds, with how many photos each has.
@@ -146,7 +168,11 @@ photos have the information, how many lack it and how many carry a value that ca
 share. Missing and unreadable are kept apart on purpose: a missing value is information no file gives (neither the
 photo nor a sidecar), an unreadable one is there but its file cannot be read or does not follow the format, which is a
 defect to look at (it is written in red). The engine names them `absent` and `unusable`. Under the table, each group
-of fields (shooting, place, development) tells how many photos have every field known and how many have none known. The tab follows the filters of
+of fields (shooting, place, development) tells how many photos have every field known and how many have none known.
+"Development" is the group of what a person did afterwards: rating, rejected, edited, picked, keywords, color labels and
+the metadata source. "Edited" is true as soon as a sidecar of a known program says the photo was edited, and its share
+(on the Counts and Comparison tabs too) is taken over the photos where it is known; a program that does not say (DxO
+PhotoLab) leaves it unknown instead of false. The tab follows the filters of
 the left panel.
 
 ## Comparison
