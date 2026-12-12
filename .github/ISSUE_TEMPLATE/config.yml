@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and ideas / Questions et idées
-    url: https://github.com/morfredus/sillage/discussions
+    url: https://github.com/morfredus/Sillage/discussions
     about: Ask about using, building or integrating Sillage / Poser une question sur l'usage, la compilation ou l'intégration
   - name: Security / Sécurité
-    url: https://github.com/morfredus/sillage/security/advisories/new
+    url: https://github.com/morfredus/Sillage/security/advisories/new
     about: Report a vulnerability privately, never in a public issue / Signaler une faille en privé, jamais dans une issue publique

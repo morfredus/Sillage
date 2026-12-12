@@ -7,7 +7,7 @@ assignees: ''
 
 ---
 
-Questions and ideas are also welcome in [Discussions](https://github.com/morfredus/sillage/discussions). / Les questions sont aussi les bienvenues dans les Discussions.
+Questions and ideas are also welcome in [Discussions](https://github.com/morfredus/Sillage/discussions). / Les questions sont aussi les bienvenues dans les Discussions.
 
 **What do you want to achieve? / Quel est votre objectif ?**
 

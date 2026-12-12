@@ -4,7 +4,7 @@ Thank you for your interest. ([Version française](CONTRIBUTING.fr.md))
 
 ## Before you start
 
-- **Bug, idea or question?** Open an [issue](https://github.com/morfredus/sillage/issues) (bugs, feature requests, integrations, new metadata sources) or start a [discussion](https://github.com/morfredus/sillage/discussions) (questions, ideas).
+- **Bug, idea or question?** Open an [issue](https://github.com/morfredus/Sillage/issues) (bugs, feature requests, integrations, new metadata sources) or start a [discussion](https://github.com/morfredus/Sillage/discussions) (questions, ideas).
 - **Bigger change?** Talk about it first in an issue, so nobody works on something that will not be merged.
 - Issues and pull requests can be written in English or in French.
 
