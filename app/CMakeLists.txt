@@ -29,7 +29,7 @@ target_include_directories(sillage_languages PUBLIC src)
 target_link_libraries(sillage_languages PUBLIC Qt6::Core)
 
 # Follow the system, or force the light or the dark look.
-add_library(sillage_theme STATIC src/Theme.cpp)
+add_library(sillage_theme STATIC src/Theme.cpp src/Fonts.cpp)
 target_include_directories(sillage_theme PUBLIC src)
 target_link_libraries(sillage_theme PUBLIC Qt6::Widgets)
 

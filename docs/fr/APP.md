@@ -145,6 +145,16 @@ conservé. Il fonctionne de la même façon sur toutes les plateformes, avec le 
 programme ; suivre le système redonne l'aspect avec lequel le programme a démarré. Les graphiques se dessinent avec la
 palette, donc ils suivent.
 
+Préférences, Police : une famille (la liste écrit chacune dans sa propre police ; seules sont listées celles qui savent
+afficher du texte latin) et une taille, appliquées à tout le programme avec `QApplication::setFont` dès qu'on en choisit
+une, donc chaque fenêtre, les graphiques et les tableaux suivent sans redémarrage et la fenêtre des préférences sert
+elle-même d'aperçu. Annuler, ou fermer la fenêtre, redonne la police d'avant ; OK la garde (`font/family` et `font/size` dans
+les préférences). La première entrée, « Police du système », et une taille égale à celle du système sont enregistrées comme
+« aucun choix », donc quelqu'un qui n'y touche pas continue de suivre le système. Dans le thème sombre, le programme dessine
+lui-même les cases à cocher (`DarkStyle` dans `Theme.cpp`, un `QProxyStyle` au-dessus de Fusion) : Fusion en dessine le bord
+comme la couleur de la fenêtre assombrie, ce qui sur une fenêtre sombre est la couleur de la case et faisait disparaître les
+cases du panneau de filtres.
+
 La barre de titre montre la version à côté du nom : « Sillage 0.10.0 » pour une version finale, et pour une bêta ou
 une candidate aussi le build, « Sillage 0.10.0-beta.5 (build 1a2b3c4d) ». La fenêtre À propos donne toujours le build.
 Le build est le hash court du commit dont le programme est issu, lu à la configuration de CMake (`-DSILLAGE_BUILD=...` le

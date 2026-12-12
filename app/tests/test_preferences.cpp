@@ -5,8 +5,10 @@
 #include <QCheckBox>
 #include <QDialog>
 #include <QSettings>
+#include <QSpinBox>
 #include <QTemporaryDir>
 
+#include "Fonts.h"
 #include "PreferencesDialog.h"
 #include "ShellIntegration.h"
 #include "check.h"
@@ -72,6 +74,32 @@ int main(int argc, char** argv) {
         if (box) box->setChecked(true);
         dialog.reject();                       // cancelled: nothing written
         CHECK(!shellIntegrationInstalled(places));
+    }
+    // The font is previewed on the whole program while it is picked, given back on Cancel and kept on OK.
+    {
+        const int start = QApplication::font().pointSize();
+        {
+            PreferencesDialog dialog(nullptr, places);
+            dialog.show();
+            QSpinBox* size = dialog.findChild<QSpinBox*>();
+            CHECK(size != nullptr);
+            if (size) size->setValue(start + 5);
+            CHECK_EQ(QApplication::font().pointSize(), start + 5);   // previewed at once
+            dialog.reject();
+            CHECK_EQ(QApplication::font().pointSize(), start);       // cancelled: given back
+            CHECK(savedFont() == FontChoice{});
+        }
+        {
+            PreferencesDialog dialog(nullptr, places);
+            dialog.show();
+            QSpinBox* size = dialog.findChild<QSpinBox*>();
+            if (size) size->setValue(start + 5);
+            static_cast<QDialog&>(dialog).accept();
+            CHECK_EQ(savedFont().pointSize, start + 5);
+            CHECK_EQ(QApplication::font().pointSize(), start + 5);
+        }
+        applyFont({});
+        saveFont({});
     }
 #ifdef Q_OS_WIN
     QSettings("HKEY_CURRENT_USER\\Software", QSettings::NativeFormat).remove(QStringLiteral("sillage-test-prefs"));

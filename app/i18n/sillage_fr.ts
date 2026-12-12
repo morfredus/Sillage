@@ -266,6 +266,26 @@
         <source>Add to Sillage</source>
         <translation>Ajouter à Sillage</translation>
     </message>
+    <message>
+        <source>Font</source>
+        <translation>Police</translation>
+    </message>
+    <message>
+        <source>System font</source>
+        <translation>Police du système</translation>
+    </message>
+    <message>
+        <source>Family:</source>
+        <translation>Famille :</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Taille :</translation>
+    </message>
+    <message>
+        <source>The whole program changes as soon as a family or a size is picked; Cancel gives the previous font back.</source>
+        <translation>Tout le programme change dès qu'une famille ou une taille est choisie ; Annuler redonne la police précédente.</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::AboutDialog</name>

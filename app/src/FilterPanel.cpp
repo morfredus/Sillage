@@ -165,6 +165,7 @@ void FilterPanel::retranslate() {
 
 void FilterPanel::changeEvent(QEvent* event) {
     if (event->type() == QEvent::LanguageChange && tree_) retranslate();
+    if (event->type() == QEvent::FontChange && tree_) refreshTitles();  // the bold titles are fonts of their own
     QWidget::changeEvent(event);
 }
 

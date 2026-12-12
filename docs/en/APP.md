@@ -137,6 +137,15 @@ Settings, Appearance: follow the system (default), light or dark. The choice is 
 same on every platform, with the Fusion style and a palette of the program's own; following the system gives back the
 look the program started with. The charts draw with the palette, so they follow.
 
+Settings, Font: a family (the list writes each one in its own face; only families that can show Latin text are listed)
+and a size, applied to the whole program with `QApplication::setFont` as soon as one is picked, so every window, the charts
+and the tables follow without a restart and the settings window itself is the preview. Cancel, or closing the window, gives
+the font that was there before back; OK keeps it (`font/family` and `font/size` in the settings). The first entry, "System
+font", and a size equal to the system's are stored as "no choice", so a person who never touches them keeps following the
+system. In the dark theme the program draws check boxes itself (`DarkStyle` in `Theme.cpp`, a `QProxyStyle` over Fusion):
+Fusion draws their edge as the window colour made darker, which on a dark window is the colour of the box and made the boxes of
+the filter panel disappear.
+
 The title bar shows the version next to the name: "Sillage 0.10.0" for a final version, and for a beta or a release
 candidate also the build, "Sillage 0.10.0-beta.5 (build 1a2b3c4d)". The About window always gives the build. The build is
 the short hash of the commit the program was built from, read when CMake configures (`-DSILLAGE_BUILD=...` sets it by

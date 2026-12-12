@@ -9,12 +9,15 @@
 #include <QEvent>
 #include <algorithm>
 #include <QFileDialog>
+#include <QFontDatabase>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSignalBlocker>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 #include "CatalogLocation.h"
@@ -41,6 +44,36 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     theme_->setCurrentIndex(std::max(0, theme_->findData(savedTheme())));
     auto* appearanceLayout = new QVBoxLayout(appearanceBox_);
     appearanceLayout->addWidget(theme_);
+
+    // The font: the first entry is the system one, then every family that can show Latin text, each written in its own face.
+    // A change is applied to the whole program as it is made, and given back if the window is cancelled.
+    fontBox_ = new QGroupBox;
+    fontFamily_ = new QComboBox;
+    fontFamily_->setMaxVisibleItems(16);
+    fontFamily_->addItem(QString(), QString());
+    for (const QString& family : QFontDatabase::families()) {
+        if (!QFontDatabase::writingSystems(family).contains(QFontDatabase::Latin)) continue;
+        fontFamily_->addItem(family, family);
+        fontFamily_->setItemData(fontFamily_->count() - 1, QFont(family), Qt::FontRole);
+    }
+    fontSize_ = new QSpinBox;
+    fontSize_->setRange(6, 32);
+    fontSize_->setSuffix(QStringLiteral(" pt"));
+    fontFamilyLabel_ = new QLabel;
+    fontSizeLabel_ = new QLabel;
+    fontReset_ = new QPushButton;
+    fontAtOpening_ = savedFont();
+    const int systemSize = systemFont().pointSize() > 0 ? systemFont().pointSize() : 9;
+    fontFamily_->setCurrentIndex(std::max(0, fontFamily_->findData(fontAtOpening_.family)));
+    fontSize_->setValue(fontAtOpening_.pointSize > 0 ? fontAtOpening_.pointSize : systemSize);
+    auto* fontRow = new QHBoxLayout;
+    fontRow->addWidget(fontFamilyLabel_);
+    fontRow->addWidget(fontFamily_, 1);
+    fontRow->addWidget(fontSizeLabel_);
+    fontRow->addWidget(fontSize_);
+    fontRow->addWidget(fontReset_);
+    auto* fontLayout = new QVBoxLayout(fontBox_);
+    fontLayout->addLayout(fontRow);
 
     catalogBox_ = new QGroupBox;
     catalogNote_ = new QLabel;
@@ -87,12 +120,16 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(languageBox_);
     layout->addWidget(appearanceBox_);
+    layout->addWidget(fontBox_);
     layout->addWidget(catalogBox_);
     layout->addWidget(updatesBox_);
     layout->addWidget(shellBox_);
     layout->addLayout(buttons);
     resize(620, 0);
 
+    connect(fontFamily_, qOverload<int>(&QComboBox::currentIndexChanged), this, &PreferencesDialog::previewFont);
+    connect(fontSize_, qOverload<int>(&QSpinBox::valueChanged), this, &PreferencesDialog::previewFont);
+    connect(fontReset_, &QPushButton::clicked, this, &PreferencesDialog::resetFont);
     connect(browse_, &QPushButton::clicked, this, &PreferencesDialog::chooseDirectory);
     connect(reset_, &QPushButton::clicked, this, [this] { directory_->setText(QDir::toNativeSeparators(defaultCatalogDirectory())); });
     connect(check_, &QCheckBox::toggled, prereleases_, &QWidget::setEnabled);
@@ -114,6 +151,12 @@ void PreferencesDialog::retranslate() {
     theme_->setItemText(0, tr("Follow the system"));
     theme_->setItemText(1, tr("Light"));
     theme_->setItemText(2, tr("Dark"));
+    fontBox_->setTitle(tr("Font"));
+    fontFamily_->setItemText(0, tr("System font"));
+    fontFamilyLabel_->setText(tr("Family:"));
+    fontSizeLabel_->setText(tr("Size:"));
+    fontReset_->setText(tr("Default"));
+    fontBox_->setToolTip(tr("The whole program changes as soon as a family or a size is picked; Cancel gives the previous font back."));
     catalogBox_->setTitle(tr("Catalogs"));
     catalogNote_->setText(tr("The folder where a new catalog is proposed. By default, a \"catalog\" folder next to the program when it can be "
                              "written, otherwise the personal data folder."));
@@ -128,6 +171,23 @@ void PreferencesDialog::retranslate() {
     shell_->setToolTip(tr("A right-click on a folder can offer \"Add to Sillage\": it opens the indexing window with that folder."));
     ok_->setText(tr("OK"));
     cancel_->setText(tr("Cancel"));
+}
+
+// What the boxes say: the system font while the family is the first entry, and the system size while the size is the one the
+// system gives, so a person who never touches them keeps following the system.
+FontChoice PreferencesDialog::fontChoice() const {
+    const int systemSize = systemFont().pointSize() > 0 ? systemFont().pointSize() : 9;
+    FontChoice choice;
+    choice.family = fontFamily_->currentData().toString();
+    choice.pointSize = fontSize_->value() == systemSize ? 0 : fontSize_->value();
+    return choice;
+}
+
+void PreferencesDialog::previewFont() { applyFont(fontChoice()); }
+
+void PreferencesDialog::resetFont() {
+    fontFamily_->setCurrentIndex(0);  // each change below previews itself
+    fontSize_->setValue(systemFont().pointSize() > 0 ? systemFont().pointSize() : 9);
 }
 
 void PreferencesDialog::chooseDirectory() {
@@ -149,7 +209,14 @@ void PreferencesDialog::applyShellChoice() {
     }
 }
 
+void PreferencesDialog::reject() {
+    applyFont(fontAtOpening_);
+    QDialog::reject();
+}
+
 void PreferencesDialog::accept() {
+    saveFont(fontChoice());
+    applyFont(fontChoice());
     const QString code = language_->currentData().toString();
     if (code != initialLanguage()) applyLanguage(code);
     if (theme_->currentData().toString() != savedTheme()) applyTheme(theme_->currentData().toString());
