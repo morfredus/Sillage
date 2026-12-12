@@ -5,6 +5,21 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.11.0-beta.2] - 2026-12-12
+
+### Added
+
+- **A font in the settings.** New group "Font": the family (each one written in its own face in the list, with "System font"
+  first) and the size of the text of the whole program. A choice is applied to every window as soon as it is picked, with no
+  restart, so the settings window is its own preview; Cancel gives the previous font back, "Default" goes back to the system
+  font, and OK keeps it. A program left alone keeps following the system font.
+
+### Fixed
+
+- **The check boxes of the filter panel were invisible in the dark theme.** Fusion draws the edge of a box as the window colour
+  made darker, which on a dark window is the colour of the box. The dark theme now draws its own check boxes, in the list and
+  alone, with the colours of the palette (a clear edge, a blue box and a white mark when ticked, dimmed when disabled).
+
 ## [0.11.0-beta.1] - 2026-12-12
 
 ### Added

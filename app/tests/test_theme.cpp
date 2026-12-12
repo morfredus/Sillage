@@ -3,8 +3,12 @@
 // unknown code is "system". The title bar and the About window write the version: the build only for a pre-release.
 #include <QApplication>
 #include <QColor>
+#include <QImage>
+#include <QPainter>
 #include <QPalette>
 #include <QSettings>
+#include <QStyle>
+#include <QStyleOption>
 
 #include "Theme.h"
 #include "VersionText.h"
@@ -24,6 +28,32 @@ int main(int argc, char** argv) {
     CHECK_EQ(savedTheme().toStdString(), std::string("dark"));
     CHECK(QApplication::palette().color(QPalette::Window).lightness() < 100);
     CHECK(QApplication::palette().color(QPalette::Text).lightness() > 150);
+    // Fusion draws the edge of a check box as the window colour made darker: invisible on a dark window. The dark theme draws
+    // its own box, whose edge and mark must stand out from the window.
+    {
+        const QColor window = QApplication::palette().color(QPalette::Window);
+        const auto indicator = [&](QStyle::State state) {
+            QImage image(16, 16, QImage::Format_ARGB32);
+            image.fill(window);
+            QPainter painter(&image);
+            QStyleOption option;
+            option.rect = image.rect();
+            option.palette = QApplication::palette();
+            option.state = QStyle::State_Enabled | state;
+            QApplication::style()->drawPrimitive(QStyle::PE_IndicatorCheckBox, &option, &painter);
+            return image;
+        };
+        const auto brightest = [](const QImage& image, int x0, int x1, int y0, int y1) {
+            int best = 0;
+            for (int y = y0; y <= y1; ++y)
+                for (int x = x0; x <= x1; ++x) best = std::max(best, image.pixelColor(x, y).lightness());
+            return best;
+        };
+        const QImage empty = indicator(QStyle::State_Off), ticked = indicator(QStyle::State_On);
+        CHECK(brightest(empty, 0, 3, 6, 9) > window.lightness() + 60);    // the left edge of an empty box
+        CHECK(brightest(ticked, 3, 12, 3, 12) > window.lightness() + 100);  // the mark
+        CHECK(ticked != empty);
+    }
     applyTheme(QStringLiteral("light"));
     CHECK(QApplication::palette().color(QPalette::Window).lightness() > 200);
     CHECK(QApplication::palette().color(QPalette::Text).lightness() < 100);

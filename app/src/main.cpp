@@ -7,6 +7,7 @@
 
 #include "HelpShots.h"
 #include "Languages.h"
+#include "Fonts.h"
 #include "Theme.h"
 #include "MainWindow.h"
 #include "SingleInstance.h"
@@ -71,6 +72,7 @@ int main(int argc, char** argv) {
     QApplication::setWindowIcon(icon);
 
     sillage::app::applyLanguage(sillage::app::initialLanguage());
+    sillage::app::applyFont(sillage::app::savedFont());  // first: it reads the system font before any change
     sillage::app::applyTheme(sillage::app::savedTheme());
     sillage::app::MainWindow window;
     single.listen();

@@ -2,10 +2,15 @@
 #include "Theme.h"
 
 #include <QApplication>
+#include <algorithm>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPalette>
+#include <QProxyStyle>
 #include <QSettings>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QStyleOption>
 
 namespace sillage::app {
 
@@ -55,6 +60,51 @@ QPalette darkPalette() {
     return p;
 }
 
+// Fusion draws the edge of a box from the window colour made a little darker: on a dark window that is the colour of the
+// box itself, and a check box, in a list or alone, disappears. The dark theme draws the box and its mark itself, with the
+// colours of the palette, and leaves everything else to Fusion.
+class DarkStyle : public QProxyStyle {
+public:
+    DarkStyle() : QProxyStyle(QStringLiteral("Fusion")) { setObjectName(QStringLiteral("sillage-dark")); }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter, const QWidget* widget) const override {
+        if (element != PE_IndicatorCheckBox && element != PE_IndicatorItemViewItemCheck) {
+            QProxyStyle::drawPrimitive(element, option, painter, widget);
+            return;
+        }
+        const bool enabled = option->state & State_Enabled;
+        const QPalette::ColorGroup group = enabled ? QPalette::Active : QPalette::Disabled;
+        const QPalette& pal = option->palette;
+        const bool on = option->state & State_On, partial = option->state & State_NoChange;
+        const int side = std::min(option->rect.width(), option->rect.height());
+        const QPointF middle = QRectF(option->rect).center();
+        const QRectF box = QRectF(middle.x() - side / 2.0, middle.y() - side / 2.0, side, side).adjusted(0.5, 0.5, -0.5, -0.5);
+
+        QColor edge = pal.color(group, QPalette::WindowText);
+        edge.setAlpha(enabled ? 190 : 90);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(QPen(edge, 1.2));
+        painter->setBrush((on || partial) && enabled ? pal.color(group, QPalette::Highlight) : pal.color(group, QPalette::Base));
+        painter->drawRoundedRect(box, 2.5, 2.5);
+        if (on || partial) {
+            painter->setPen(QPen(pal.color(group, QPalette::HighlightedText), std::max(1.6, side / 8.0), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            QPainterPath mark;
+            if (partial) {
+                mark.moveTo(box.left() + box.width() * 0.28, box.center().y());
+                mark.lineTo(box.left() + box.width() * 0.72, box.center().y());
+            } else {
+                mark.moveTo(box.left() + box.width() * 0.24, box.top() + box.height() * 0.54);
+                mark.lineTo(box.left() + box.width() * 0.43, box.top() + box.height() * 0.73);
+                mark.lineTo(box.left() + box.width() * 0.78, box.top() + box.height() * 0.28);
+            }
+            painter->setBrush(Qt::NoBrush);
+            painter->drawPath(mark);
+        }
+        painter->restore();
+    }
+};
+
 // What the program started with: the style of the platform and its palette, to give back for "system".
 struct Original {
     QString style;
@@ -77,9 +127,12 @@ void applyTheme(const QString& requested) {
     if (code == QLatin1String("system")) {
         if (QApplication::style()->objectName() != start.style) QApplication::setStyle(QStyleFactory::create(start.style));
         QApplication::setPalette(start.palette);
+    } else if (code == QLatin1String("dark")) {
+        QApplication::setStyle(new DarkStyle);
+        QApplication::setPalette(darkPalette());
     } else {
         QApplication::setStyle(QStringLiteral("Fusion"));
-        QApplication::setPalette(code == QLatin1String("dark") ? darkPalette() : lightPalette());
+        QApplication::setPalette(lightPalette());
     }
     QSettings().setValue(QStringLiteral("theme"), code);
 }
