@@ -23,7 +23,8 @@ const char* const kKnownColumns[] = {
     "taken_at", "camera", "lens", "file_type", "focal_length", "focal_length_35mm", "aperture",
     "iso", "shutter_speed_s", "folder_id", "context", "subject", "fingerprint", "rating",
     "rejected", "edited", "edited_any", "picked", "rating_max", "versions", "color_labels",
-    "source", "keywords", "latitude", "longitude", "gps_source"};
+    "source", "keywords", "latitude", "longitude", "gps_source", "exposure_program", "picture_style", "file_kind",
+    "exposure_compensation"};
 
 bool isKnownColumn(const std::string& name) {
     for (const char* k : kKnownColumns) {
@@ -262,6 +263,10 @@ void importInto(std::string_view text, ImportResult& r) {
     const json* cSubject = column("subject");
     const json* cSource = column("source");
     const json* cGpsSource = column("gps_source");
+    const json* cExposureProgram = column("exposure_program");
+    const json* cPictureStyle = column("picture_style");
+    const json* cFileKind = column("file_kind");
+    const json* cCompensation = column("exposure_compensation");
     const json* cFocal = column("focal_length");
     const json* cFocal35 = column("focal_length_35mm");
     const json* cAperture = column("aperture");
@@ -288,6 +293,9 @@ void importInto(std::string_view text, ImportResult& r) {
     const json* dSubject = dictionary("subject");
     const json* dSource = dictionary("source");
     const json* dGpsSource = dictionary("gps_source");
+    const json* dExposureProgram = dictionary("exposure_program");
+    const json* dPictureStyle = dictionary("picture_style");
+    const json* dFileKind = dictionary("file_kind");
     const json* dKeyword = dictionary("keyword");
     const json* dLabel = dictionary("color_label");
 
@@ -302,6 +310,10 @@ void importInto(std::string_view text, ImportResult& r) {
         p.subject = readDictText(element(cSubject, i), dSubject);
         p.source = readDictText(element(cSource, i), dSource);
         p.gpsSource = readDictText(element(cGpsSource, i), dGpsSource);
+        p.exposureProgram = readDictText(element(cExposureProgram, i), dExposureProgram);
+        p.pictureStyle = readDictText(element(cPictureStyle, i), dPictureStyle);
+        p.fileKind = readDictText(element(cFileKind, i), dFileKind);
+        p.exposureCompensation = readDouble(element(cCompensation, i));
         p.focalLength = readDouble(element(cFocal, i));
         p.focalLength35 = readDouble(element(cFocal35, i));
         p.aperture = readDouble(element(cAperture, i));

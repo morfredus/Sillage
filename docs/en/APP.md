@@ -67,7 +67,7 @@ the one a request from outside (see "Right-click menu") works on when none is op
   the other programs of the family.
 - **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched
   folders.
-- **View**: the four tabs (Ctrl+1 to Ctrl+4, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
+- **View**: the five tabs (Ctrl+1 to Ctrl+5, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
   for the next start, off on the comparison tab, which has its own conditions), Reset the filters (Ctrl+R).
 - **Settings**: Settings (Ctrl+,).
 - **Help**: Help (F1), Check for updates, About.
@@ -159,6 +159,18 @@ value against the biggest of the table. A hatched cell means that no photo of it
 not the same as zero; the caption gives how many photos could not be placed because an axis value was missing or
 unreadable. Hovering a cell gives its photos. The map is QPainter code like the bar chart: `layoutHeat` places the
 cells and `paintHeat` draws them on any painter, so a test checks both in an image.
+
+## Profile
+
+The practice of the photographer, in one scrolling page: rhythm (years, months, days of the week, hours, days with a
+shot), technique (medians, most used focal lengths, how concentrated they are, distributions of aperture, shutter speed,
+ISO and compensation), habits (exposure mode, prime or zoom, RAW, JPEG or both, picture style camera by camera),
+equipment with the years it was used in, and development. Every number comes from the engine's `profile` operation
+(`ProfileView` only lays it out as text and bar charts), and each distribution says on how many shots it stands. The page
+never characterises the person: a short note says so, and the engine returns figures, not adjectives. The exposure mode,
+the picture style and the compensation are read from the raw ExifTool tags kept in the catalog, so a catalog indexed with
+an older version must be indexed again in full to fill them. The files of a shot (RAW, JPEG or both) are told when the
+dataset is loaded, from the names in each folder.
 
 ## Data quality
 

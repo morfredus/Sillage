@@ -72,7 +72,7 @@ quand aucun n'est ouvert.
   nomme) en haut à droite de la barre de menus, dans le style des autres programmes de la famille.
 - **Indexation** : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I),
   Dossiers surveillés.
-- **Affichage** : les quatre onglets (Ctrl+1 à Ctrl+4, l'entrée de l'onglet affiché est cochée), Panneau des filtres
+- **Affichage** : les cinq onglets (Ctrl+1 à Ctrl+5, l'entrée de l'onglet affiché est cochée), Panneau des filtres
   (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
   Réinitialiser les filtres (Ctrl+R).
 - **Réglages** : Préférences (Ctrl+,).
@@ -169,6 +169,19 @@ veut dire qu'aucune de ses photos n'a l'information, ce qui n'est pas la même c
 combien de photos n'ont pas pu être placées parce qu'une valeur d'axe manquait ou était illisible. Survoler
 une case donne ses photos. La carte est du code QPainter comme le graphique en barres : `layoutHeat` place les
 cases et `paintHeat` les dessine sur n'importe quel peintre, donc un test vérifie les deux dans une image.
+
+## Profil
+
+La pratique du photographe sur une seule page défilante : rythme (années, mois, jours de la semaine, heures, jours avec une
+prise de vue), technique (médianes, focales les plus utilisées, leur concentration, répartitions de l'ouverture, de la
+vitesse, des ISO et de la correction), habitudes (mode d'exposition, focale fixe ou zoom, RAW, JPEG ou les deux, style
+d'image boîtier par boîtier), matériel avec ses années d'utilisation, et développement. Chaque chiffre vient de
+l'opération `profile` du moteur (`ProfileView` ne fait que le disposer en texte et en graphiques à barres), et chaque
+répartition dit sur combien de prises de vue elle repose. La page ne qualifie jamais la personne : une courte note le dit,
+et le moteur rend des chiffres, pas des adjectifs. Le mode d'exposition, le style d'image et la correction sont lus dans
+les balises brutes d'ExifTool gardées dans le catalogue, donc un catalogue indexé avec une version plus ancienne doit être
+réindexé en entier pour les remplir. Les fichiers d'une prise de vue (RAW, JPEG ou les deux) se déterminent au chargement
+du jeu de données, d'après les noms de chaque dossier.
 
 ## Qualité des données
 

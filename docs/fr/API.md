@@ -49,8 +49,8 @@ Les choix sont des libellés (texte, entiers, `true` ou `false`) : une requête 
 données se lit pareil sur un autre. Un filtre mal orthographié est une erreur, jamais un filtre vide.
 
 Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
-`rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`. Dimensions numériques :
-`focal_length`, `aperture`, `iso`, `shutter_speed`.
+`rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
+`lens_kind`. Dimensions numériques : `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
 
 ## Opérations
 
@@ -63,12 +63,41 @@ Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `yea
 | `matrix` | `query`, `rows`, `cols`, `measure` facultatif | `rows`, `cols`, `cells[ligne][colonne]` de `{photos, value, known, total}`, `classified`, `unclassified` |
 | `summary` | `query` | médianes, taux, note moyenne, et focales, objectifs, mots-clés, logiciels, étiquettes les plus fréquents |
 | `compare` | `query_a`, `query_b` | `a` et `b`, deux résumés calculés de la même façon |
+| `profile` | `query` | la pratique du photographe, voir plus bas |
 | `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`) et `groups` (`group`, `fields`, `complete`, `empty`) |
 
 Mesures : `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
-`average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Les taux vont de 0 à 1.
+`median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Les taux vont de 0 à 1.
 
 `keyword` et `color_label` ne peuvent pas être un axe de matrice : une photo tomberait dans plusieurs cases.
+
+### Profil
+
+`profile` décrit une pratique à partir des métadonnées des photos retenues, en un seul passage et avec le même
+comptage que toute autre opération. Un RAW et son JPEG jumeau (`file_kind` `jpeg_of_pair`) sont une seule prise de
+vue : le jumeau est écarté de tous les chiffres, `photos` est la taille de la sélection et `shots` ce qui reste. Chaque
+statistique donne les photos sur lesquelles elle repose (`known`, `total`) ; une valeur que personne n'a est `null`,
+jamais 0.
+
+- **Développement** : `edited_rate`, `rejected_rate`, `picked_rate`, `average_rating`.
+- **Technique** : `median_focal_length`, `median_focal_length_35`, `median_aperture`, `median_shutter_speed`,
+  `median_iso`, `median_exposure_compensation` ; `top_focal_lengths_35` (millimètres entiers, équivalent 35 mm) ;
+  répartitions dans les plages par défaut, plages vides omises : `focal_lengths`, `apertures`, `shutter_speeds`,
+  `isos`, `exposure_compensations`.
+- **Concentration** : `top_focal_share` (part des prises de vue faites aux trois focales les plus utilisées) et
+  `focal_lengths_used` (combien pèsent au moins 2 % des prises de vue).
+- **Habitudes** : `exposure_program` (`manual`, `program`, `aperture_priority`, `shutter_priority`, `creative`,
+  `action`, `portrait`, `landscape`), `lens_kind` (`prime` ou `zoom`, d'après les focales auxquelles l'objectif a servi,
+  à partir de trois prises de vue), `file_kind` (`raw`, `jpeg`, `raw+jpeg`), `picture_style` (tel que le boîtier le
+  nomme) et `styles_by_camera`, les styles les plus utilisés des six boîtiers les plus utilisés.
+- **Rythme** : `by_year` (croissant), `by_month` (`1` à `12`), `by_weekday` (`mon` à `sun`) et `by_hour` (`00` à `23`),
+  avec leurs cases vides conservées pour qu'un mois calme se lise comme un trou ; `active_days` et
+  `shots_per_active_day` (la médiane).
+- **Matériel** : `cameras` et `lenses`, les huit plus utilisés, chacun avec `shots`, `first_year` et `last_year`.
+
+Le moteur ne qualifie jamais un tempérament : il rapporte ce que montrent les métadonnées et laisse la lecture à la
+personne. Le mode d'exposition, le style d'image et la correction viennent des données de prise de vue des fichiers ;
+un catalogue indexé avant qu'elles soient demandées doit être réindexé en entier pour les remplir.
 
 ### Qualité
 

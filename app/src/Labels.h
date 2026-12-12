@@ -33,6 +33,7 @@ QString measureName(Measure measure);
 QVector<Measure> measures();
 
 // A value of a category as a person reads it: a month name, Yes or No, else the engine's own text.
+QString keyLabel(const std::string& key);
 QString categoryLabel(Dim dim, const std::string& key);
 
 // The fields and groups of the data quality report, named as the engine names them ("taken_at", "development").
@@ -45,6 +46,8 @@ QStringList summaryLabels();
 QStringList summaryValues(const Summary& summary);
 // The same row with how many photos had the information, for a tooltip: "known on 120 of 400 photos".
 QString knownText(const Stat& stat);
+// A statistic as text: the value with its unit, or "no data" when no photo of the group has the information.
+QString statLabel(Measure measure, const Stat& stat);
 
 // A measure with its unit: "1 240", "35 mm", "f/2.8", "1/250 s", "42%".
 QString formatMeasure(Measure measure, double value);

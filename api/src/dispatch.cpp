@@ -25,11 +25,14 @@ constexpr DimName kDims[] = {
     {"folder", Dim::Folder},   {"context", Dim::Context}, {"subject", Dim::Subject},
     {"year", Dim::Year},       {"month", Dim::Month},     {"rating", Dim::Rating},
     {"rejected", Dim::Rejected}, {"picked", Dim::Picked}, {"edited", Dim::Edited},
-    {"source", Dim::Source},   {"color_label", Dim::ColorLabel}, {"keyword", Dim::Keyword}};
+    {"source", Dim::Source},   {"color_label", Dim::ColorLabel}, {"keyword", Dim::Keyword},
+    {"exposure_program", Dim::ExposureProgram}, {"picture_style", Dim::PictureStyle},
+    {"file_kind", Dim::FileKind}, {"lens_kind", Dim::LensKind}};
 
 struct NumName { const char* name; NumDim dim; };
 constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"aperture", NumDim::Aperture},
-                             {"iso", NumDim::Iso}, {"shutter_speed", NumDim::ShutterSpeed}};
+                             {"iso", NumDim::Iso}, {"shutter_speed", NumDim::ShutterSpeed},
+                             {"exposure_compensation", NumDim::ExposureCompensation}};
 
 struct MeasureName { const char* name; Measure what; };
 constexpr MeasureName kMeasures[] = {
@@ -38,13 +41,15 @@ constexpr MeasureName kMeasures[] = {
     {"median_aperture", Measure::MedianAperture},
     {"median_iso", Measure::MedianIso},
     {"median_shutter_speed", Measure::MedianShutterSpeed},
+    {"median_focal_length_35", Measure::MedianFocalLength35},
+    {"median_exposure_compensation", Measure::MedianExposureCompensation},
     {"average_rating", Measure::AverageRating},
     {"edited_rate", Measure::EditedRate},
     {"rejected_rate", Measure::RejectedRate},
     {"picked_rate", Measure::PickedRate},
     {"keyword_rate", Measure::KeywordRate}};
 
-constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "quality"};
+constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "quality"};
 
 const Dim* dimByName(const std::string& n) {
     for (const DimName& e : kDims) if (n == e.name) return &e.dim;
@@ -158,6 +163,37 @@ json summaryJson(const Summary& s) {
             {"top_color_labels", rowsJson(s.topColorLabels)}};
 }
 
+json gearJson(const std::vector<GearSpan>& gear) {
+    json a = json::array();
+    for (const GearSpan& g : gear)
+        a.push_back({{"key", g.label}, {"shots", g.shots}, {"first_year", g.firstYear ? json(g.firstYear) : json(nullptr)},
+                     {"last_year", g.lastYear ? json(g.lastYear) : json(nullptr)}});
+    return a;
+}
+
+json profileJson(const Profile& p) {
+    json styles = json::array();
+    for (const CameraStyles& c : p.stylesByCamera) styles.push_back({{"camera", c.camera}, {"shots", c.shots}, {"styles", rowsJson(c.styles)}});
+    return {{"photos", p.photos}, {"shots", p.shots},
+            {"edited_rate", statJson(p.edited)}, {"rejected_rate", statJson(p.rejected)}, {"picked_rate", statJson(p.picked)},
+            {"average_rating", statJson(p.rating)},
+            {"median_focal_length", statJson(p.focalLength)}, {"median_focal_length_35", statJson(p.focalLength35)},
+            {"median_aperture", statJson(p.aperture)}, {"median_shutter_speed", statJson(p.shutterSpeed)},
+            {"median_iso", statJson(p.iso)}, {"median_exposure_compensation", statJson(p.exposureCompensation)},
+            {"top_focal_lengths_35", rowsJson(p.topFocalLengths35)},
+            {"focal_lengths", countsJson(p.focalLengths)}, {"apertures", countsJson(p.apertures)},
+            {"shutter_speeds", countsJson(p.shutterSpeeds)}, {"isos", countsJson(p.isos)},
+            {"exposure_compensations", countsJson(p.compensations)},
+            {"exposure_program", countsJson(p.exposureProgram)}, {"lens_kind", countsJson(p.lensKind)},
+            {"file_kind", countsJson(p.fileKind)}, {"picture_style", countsJson(p.pictureStyle)},
+            {"styles_by_camera", styles},
+            {"by_year", countsJson(p.byYear)}, {"by_month", countsJson(p.byMonth)},
+            {"by_weekday", countsJson(p.byWeekday)}, {"by_hour", countsJson(p.byHour)},
+            {"active_days", p.activeDays}, {"shots_per_active_day", statJson(p.shotsPerActiveDay)},
+            {"top_focal_share", statJson(p.topFocalShare)}, {"focal_lengths_used", p.focalLengthsUsed},
+            {"cameras", gearJson(p.cameras)}, {"lenses", gearJson(p.lenses)}};
+}
+
 json qualityJson(const Quality& q) {
     json fields = json::array(), groups = json::array();
     for (const FieldQuality& f : q.fields)
@@ -258,6 +294,7 @@ std::string Engine::call(std::string_view text) {
             return reply(true, matrixJson(m));
         }
         if (op == "summary") return reply(true, summaryJson(summary(query("query"))));
+        if (op == "profile") return reply(true, profileJson(profile(query("query"))));
         if (op == "quality") return reply(true, qualityJson(quality(query("query"))));
         if (op == "compare")
             return reply(true, {{"a", summaryJson(summary(query("query_a")))}, {"b", summaryJson(summary(query("query_b")))}});

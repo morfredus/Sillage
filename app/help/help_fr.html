@@ -4,14 +4,14 @@
 
 <h2 id="start"><a name="start"></a>Premiers pas</h2>
 <p>Sillage lit une photothèque et montre comment elle a été prise et développée : matériel, focales, réglages, années, notes, retouches, et à quel point les métadonnées sont complètes. Les photos et leurs sidecars sont seulement lus, jamais modifiés.</p>
-<p>Trois étapes : créer un catalogue (Fichier, Nouveau catalogue), y indexer les dossiers de photos, puis explorer. La fenêtre a quatre onglets, Comptages, Tableau croisé, Qualité des données et Comparaison (Ctrl+1 à Ctrl+4), et un panneau de filtres à gauche qui s'applique aux trois premiers. Le bandeau du bas reste sous tous les onglets : il montre ce que fait l'indexation.</p>
+<p>Trois étapes : créer un catalogue (Fichier, Nouveau catalogue), y indexer les dossiers de photos, puis explorer. La fenêtre a cinq onglets, Comptages, Tableau croisé, Profil, Qualité des données et Comparaison (Ctrl+1 à Ctrl+5), et un panneau de filtres à gauche qui s'applique aux quatre premiers. Le bandeau du bas reste sous tous les onglets : il montre ce que fait l'indexation.</p>
 <p><a href="zoom:img/fr/counts.png"><img src="img/fr/counts.png" width="560"></a></p>
 
 <h2 id="menus"><a name="menus"></a>Menus et raccourcis</h2>
 <ul>
 <li><b>Fichier</b> : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le bouton de sortie en haut à droite fait de même.</li>
 <li><b>Indexation</b> : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I), Dossiers surveillés. Les deux premiers sont aussi les boutons du bandeau du bas.</li>
-<li><b>Affichage</b> : les quatre onglets (Ctrl+1 à Ctrl+4), le panneau de filtres affiché ou masqué (Ctrl+F, retenu pour le démarrage suivant), Réinitialiser les filtres (Ctrl+R).</li>
+<li><b>Affichage</b> : les cinq onglets (Ctrl+1 à Ctrl+5), le panneau de filtres affiché ou masqué (Ctrl+F, retenu pour le démarrage suivant), Réinitialiser les filtres (Ctrl+R).</li>
 <li><b>Réglages</b> : Préférences (Ctrl+,).</li>
 <li><b>Aide</b> : Aide (F1), Rechercher des mises à jour, À propos de Sillage.</li>
 </ul>
@@ -54,7 +54,7 @@
 </ul>
 
 <h2 id="filters"><a name="filters"></a>Filtres</h2>
-<p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Deux cases bornent les années. <b>Effacer les filtres</b> (ou <b>Affichage, Réinitialiser les filtres</b>, Ctrl+R) repart de zéro, et <b>Affichage, Panneau des filtres</b> (Ctrl+F) masque le panneau pour donner toute la largeur aux onglets. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
+<p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé, Profil et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Deux cases bornent les années. <b>Effacer les filtres</b> (ou <b>Affichage, Réinitialiser les filtres</b>, Ctrl+R) repart de zéro, et <b>Affichage, Panneau des filtres</b> (Ctrl+F) masque le panneau pour donner toute la largeur aux onglets. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
 
 <h2 id="counts"><a name="counts"></a>Comptages</h2>
 <p>Regroupe les photos sélectionnées selon n'importe quel champ (boîtier, objectif, année, mois, note, retouchée, mot-clé, focale, ISO...) et dessine une barre par valeur. Les champs numériques sont découpés en tranches usuelles. Sous le graphique, une ligne donne combien de photos ont l'information (<i>connues</i>), combien ne l'ont pas (<i>manquantes</i> : aucun fichier, photo ou sidecar, ne la donne) et combien l'ont sous une forme illisible (<i>illisibles</i> : un fichier la contient, mais il est abîmé ou non conforme).</p>
@@ -63,6 +63,11 @@
 <p>Deux regroupements l'un contre l'autre, avec une valeur par case : nombre de photos, focale, ouverture, ISO ou vitesse médianes, note moyenne, ou part de photos retouchées, rejetées, retenues ou avec mots-clés.</p>
 <p><a href="zoom:img/fr/cross.png"><img src="img/fr/cross.png" width="560"></a></p>
 <p>Une case hachurée veut dire qu'aucune photo n'a l'information : ce n'est jamais un zéro. Les photos qui n'ont pas de valeur sur l'un des deux axes sont comptées à part, sous le tableau.</p>
+
+<h2 id="profile"><a name="profile"></a>Profil</h2>
+<p>La pratique du photographe, tirée des métadonnées des photos sélectionnées : le <b>rythme</b> (prises de vue par année, par mois de l'année, par jour de la semaine et par heure, nombre de jours avec une prise de vue), la <b>technique</b> (focale, ouverture, vitesse, ISO et correction d'exposition médianes, focales les plus utilisées et leur concentration), les <b>habitudes</b> (mode d'exposition, focale fixe ou zoom, RAW, JPEG ou les deux, style d'image boîtier par boîtier), le <b>matériel</b> (boîtiers et objectifs avec les années d'utilisation) et le <b>développement</b> (parts retouchées, rejetées et retenues, note moyenne).</p>
+<p><a href="zoom:img/fr/profile.png"><img src="img/fr/profile.png" width="560"></a></p>
+<p>Un RAW et son JPEG comptent pour une seule prise de vue. Chaque répartition dit sur combien de prises de vue elle repose : le mode d'exposition, le style d'image et la correction viennent des données de prise de vue des fichiers, donc un catalogue indexé avec une version plus ancienne doit être réindexé en entier (<b>Tout réindexer</b>) pour les remplir. Un objectif est dit à focale fixe ou zoom d'après les focales auxquelles il a servi, et seulement après au moins trois prises de vue. La page décrit une pratique et jamais ce qu'est une personne : elle montre ce qui est là et laisse la lecture au photographe.</p>
 
 <h2 id="quality"><a name="quality"></a>Qualité des données</h2>
 <p>Pour chaque champ : combien de photos le connaissent, combien ne l'ont pas (<i>manquante</i> : aucun fichier, photo ou sidecar, ne la donne) et combien l'ont dans un fichier illisible ou non conforme (<i>illisible</i>). Cela dit si une statistique repose sur toutes les photos ou sur une partie, et où il vaut la peine de compléter les métadonnées.</p>

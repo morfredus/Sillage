@@ -4,14 +4,14 @@
 
 <h2 id="start"><a name="start"></a>Getting started</h2>
 <p>Sillage reads a photo library and shows how it was shot and developed: gear, focal lengths, settings, years, ratings, edits, and how complete the metadata is. The photos and their sidecars are only read, never changed.</p>
-<p>Three steps: create a catalog (File, New catalog), index the photo folders into it, then explore. The window has four tabs, Counts, Cross table, Data quality and Comparison (Ctrl+1 to Ctrl+4), and a filter panel on the left that applies to the first three. The band at the bottom stays under every tab: it shows what the indexing is doing.</p>
+<p>Three steps: create a catalog (File, New catalog), index the photo folders into it, then explore. The window has five tabs, Counts, Cross table, Profile, Data quality and Comparison (Ctrl+1 to Ctrl+5), and a filter panel on the left that applies to the first four. The band at the bottom stays under every tab: it shows what the indexing is doing.</p>
 <p><a href="zoom:img/en/counts.png"><img src="img/en/counts.png" width="560"></a></p>
 
 <h2 id="menus"><a name="menus"></a>Menus and shortcuts</h2>
 <ul>
 <li><b>File</b>: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Show the catalog in its folder, Quit (Ctrl+Q). The exit button at the top right does the same.</li>
 <li><b>Index</b>: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched folders. The first two are also the buttons of the band at the bottom.</li>
-<li><b>View</b>: the four tabs (Ctrl+1 to Ctrl+4), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R).</li>
+<li><b>View</b>: the five tabs (Ctrl+1 to Ctrl+5), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R).</li>
 <li><b>Settings</b>: Settings (Ctrl+,).</li>
 <li><b>Help</b>: Help (F1), Check for updates, About Sillage.</li>
 </ul>
@@ -54,7 +54,7 @@
 </ul>
 
 <h2 id="filters"><a name="filters"></a>Filters</h2>
-<p>The panel on the left narrows what the Counts, Cross table and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Two boxes bound the years. <b>Clear filters</b> (or <b>View, Reset the filters</b>, Ctrl+R) starts over, and <b>View, Filters panel</b> (Ctrl+F) hides the panel to give the tabs the whole width. The status bar says how many photos are selected out of how many.</p>
+<p>The panel on the left narrows what the Counts, Cross table, Profile and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Two boxes bound the years. <b>Clear filters</b> (or <b>View, Reset the filters</b>, Ctrl+R) starts over, and <b>View, Filters panel</b> (Ctrl+F) hides the panel to give the tabs the whole width. The status bar says how many photos are selected out of how many.</p>
 
 <h2 id="counts"><a name="counts"></a>Counts</h2>
 <p>Groups the selected photos by any field (camera, lens, year, month, rating, edited, keyword, focal length, ISO...) and draws one bar per value. Numeric fields are cut into the usual ranges. Below the chart, a line gives how many photos have the information (<i>known</i>), how many do not (<i>missing</i>: no file, photo or sidecar, gives it) and how many have it in a form that cannot be read (<i>unreadable</i>: a file has it, but it is damaged or does not follow the format).</p>
@@ -63,6 +63,11 @@
 <p>Two groupings against each other, with one value per cell: number of photos, median focal length, aperture, ISO or shutter speed, average rating, or the share of edited, rejected, picked or keyworded photos.</p>
 <p><a href="zoom:img/en/cross.png"><img src="img/en/cross.png" width="560"></a></p>
 <p>A hatched cell means that no photo has the information: it is never a zero. Photos that miss a value on one of the two axes are counted apart, under the table.</p>
+
+<h2 id="profile"><a name="profile"></a>Profile</h2>
+<p>The practice of the photographer, drawn from the metadata of the selected photos: <b>rhythm</b> (shots by year, by month of the year, by day of the week and by hour, the number of days with a shot), <b>technique</b> (median focal length, aperture, shutter speed, ISO and exposure compensation, the focal lengths used most, and how concentrated they are), <b>habits</b> (exposure mode, prime or zoom, RAW, JPEG or both, picture style camera by camera), <b>equipment</b> (cameras and lenses with the years they were used in) and <b>development</b> (shares edited, rejected and picked, average rating).</p>
+<p><a href="zoom:img/en/profile.png"><img src="img/en/profile.png" width="560"></a></p>
+<p>A RAW and its JPEG count as one shot. Every distribution says on how many shots it stands: the exposure mode, the picture style and the compensation come from the shooting data of the files, so a catalog indexed with an older version must be indexed again in full (<b>Reindex everything</b>) to fill them. A lens is called a prime or a zoom from the focal lengths it was used at, and only once it has been used for at least three shots. The page describes a practice and never what a person is like: it shows what is there, and leaves the reading to the photographer.</p>
 
 <h2 id="quality"><a name="quality"></a>Data quality</h2>
 <p>For each field: how many photos know it, how many do not have it (<i>missing</i>: no file, photo or sidecar, gives it) and how many have it in a file that cannot be read or does not follow the format (<i>unreadable</i>). This tells whether a statistic rests on all the photos or on a part of them, and where the metadata is worth completing.</p>

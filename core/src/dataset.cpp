@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "sillage/dataset.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "sillage/datetime.h"
@@ -77,6 +78,10 @@ void DatasetBuilder::add(const Photo& p) {
     d.subject.push(p.subject);
     d.source.push(p.source);
     d.gpsSource.push(p.gpsSource);
+    d.exposureProgram.push(p.exposureProgram);
+    d.pictureStyle.push(p.pictureStyle);
+    d.fileKind.push(p.fileKind);
+    d.exposureCompensation.push(p.exposureCompensation);
     d.focalLength.push(p.focalLength);
     d.focalLength35.push(p.focalLength35);
     d.aperture.push(p.aperture);
@@ -104,7 +109,45 @@ void DatasetBuilder::setFolderLabel(std::int32_t folderId, std::string label) {
     data_->folderLabels[folderId] = std::move(label);
 }
 
+namespace {
+
+// A lens is a zoom when the focal lengths it was used at spread by more than this ratio. A prime read by EXIF
+// still varies a little (49, 50 and 51 mm are the same lens), so a strict equality would make every lens a zoom.
+constexpr double kZoomRatio = 1.15;
+// Fewer shots than this cannot tell a prime from a zoom used at one setting.
+constexpr std::size_t kMinShotsToTell = 3;
+
+// Fills the "lens kind" column: every photo gets the kind of its lens ("prime" or "zoom"), or nothing when the
+// lens is unknown or too rarely seen to tell. The kind belongs to the lens, so a photo without a focal length of
+// its own still gets it.
+void deriveLensKind(Dataset& d) {
+    struct Span {
+        double lo = 0, hi = 0;
+        std::size_t shots = 0;
+    };
+    std::vector<Span> spans(d.lens.dictionary().size());
+    for (std::size_t i = 0; i < d.lens.size(); ++i) {
+        if (!d.lens.known(i) || !d.focalLength.known(i) || d.focalLength.value(i) <= 0) continue;
+        Span& s = spans[static_cast<std::size_t>(d.lens.code(i))];
+        const double f = d.focalLength.value(i);
+        s.lo = s.shots == 0 ? f : std::min(s.lo, f);
+        s.hi = s.shots == 0 ? f : std::max(s.hi, f);
+        ++s.shots;
+    }
+    for (std::size_t i = 0; i < d.lens.size(); ++i) {
+        Value<std::string> kind;
+        if (d.lens.known(i)) {
+            const Span& s = spans[static_cast<std::size_t>(d.lens.code(i))];
+            if (s.shots >= kMinShotsToTell) kind = Value<std::string>::known(s.hi > s.lo * kZoomRatio ? "zoom" : "prime");
+        }
+        d.lensKind.push(kind);
+    }
+}
+
+}  // namespace
+
 DatasetPtr DatasetBuilder::build() {
+    deriveLensKind(*data_);
     DatasetPtr result(data_.release());
     data_ = std::make_unique<Dataset>();
     return result;

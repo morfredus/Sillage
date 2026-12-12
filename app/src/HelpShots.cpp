@@ -49,8 +49,8 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             if (!window.openCatalog(catalog)) return 0;
             window.statusBar()->showMessage(kShownCatalog);
             auto* tabs = window.findChild<QTabWidget*>();
-            const char* names[] = {"counts", "cross", "quality", "compare"};
-            for (int i = 0; tabs && i < tabs->count() && i < 4; ++i) {
+            const char* names[] = {"counts", "cross", "profile", "quality", "compare"};
+            for (int i = 0; tabs && i < tabs->count() && i < 5; ++i) {
                 tabs->setCurrentIndex(i);
                 save(window, QDir(dir).filePath(QStringLiteral("%1.png").arg(QLatin1String(names[i]))), written);
             }

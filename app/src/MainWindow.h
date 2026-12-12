@@ -20,6 +20,7 @@ class FilterPanel;
 class HelpWindow;
 class IndexStrip;
 class MatrixView;
+class ProfileView;
 class QualityView;
 class UpdateChecker;
 
@@ -64,6 +65,7 @@ private:
     QTabWidget* tabs_ = nullptr;
     CountsView* counts_ = nullptr;
     MatrixView* matrix_ = nullptr;
+    ProfileView* profile_ = nullptr;
     QualityView* quality_ = nullptr;
     ComparisonView* comparison_ = nullptr;
     IndexStrip* strip_ = nullptr;
@@ -80,7 +82,7 @@ private:
     QAction* updateIndexAction_ = nullptr;
     QAction* reindexAction_ = nullptr;
     QAction* indexAction_ = nullptr;
-    QAction* tabActions_[4] = {};
+    QAction* tabActions_[5] = {};
     QAction* filtersAction_ = nullptr;
     QAction* resetFiltersAction_ = nullptr;
     QAction* showFolderAction_ = nullptr;

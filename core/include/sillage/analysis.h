@@ -17,11 +17,15 @@ enum class Dim {
     Camera, Lens, FileType, Folder, Context, Subject, Year, Month,
     Rating, Rejected, Picked, Edited, Source,
     ColorLabel,  // a photo may carry several: it counts once per label
-    Keyword      // same
+    Keyword,     // same
+    ExposureProgram,  // manual, program, aperture_priority, shutter_priority, creative, action, portrait, landscape
+    PictureStyle,     // the camera's own style or film simulation, as it names it
+    FileKind,         // raw, jpeg, raw+jpeg (a raw with its jpeg twin), jpeg_of_pair (the twin itself)
+    LensKind          // prime or zoom, told by the engine from the focal lengths the lens was used at
 };
 
 // What a photo can be measured or bucketed by (real numbers).
-enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed };
+enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation };
 
 // A bucket of values, both ends included.
 struct Range {
@@ -97,6 +101,8 @@ enum class Measure {
     MedianAperture,       // f-number
     MedianIso,
     MedianShutterSpeed,   // seconds
+    MedianFocalLength35,  // mm, 35 mm equivalent
+    MedianExposureCompensation,  // EV
     AverageRating,        // over the rated photos
     EditedRate,           // 0..1, over the photos where the edited state is known
     RejectedRate,
@@ -152,6 +158,58 @@ struct Summary {
 };
 
 Summary summarize(const Dataset& data, const Selection& selection);
+
+// The photographer's profile
+// What a set of photos says about the habits of the person who shot them: the focal length they reach for, the
+// aperture, shutter speed and ISO they settle on, how often they bend the exposure, which mode they shoot in, prime
+// or zoom, raw or jpeg, which picture style, and how much of it they develop afterwards. One pass, the same counting
+// as everywhere else, every number with the denominator it stands on.
+//
+// A raw and its jpeg twin are one shot: the twin (file kind "jpeg_of_pair") is left out of every number here, so a
+// shot is never counted twice. `photos` is the size of the selection, `shots` what is left.
+struct CameraStyles {
+    std::string camera;
+    std::size_t shots = 0;
+    std::vector<CountRow> styles;  // the most used picture styles of this camera, at most 3
+};
+
+// One piece of equipment and the years it was used in.
+struct GearSpan {
+    std::string label;
+    std::size_t shots = 0;
+    int firstYear = 0, lastYear = 0;  // 0 when no shot of it has a known date
+};
+
+// The profile describes a practice, never a person: it reports what the metadata shows (how often, when, with
+// what, how concentrated) and leaves the reading to the photographer. It never names a temperament.
+struct Profile {
+    std::size_t photos = 0;
+    std::size_t shots = 0;
+    Stat edited, rejected, picked, rating;  // development habits
+    Stat focalLength, focalLength35, aperture, shutterSpeed, iso, exposureCompensation;  // medians
+    std::vector<CountRow> topFocalLengths35;  // whole millimetres, 35 mm equivalent, at most 5
+    Counts focalLengths, apertures, shutterSpeeds, isos, compensations;  // default buckets, empty ones left out
+    Counts exposureProgram, lensKind, fileKind, pictureStyle;
+    std::vector<CameraStyles> stylesByCamera;  // the cameras with most shots, at most 6
+
+    // Rhythm. Rows come in calendar order and keep their empty buckets, so a quiet month reads as a gap, not as
+    // a missing row: years (ascending, those with shots), months ("1".."12", all years together), weekdays
+    // ("mon".."sun") and hours ("00".."23"). Only shots with a known date are counted in these.
+    Counts byYear, byMonth, byWeekday, byHour;
+    std::size_t activeDays = 0;  // distinct days with at least one shot
+    Stat shotsPerActiveDay;      // the median, over the days with a shot
+
+    // How concentrated the practice is: the share of shots made at the three most used focal lengths (35 mm
+    // equivalent), and how many focal lengths each hold at least 2 % of the shots. Few and high is a habit,
+    // many and low is a wide use of the range; neither is better.
+    Stat topFocalShare;
+    std::size_t focalLengthsUsed = 0;
+
+    // Equipment and the years it was used in, the most used first, at most 8 each.
+    std::vector<GearSpan> cameras, lenses;
+};
+
+Profile profile(const Dataset& data, const Selection& selection);
 
 // Data quality
 // How much of each field a set of photos really has, told in the three states of a value: Known,

@@ -14,6 +14,7 @@ sillage_add_test(test_datetime core/test_datetime.cpp sillage::core)
 sillage_add_test(test_dataset core/test_dataset.cpp sillage::core)
 sillage_add_test(test_json_dataset providers/test_json_dataset.cpp sillage::json_dataset)
 sillage_add_test(test_analysis core/test_analysis.cpp sillage::core)
+sillage_add_test(test_profile core/test_profile.cpp sillage::core sillage::exiftool)
 
 # The public interface: typed and JSON forms agree, the C header is valid C, and the three ways
 # of calling the engine (C++, C, command line) give identical answers.
