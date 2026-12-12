@@ -74,7 +74,27 @@ int main() {
     opt.exif.binary = binary;
     int lastDone = 0;
     std::int64_t lastSeen = -1;
-    opt.progress = [&](const IndexProgress& p) { lastDone = p.foldersDone; lastSeen = p.filesSeen; };
+    // The progress of the pass: it lists every folder first (total unknown), then reads with an exact total that never moves.
+    int countingReports = 0, indexingReports = 0;
+    bool totalMoved = false, folderOverrun = false, seenBackwards = false;
+    std::int64_t firstTotal = -2;
+    opt.progress = [&](const IndexProgress& p) {
+        if (p.phase == "counting") {
+            ++countingReports;
+            if (p.filesTotal != -1 || p.filesTotalFinal) totalMoved = true;
+        } else {
+            ++indexingReports;
+            if (firstTotal == -2) {
+                firstTotal = p.filesTotal;
+                if (!p.filesTotalFinal) totalMoved = true;
+            }
+            if (p.filesTotal != firstTotal) totalMoved = true;
+            if (p.folderFilesSeen > p.folderFilesTotal) folderOverrun = true;
+        }
+        if (p.filesSeen < lastSeen) seenBackwards = true;
+        lastDone = p.foldersDone;
+        lastSeen = p.filesSeen;
+    };
 
     // First pass
     IndexResult r = runIndex(cat, opt);
@@ -84,6 +104,9 @@ int main() {
     CHECK_EQ(r.counts.errors, 1);   // the broken context file of A/sub; every photo itself was read
     CHECK_EQ(lastDone, 1);
     CHECK_EQ(lastSeen, 3);
+    CHECK(countingReports >= 2 && indexingReports >= 3);
+    CHECK_EQ(firstTotal, 3);
+    CHECK(!totalMoved && !folderOverrun && !seenBackwards);
     {
         const LoadResult l = loadDataset(*db);
         CHECK(l.dataset && l.dataset->rows() == 3u);
@@ -222,7 +245,7 @@ int main() {
         const int folderD = cat.addFolder(g(stage), g(root), "", true, "2026-01-01T00:00:00Z");
         IndexOptions stopAfterOne = opt;
         int asked = 0;
-        stopAfterOne.cancelled = [&] { return ++asked > 2; };   // asked once before the folder, then before each file: one file is read
+        stopAfterOne.cancelled = [&] { return ++asked > 3; };   // asked once to count the folder, once before it, then before each file: one file is read
         r = runIndex(cat, stopAfterOne, {folderD});
         CHECK(r.error.empty() && r.state == "interrupted");
         CHECK_EQ(r.counts.created, 1);

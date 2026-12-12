@@ -26,9 +26,9 @@ struct Seen {
 };
 
 void watch(IndexJob& job, Seen& seen) {
-    QObject::connect(&job, &IndexJob::progress, [&seen](qint64 count, qint64, bool, const QString&) {
+    QObject::connect(&job, &IndexJob::progress, [&seen](const IndexProgressInfo& info) {
         ++seen.progress;
-        seen.lastSeen = count;
+        seen.lastSeen = info.seen;
     });
     QObject::connect(&job, &IndexJob::finished, [&seen](const IndexSummary& s) {
         ++seen.finished;

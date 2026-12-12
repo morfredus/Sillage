@@ -37,7 +37,7 @@ so another software can embed all of it without rewriting a rule.
   the same engine.
 - **Light to embed.** The engine has no dependency, builds without Qt, and takes only the data the
   host already knows.
-- **Honest about missing data.** A value is known, absent or unusable, and statistics never treat
+- **Honest about missing data.** A value is known, missing or unreadable, and statistics never treat
   the last two as zero.
 
 ## Build

@@ -21,11 +21,13 @@
 namespace sillage {
 
 struct IndexProgress {
-    std::string phase;          // "indexing"
-    int foldersDone = 0, foldersTotal = 0;
-    std::int64_t filesSeen = 0;   // handled so far, updated after every file read
-    std::int64_t filesTotal = -1; // an estimate until every folder is listed (the last pass's count), then exact
+    std::string phase;          // "counting" (every folder is listed once, before anything is read), then "indexing"
+    int foldersDone = 0, foldersTotal = 0;   // while counting: the folders listed so far
+    std::int64_t filesSeen = 0;   // handled so far in the whole pass, updated after every file read
+    std::int64_t filesTotal = -1; // -1 while counting; then the count of every folder, exact from the first file on
     bool filesTotalFinal = false;
+    std::int64_t folderFilesSeen = 0;    // the same two numbers for the folder in hand
+    std::int64_t folderFilesTotal = 0;
     std::string currentFolder;
 };
 

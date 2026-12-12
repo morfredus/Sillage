@@ -5,6 +5,25 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+### Changed
+
+- The data quality texts are plainer. "Absent" and "unusable" become "missing" (no file, photo or sidecar, gives the
+  information) and "unreadable" (a file has it, but it cannot be read or does not follow the format), in the quality
+  table and its caption, the counts caption, the cross table caption, the help, the documentation and the README. The
+  group lines read "N photos with every field known, M with none known". The engine and its JSON keep `absent` and
+  `unusable`.
+- Indexing progress: the pass lists every folder once before it reads anything, so the total of the whole pass is
+  exact from the first photo on (before, with several new folders it was the photos listed so far and the bar went from
+  0 to 100% at each folder). The indexing window shows two bars: the whole pass and the folder in hand, which starts
+  again at each folder, with a "Counting the photos..." step first. `IndexProgress` gains the phase and the per-folder
+  counts; the command line prints "counting the photos..." then the usual lines.
+- The folder dialog of the indexing window takes several folders at once (Ctrl or Shift as in a file manager). It is Qt's
+  own dialog on every platform, because the native ones take a single folder. The button reads "Add folders...".
+
+### Added
+
+- `test_folderpicker`: two folders selected in the dialog come back together.
+
 ## [0.10.0-beta.2] - 2026-12-12
 
 ### Changed

@@ -377,8 +377,8 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Dossiers :</translation>
     </message>
     <message>
-        <source>Add a folder...</source>
-        <translation>Ajouter un dossier...</translation>
+        <source>Add folders...</source>
+        <translation>Ajouter des dossiers...</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -417,8 +417,8 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Catalogues (*.db *.sqlite);;Tous les fichiers (*)</translation>
     </message>
     <message>
-        <source>Add a folder</source>
-        <translation>Ajouter un dossier</translation>
+        <source>Add folders</source>
+        <translation>Ajouter des dossiers</translation>
     </message>
     <message>
         <source>ExifTool program</source>
@@ -445,8 +445,16 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Démarrage...</translation>
     </message>
     <message>
-        <source>%1 / %2%3 photos processed</source>
-        <translation>%1 / %2%3 photos traitées</translation>
+        <source>%1 / %2 photos processed</source>
+        <translation>%1 / %2 photos traitées</translation>
+    </message>
+    <message>
+        <source>Counting the photos... %1 of %2 folders listed</source>
+        <translation>Comptage des photos... %1 dossiers listés sur %2</translation>
+    </message>
+    <message>
+        <source>Folder %1 of %2: %3</source>
+        <translation>Dossier %1 sur %2 : %3</translation>
     </message>
     <message>
         <source>%1 photos processed</source>
@@ -499,8 +507,8 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Autres valeurs (%1)</translation>
     </message>
     <message>
-        <source>%1 photos. Known: %2, absent: %3, unusable: %4.</source>
-        <translation>%1 photos. Connues : %2, absentes : %3, inexploitables : %4.</translation>
+        <source>%1 photos. Known: %2, missing: %3, unreadable: %4.</source>
+        <translation>%1 photos. Connues : %2, manquantes : %3, illisibles : %4.</translation>
     </message>
 </context>
 <context>
@@ -522,8 +530,8 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
     </message>
     <message>
-        <source>%1 photos placed in the table, %2 left out because a value is missing or unusable.</source>
-        <translation>%1 photos placées dans le tableau, %2 écartées car une valeur manque ou est inexploitable.</translation>
+        <source>%1 photos placed in the table, %2 left out because a value is missing or unreadable.</source>
+        <translation>%1 photos placées dans le tableau, %2 écartées car une valeur manque ou est illisible.</translation>
     </message>
 </context>
 <context>
@@ -541,12 +549,12 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Connues</translation>
     </message>
     <message>
-        <source>Absent</source>
-        <translation>Absentes</translation>
+        <source>Missing</source>
+        <translation>Manquantes</translation>
     </message>
     <message>
-        <source>Unusable</source>
-        <translation>Inexploitables</translation>
+        <source>Unreadable</source>
+        <translation>Illisibles</translation>
     </message>
     <message>
         <source>Known share</source>
@@ -557,12 +565,12 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
     </message>
     <message>
-        <source>%1: %2 photos complete, %3 with nothing known.</source>
-        <translation>%1 : %2 photos complètes, %3 sans rien de connu.</translation>
+        <source>%1: %2 photos with every field known, %3 with none known.</source>
+        <translation>%1 : %2 photos avec tous les champs connus, %3 sans aucun champ connu.</translation>
     </message>
     <message>
-        <source>%1 photos. Absent: nobody says it. Unusable: it is there but cannot be read.</source>
-        <translation>%1 photos. Absente : personne ne la donne. Inexploitable : elle est là mais ne se lit pas.</translation>
+        <source>%1 photos. Missing: no file (photo or sidecar) gives the information. Unreadable: a file has it, but it cannot be read or does not follow the format.</source>
+        <translation>%1 photos. Manquante : aucun fichier (photo ou sidecar) ne donne l'information. Illisible : un fichier la contient, mais elle ne peut pas être lue ou n'est pas conforme.</translation>
     </message>
 </context>
 <context>

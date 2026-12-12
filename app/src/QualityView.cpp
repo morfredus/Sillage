@@ -18,7 +18,7 @@ namespace {
 QTableWidgetItem* number(qulonglong value, bool warn = false) {
     auto* item = new QTableWidgetItem(QLocale().toString(value));
     item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    if (warn) item->setForeground(QBrush(Qt::red));  // an unusable value is a defect to look at
+    if (warn) item->setForeground(QBrush(Qt::red));  // an unreadable value is a defect to look at
     return item;
 }
 
@@ -49,7 +49,7 @@ void QualityView::show(const Engine* engine, const Filter& filter) {
 }
 
 void QualityView::retranslate() {
-    table_->setHorizontalHeaderLabels({tr("Field"), tr("Group"), tr("Known"), tr("Absent"), tr("Unusable"), tr("Known share")});
+    table_->setHorizontalHeaderLabels({tr("Field"), tr("Group"), tr("Known"), tr("Missing"), tr("Unreadable"), tr("Known share")});
     refresh();
 }
 
@@ -86,10 +86,10 @@ void QualityView::refresh() {
     // A group is complete for a photo when every one of its fields is known: how many photos are, how many have none.
     QStringList lines;
     for (const GroupQuality& g : q.groups)
-        lines << tr("%1: %2 photos complete, %3 with nothing known.")
+        lines << tr("%1: %2 photos with every field known, %3 with none known.")
                      .arg(groupName(g.group), locale.toString(static_cast<qulonglong>(g.complete)), locale.toString(static_cast<qulonglong>(g.empty)));
     groups_->setText(lines.join(QLatin1Char('\n')));
-    caption_->setText(tr("%1 photos. Absent: nobody says it. Unusable: it is there but cannot be read.").arg(locale.toString(static_cast<qulonglong>(q.photos))));
+    caption_->setText(tr("%1 photos. Missing: no file (photo or sidecar) gives the information. Unreadable: a file has it, but it cannot be read or does not follow the format.").arg(locale.toString(static_cast<qulonglong>(q.photos))));
 }
 
 }  // namespace sillage::app

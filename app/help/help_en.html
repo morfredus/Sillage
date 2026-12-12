@@ -21,10 +21,10 @@
 <p><b>File, Index photos</b> reads the photo folders into the catalog. It needs <b>ExifTool</b>, a free program that reads the shooting data of every camera: the window says whether it was found and lets the program be chosen if not.</p>
 <p><a href="zoom:img/en/index.png"><img src="img/en/index.png" width="460"></a></p>
 <ul>
-<li><b>Add a folder</b> puts a folder in the list (its sub-folders are read too). Folders already known are listed with a first pass done.</li>
+<li><b>Add folders</b> puts one or several folders in the list: Ctrl or Shift selects more than one in the dialog (their sub-folders are read too). Folders already known are listed with a first pass done.</li>
 <li><b>Sidecars</b>: the files that sit next to a photo and hold its development (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Untick a source to ignore it.</li>
 <li><b>Read every photo again</b> forces a full pass; otherwise only new and changed photos are read.</li>
-<li>While it runs, the bar and the counter show how many photos were processed out of how many. <b>Stop</b> ends it after the current photo: what was read is kept, and nothing is marked as gone.</li>
+<li>While it runs, two bars show the progress: the first, with its counter, is the whole pass (photos processed out of the photos of every folder, counted at the start, which takes a moment), the second is the folder in hand and starts again at each folder. <b>Stop</b> ends it after the current photo: what was read is kept, and nothing is marked as gone.</li>
 </ul>
 
 <h2 id="folders"><a name="folders"></a>Watched folders</h2>
@@ -40,7 +40,7 @@
 <p>The panel on the left narrows what the Counts, Cross table and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Two boxes bound the years. <b>Clear filters</b> starts over. The status bar says how many photos are selected out of how many.</p>
 
 <h2 id="counts"><a name="counts"></a>Counts</h2>
-<p>Groups the selected photos by any field (camera, lens, year, month, rating, edited, keyword, focal length, ISO...) and draws one bar per value. Numeric fields are cut into the usual ranges. Below the chart, a line gives how many photos have the information (<i>known</i>), how many do not (<i>absent</i>) and how many have it in a form that cannot be read (<i>unusable</i>).</p>
+<p>Groups the selected photos by any field (camera, lens, year, month, rating, edited, keyword, focal length, ISO...) and draws one bar per value. Numeric fields are cut into the usual ranges. Below the chart, a line gives how many photos have the information (<i>known</i>), how many do not (<i>missing</i>: no file, photo or sidecar, gives it) and how many have it in a form that cannot be read (<i>unreadable</i>: a file has it, but it is damaged or does not follow the format).</p>
 
 <h2 id="cross"><a name="cross"></a>Cross table</h2>
 <p>Two groupings against each other, with one value per cell: number of photos, median focal length, aperture, ISO or shutter speed, average rating, or the share of edited, rejected, picked or keyworded photos.</p>
@@ -48,7 +48,7 @@
 <p>A hatched cell means that no photo has the information: it is never a zero. Photos that miss a value on one of the two axes are counted apart, under the table.</p>
 
 <h2 id="quality"><a name="quality"></a>Data quality</h2>
-<p>For each field: how many photos know it, how many do not carry it (<i>absent</i>) and how many carry it unreadably (<i>unusable</i>). This tells whether a statistic rests on all the photos or on a part of them, and where the metadata is worth completing.</p>
+<p>For each field: how many photos know it, how many do not have it (<i>missing</i>: no file, photo or sidecar, gives it) and how many have it in a file that cannot be read or does not follow the format (<i>unreadable</i>). This tells whether a statistic rests on all the photos or on a part of them, and where the metadata is worth completing.</p>
 <p><a href="zoom:img/en/quality.png"><img src="img/en/quality.png" width="560"></a></p>
 
 <h2 id="compare"><a name="compare"></a>Comparison</h2>

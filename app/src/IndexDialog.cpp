@@ -18,8 +18,10 @@
 #include <QSettings>
 #include <QThread>
 #include <QVBoxLayout>
+
 #include <algorithm>
 
+#include "FolderPicker.h"
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 #include "sillage/exiftool_session.h"
@@ -59,6 +61,10 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     bar_ = new QProgressBar;
     bar_->setRange(0, 100);
     bar_->setValue(0);
+    folderBar_ = new QProgressBar;
+    folderBar_->setRange(0, 100);
+    folderBar_->setValue(0);
+    folderBar_->setFormat(QStringLiteral("%v / %m"));
     counter_ = new QLabel;
     current_ = new QLabel;
     result_ = new QLabel;
@@ -98,9 +104,10 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
 
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(grid);
-    layout->addWidget(bar_);
     layout->addWidget(counter_);
+    layout->addWidget(bar_);
     layout->addWidget(current_);
+    layout->addWidget(folderBar_);
     layout->addWidget(result_);
     layout->addLayout(buttons);
 
@@ -146,7 +153,7 @@ void IndexDialog::retranslate() {
     catalogLabel_->setText(tr("Catalog:"));
     catalogButton_->setText(tr("Choose..."));
     foldersLabel_->setText(tr("Folders:"));
-    addButton_->setText(tr("Add a folder..."));
+    addButton_->setText(tr("Add folders..."));
     removeButton_->setText(tr("Remove"));
     providersLabel_->setText(tr("Sidecars:"));
     darktable_->setText(QStringLiteral("darktable"));
@@ -189,8 +196,7 @@ void IndexDialog::chooseCatalog() {
 
 void IndexDialog::addFolder() {
     const QString start = folders_->count() ? folders_->item(folders_->count() - 1)->text() : QString();
-    const QString dir = QFileDialog::getExistingDirectory(this, tr("Add a folder"), start);
-    if (!dir.isEmpty()) addFolders({dir});
+    addFolders(chooseFolders(this, tr("Add folders"), start));
 }
 
 void IndexDialog::addFolders(const QStringList& folders) {
@@ -308,7 +314,8 @@ void IndexDialog::start() {
     result_->clear();
     counter_->setText(tr("Starting..."));
     current_->clear();
-    bar_->setRange(0, 0);  // busy until the first count arrives
+    bar_->setRange(0, 0);  // busy until the counting is over
+    folderBar_->setRange(0, 0);
     closeWhenDone_ = false;
     setRunning(true);
 
@@ -323,19 +330,32 @@ void IndexDialog::start() {
     thread_->start();
 }
 
-void IndexDialog::onProgress(qint64 seen, qint64 total, bool totalFinal, const QString& folder) {
+void IndexDialog::onProgress(const IndexProgressInfo& info) {
     const QLocale locale;
-    if (total > 0) {
-        bar_->setRange(0, 100);
-        bar_->setValue(static_cast<int>(std::min<qint64>(100, seen * 100 / total)));
-        // The total is the last pass's count until every folder is listed: the "~" says it may still move.
-        counter_->setText(tr("%1 / %2%3 photos processed").arg(locale.toString(seen), totalFinal ? QString() : QStringLiteral("~"), locale.toString(total)));
-    } else {
-        bar_->setRange(0, 0);
-        counter_->setText(tr("%1 photos processed").arg(locale.toString(seen)));
-    }
     const QFontMetrics metrics(current_->font());
-    current_->setText(metrics.elidedText(QDir::toNativeSeparators(folder), Qt::ElideMiddle, std::max(200, width() - 40)));
+    const int room = std::max(200, width() - 40);
+    if (info.counting) {
+        // Every folder is listed first, so that the bar of the whole pass has an exact total from the first photo on.
+        bar_->setRange(0, 0);
+        folderBar_->setRange(0, 0);
+        counter_->setText(tr("Counting the photos... %1 of %2 folders listed").arg(info.foldersDone).arg(info.foldersTotal));
+        current_->setText(metrics.elidedText(QDir::toNativeSeparators(info.folder), Qt::ElideMiddle, room));
+        return;
+    }
+    if (info.total > 0) {
+        bar_->setRange(0, 100);
+        bar_->setValue(static_cast<int>(std::min<qint64>(100, info.seen * 100 / info.total)));
+        counter_->setText(tr("%1 / %2 photos processed").arg(locale.toString(info.seen), locale.toString(info.total)));
+    } else {
+        bar_->setRange(0, 100);
+        bar_->setValue(0);
+        counter_->setText(tr("%1 photos processed").arg(locale.toString(info.seen)));
+    }
+    // The folder in hand has its own bar, back to zero at each folder.
+    folderBar_->setRange(0, static_cast<int>(std::max<qint64>(1, info.folderTotal)));
+    folderBar_->setValue(static_cast<int>(std::min(info.folderSeen, std::max<qint64>(1, info.folderTotal))));
+    current_->setText(metrics.elidedText(tr("Folder %1 of %2: %3").arg(std::min(info.foldersDone + 1, info.foldersTotal)).arg(info.foldersTotal)
+                                             .arg(QDir::toNativeSeparators(info.folder)), Qt::ElideMiddle, room));
 }
 
 void IndexDialog::onFinished(const IndexSummary& s) {
@@ -348,13 +368,16 @@ void IndexDialog::onFinished(const IndexSummary& s) {
     setRunning(false);
     closeButton_->setEnabled(true);
     bar_->setRange(0, 100);
+    folderBar_->setRange(0, 100);
     const QLocale locale;
     if (s.state == QLatin1String("failed")) {
         bar_->setValue(0);
+        folderBar_->setValue(0);
         result_->setText(tr("The indexing could not start: %1").arg(s.error));
         return;
     }
     bar_->setValue(s.state == QLatin1String("done") ? 100 : bar_->value());
+    folderBar_->setValue(s.state == QLatin1String("done") ? 100 : folderBar_->value());
     QString text = s.cancelled ? tr("Stopped. ") : (s.state == QLatin1String("done") ? QString() : tr("Interrupted: a source became unavailable. "));
     text += tr("%1 photos seen, %2 new, %3 updated, %4 gone, %5 errors.")
                 .arg(locale.toString(s.seen), locale.toString(s.created), locale.toString(s.updated), locale.toString(s.missing), locale.toString(s.errors));

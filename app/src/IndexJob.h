@@ -21,6 +21,18 @@ struct IndexRequest {
     QString exiftool;      // empty: "exiftool" from the PATH
 };
 
+// What a progress report holds: the whole pass and the folder in hand, each as "seen out of total".
+struct IndexProgressInfo {
+    bool counting = false;     // every folder is being listed; the totals are not known yet
+    qint64 seen = 0;           // photos handled in the whole pass
+    qint64 total = -1;         // photos of every folder, exact once the counting is over
+    int foldersDone = 0;       // while counting: the folders listed so far; otherwise the folders finished
+    int foldersTotal = 0;
+    qint64 folderSeen = 0;     // the same for the folder in hand
+    qint64 folderTotal = 0;
+    QString folder;
+};
+
 struct IndexSummary {
     QString state;  // "done", "interrupted" or "failed"
     QString error;  // why it failed to start
@@ -38,8 +50,7 @@ public slots:
     void run();
 
 signals:
-    // `total` is an estimate (the last pass's count) until `totalFinal`; -1 when nothing is known yet.
-    void progress(qint64 seen, qint64 total, bool totalFinal, const QString& folder);
+    void progress(const sillage::app::IndexProgressInfo& info);
     void finished(const sillage::app::IndexSummary& summary);
 
 private:
@@ -50,3 +61,4 @@ private:
 }  // namespace sillage::app
 
 Q_DECLARE_METATYPE(sillage::app::IndexSummary)
+Q_DECLARE_METATYPE(sillage::app::IndexProgressInfo)

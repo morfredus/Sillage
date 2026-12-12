@@ -17,6 +17,7 @@ std::string generic(const QString& path) { return QDir::cleanPath(path).toStdStr
 
 IndexJob::IndexJob(IndexRequest request, QObject* parent) : QObject(parent), request_(std::move(request)) {
     qRegisterMetaType<sillage::app::IndexSummary>();
+    qRegisterMetaType<sillage::app::IndexProgressInfo>();
 }
 
 void IndexJob::run() {
@@ -47,7 +48,16 @@ void IndexJob::run() {
     options.trigger = "app";
     if (!request_.exiftool.isEmpty()) options.exif.binary = request_.exiftool.toStdString();
     options.progress = [this](const IndexProgress& p) {
-        emit progress(p.filesSeen, p.filesTotal, p.filesTotalFinal, QString::fromStdString(p.currentFolder));
+        IndexProgressInfo info;
+        info.counting = p.phase == "counting";
+        info.seen = p.filesSeen;
+        info.total = p.filesTotal;
+        info.foldersDone = p.foldersDone;
+        info.foldersTotal = p.foldersTotal;
+        info.folderSeen = p.folderFilesSeen;
+        info.folderTotal = p.folderFilesTotal;
+        info.folder = QString::fromStdString(p.currentFolder);
+        emit progress(info);
     };
     options.cancelled = [this] { return cancelled_.load(); };
 

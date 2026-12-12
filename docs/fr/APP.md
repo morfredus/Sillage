@@ -30,9 +30,10 @@ Fichier, Indexer des photos (Ctrl+I) ouvre la fenêtre qui lit des dossiers de p
 passe que `sillage-cli index`. Elle propose le catalogue en cours (ou n'importe quel fichier, créé s'il manque),
 liste les dossiers que le catalogue surveille déjà, permet d'en ajouter, et propose les sources de sidecars
 (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee), l'option « relire toutes les photos » et le programme ExifTool (la
-fenêtre dit s'il est trouvé). Démarrer lance la passe dans son propre fil : la fenêtre reste réactive, une barre et
-le compte « X / N photos traitées » avancent après chaque photo (un « ~ » devant N dit que le total peut encore
-bouger), avec le dossier en cours. Arrêter termine la passe après la photo en main ; ce qui a été lu est gardé et
+fenêtre dit s'il est trouvé). Démarrer lance la passe dans son propre fil : la fenêtre reste réactive, la passe liste
+d'abord les dossiers (« Comptage des photos... ») pour que son total soit exact dès la première photo, puis deux barres
+avancent après chaque photo : le passage entier, avec le compte « X / N photos traitées », et le dossier en cours, qui
+repart à zéro à chaque dossier. Arrêter termine la passe après la photo en main ; ce qui a été lu est gardé et
 rien n'est marqué disparu. Quand la passe se termine, la fenêtre principale recharge le catalogue, et le bilan donne
 les photos vues, nouvelles, mises à jour, disparues et en erreur. Fermer la fenêtre pendant une passe l'arrête
 d'abord.
@@ -132,7 +133,7 @@ d'une ouverture, d'un ISO ou d'une vitesse, la note moyenne, ou la part de photo
 ou avec mots-clés. Les mots-clés et les étiquettes de couleur ne peuvent pas servir d'axe, car une photo peut en
 porter plusieurs. La couleur d'une case suit sa valeur par rapport à la plus grande du tableau. Une case hachurée
 veut dire qu'aucune de ses photos n'a l'information, ce qui n'est pas la même chose que zéro ; la légende donne
-combien de photos n'ont pas pu être placées parce qu'une valeur d'axe manquait ou était inexploitable. Survoler
+combien de photos n'ont pas pu être placées parce qu'une valeur d'axe manquait ou était illisible. Survoler
 une case donne ses photos. La carte est du code QPainter comme le graphique en barres : `layoutHeat` place les
 cases et `paintHeat` les dessine sur n'importe quel peintre, donc un test vérifie les deux dans une image.
 
@@ -141,10 +142,11 @@ cases et `paintHeat` les dessine sur n'importe quel peintre, donc un test vérif
 Une ligne par champ du rapport du moteur (date de prise de vue, boîtier, objectif, focale, ouverture, ISO, vitesse,
 latitude, longitude, note, rejetée, retouchée, retenue, mots-clés, étiquettes de couleur, source des
 métadonnées) : combien de photos sélectionnées ont l'information, combien ne l'ont pas et combien portent une
-valeur impossible à lire, avec la part connue. Absente et inexploitable restent séparées volontairement : une
-valeur absente est une information que personne n'a donnée, une valeur inexploitable est un défaut à regarder
-(elle est écrite en rouge). Sous le tableau, chaque groupe de champs (prise de vue, lieu, développement) dit
-combien de photos sont complètes et combien n'ont rien de connu. L'onglet suit les filtres du panneau de gauche.
+valeur impossible à lire, avec la part connue. Manquante et illisible restent séparées volontairement : une
+valeur manquante est une information qu'aucun fichier ne donne (ni la photo, ni un sidecar), une valeur illisible est
+là mais son fichier ne se lit pas ou n'est pas conforme, ce qui est un défaut à regarder (elle est écrite en rouge). Le
+moteur les nomme `absent` et `unusable`. Sous le tableau, chaque groupe de champs (prise de vue, lieu, développement)
+dit combien de photos ont tous leurs champs connus et combien n'en ont aucun. L'onglet suit les filtres du panneau de gauche.
 
 ## Comparaison
 

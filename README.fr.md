@@ -41,7 +41,7 @@ logiciel peut tout embarquer sans réécrire une seule règle.
   hôte utilisent le même moteur.
 - **Léger à embarquer.** Le moteur n'a aucune dépendance, se compile sans Qt et ne prend que les
   données que l'hôte connaît déjà.
-- **Honnête sur les données manquantes.** Une valeur est connue, absente ou inexploitable, et les
+- **Honnête sur les données manquantes.** Une valeur est connue, manquante ou illisible, et les
   statistiques ne traitent jamais les deux dernières comme un zéro.
 
 ## Compilation

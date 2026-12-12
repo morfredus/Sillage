@@ -121,9 +121,10 @@ int runIndexCommand(const std::vector<std::string>& args) {
     options.trigger = "cli";
     std::int64_t lastShown = 0;
     options.progress = [&](const sillage::IndexProgress& p) {
+        if (p.phase == "counting" && p.foldersDone == 0) std::cerr << "counting the photos...\n";
         if (p.filesSeen - lastShown >= 100) {
             lastShown = p.filesSeen;
-            std::cerr << p.filesSeen << " / " << (p.filesTotalFinal ? "" : "~") << p.filesTotal << " photos\n";
+            std::cerr << p.filesSeen << " / " << p.filesTotal << " photos\n";
         }
     };
     const sillage::IndexResult r = sillage::runIndex(catalog, options);

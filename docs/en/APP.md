@@ -28,8 +28,10 @@ File, Index photos (Ctrl+I) opens the window that reads photo folders into a cat
 `sillage-cli index`. It proposes the catalog in use (or any file, created when missing), lists the folders the
 catalog already watches, lets more folders be added, and offers the sidecar sources (darktable, XMP, DxO PhotoLab,
 Lightcraft, RawTherapee), a "read every photo again" option and the ExifTool program (the window says whether it is found).
-Start runs the pass in its own thread, so the window stays responsive: a bar and the count "X / N photos processed"
-move after each photo ("~" before N says the total may still change), with the folder in progress. Stop ends the
+Start runs the pass in its own thread, so the window stays responsive: the pass lists the
+folders first ("Counting the photos...") so that its total is exact from the first photo on, then two bars move after
+each photo: the whole pass, with the count "X / N photos processed", and the folder in progress, which starts again at
+each folder. Stop ends the
 pass after the photo in hand; what was read is kept and nothing is marked gone. When the pass ends, the main window
 loads the catalog again, and the summary gives the photos seen, new, updated, gone and in error. Closing the window
 during a pass stops it first.
@@ -125,7 +127,7 @@ aperture, ISO or shutter speed, the average rating, or the share of edited, reje
 Keywords and color labels cannot be an axis, because one photo may carry several. The colour of a cell follows its
 value against the biggest of the table. A hatched cell means that no photo of it has the information, which is
 not the same as zero; the caption gives how many photos could not be placed because an axis value was missing or
-unusable. Hovering a cell gives its photos. The map is QPainter code like the bar chart: `layoutHeat` places the
+unreadable. Hovering a cell gives its photos. The map is QPainter code like the bar chart: `layoutHeat` places the
 cells and `paintHeat` draws them on any painter, so a test checks both in an image.
 
 ## Data quality
@@ -133,9 +135,10 @@ cells and `paintHeat` draws them on any painter, so a test checks both in an ima
 One row per field of the engine's report (date taken, camera, lens, focal length, aperture, ISO, shutter speed,
 latitude, longitude, rating, rejected, edited, picked, keywords, color labels, metadata source): how many selected
 photos have the information, how many lack it and how many carry a value that cannot be read, with the known
-share. Absent and unusable are kept apart on purpose: an absent value is information nobody gave, an unusable one
-is a defect to look at (it is written in red). Under the table, each group of fields (shooting, place,
-development) tells how many photos are complete and how many have nothing known. The tab follows the filters of
+share. Missing and unreadable are kept apart on purpose: a missing value is information no file gives (neither the
+photo nor a sidecar), an unreadable one is there but its file cannot be read or does not follow the format, which is a
+defect to look at (it is written in red). The engine names them `absent` and `unusable`. Under the table, each group
+of fields (shooting, place, development) tells how many photos have every field known and how many have none known. The tab follows the filters of
 the left panel.
 
 ## Comparison
