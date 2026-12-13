@@ -22,6 +22,7 @@ namespace {
 
 constexpr std::size_t kBatchFiles = 200;
 constexpr std::int64_t kBatchMs = 1000;
+constexpr int kMaxWriteFailures = 25;  // failed writes after which a pass gives up instead of reading on for nothing
 constexpr std::size_t kMaxSidecarBytes = 16u * 1024u * 1024u;  // the same limit as the sidecar readers
 
 std::string nowIso() {
@@ -52,11 +53,19 @@ std::optional<std::string> readSmallFile(const std::string& path) {
 // The whole pass lives here so each helper shares the same state without long argument lists.
 class Pass {
 public:
-    Pass(Catalog& c, ExifToolSession& x, const IndexOptions& o) : cat_(c), exif_(x), opt_(o), library_(!o.providers.empty()) {}
+    Pass(Catalog& c, ExifToolSession& x, const IndexOptions& o)
+        : cat_(c), exif_(x), opt_(o), library_(!o.providers.empty()), failuresBefore_(c.failedWrites()) {}
 
     IndexResult run(const std::vector<int>& folderIds) {
         IndexResult res;
         res.runId = cat_.startRun(opt_.full ? "full" : "incremental", opt_.trigger, nowIso());
+        if (res.runId == 0) {
+            // Nothing can be recorded, so nothing is read: a pass that leaves no trace is worse than none.
+            res.state = "failed";
+            res.error = "cannot record the pass in the catalog: " + cat_.error();
+            res.writeFailures = writeFailures();
+            return res;
+        }
         runId_ = res.runId;
         std::vector<FolderRow> folders = cat_.activeFolders();
         if (!folderIds.empty()) {
@@ -101,13 +110,24 @@ public:
             report();
         }
         res.state = interrupted ? "interrupted" : "done";
+        // A write that failed is told in the log of the pass and in its counts, and the pass is not "done": the catalog is
+        // missing some of what was read.
+        res.writeFailures = writeFailures();
+        if (res.writeFailures > 0) {
+            res.state = "incomplete";
+            counts_.errors += res.writeFailures;
+            const std::string last = cat_.error();
+            fail(std::string(), "write", std::to_string(res.writeFailures) + " writes to the catalog failed, the last: " + last);
+        }
         res.counts = counts_;
         cat_.finishRun(runId_, res.state, counts_, nowIso());
         return res;
     }
 
 private:
-    bool cancelled() const { return opt_.cancelled && opt_.cancelled(); }
+    // Also stops the pass when the catalog keeps refusing writes: reading the rest of the library for nothing could take hours.
+    bool cancelled() const { return (opt_.cancelled && opt_.cancelled()) || writeFailures() >= kMaxWriteFailures; }
+    int writeFailures() const { return cat_.failedWrites() - failuresBefore_; }
     // The photos of a folder, with the same refusals as reconcile(): a folder that pass would skip counts for nothing.
     std::int64_t countFiles(const FolderRow& folder) {
         if (!isWithinRoots(folder.path, {folder.rootPath}) || !probeAccessible(folder.rootPath, opt_.probeTimeoutMs)) return 0;
@@ -347,6 +367,7 @@ private:
     ExifToolSession& exif_;
     const IndexOptions& opt_;
     const bool library_;
+    const int failuresBefore_;  // failed writes of the catalog before this pass: only the ones of the pass count
     int runId_ = -1;
     RunCounts counts_;
     IndexProgress progress_;

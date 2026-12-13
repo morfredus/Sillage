@@ -64,7 +64,7 @@ private:
 #define SILLAGE_RUN(sql, ...)                                           \
     do {                                                                \
         Stmt sillageStmt(db_.handle(), sql, std::vector<Bind>{__VA_ARGS__}); \
-        sillageStmt.run(&error_);                                       \
+        if (!sillageStmt.run(&error_)) ++failures_;                     \
     } while (0)
 
 int Catalog::addFolder(const std::string& path, const std::string& rootPath, const std::string& label, bool recursive,
@@ -78,8 +78,11 @@ int Catalog::addFolder(const std::string& path, const std::string& rootPath, con
             return id;
         }
     }
+    const int before = failures_;
     SILLAGE_RUN("INSERT INTO folders (path, root_path, label, recursive, added_at) VALUES (?,?,?,?,?)",
                 Bind(path), Bind(rootPath), label.empty() ? Bind(nullptr) : Bind(label), num(recursive ? 1 : 0), Bind(now));
+    // After a failed insert the last row id is the one of an earlier insert: it must not be taken for this folder's.
+    if (failures_ != before) return 0;
     return static_cast<int>(sqlite3_last_insert_rowid(db_.handle()));
 }
 
@@ -161,7 +164,7 @@ void Catalog::updateFile(int fileId, const FileEntry& f, const ExifRecord& e, bo
     sql += " WHERE id = ?";
     binds.push_back(num(fileId));
     Stmt s(db_.handle(), sql, binds);
-    s.run(&error_);
+    if (!s.run(&error_)) ++failures_;
 }
 
 void Catalog::touchSeen(int fileId, const std::string& now) {
@@ -174,7 +177,9 @@ void Catalog::markMissing(const std::vector<int>& ids, const std::string& now) {
 }
 
 int Catalog::startRun(const std::string& mode, const std::string& trigger, const std::string& startedAt) {
+    const int before = failures_;
     SILLAGE_RUN("INSERT INTO index_runs (started_at, mode, trigger, state) VALUES (?, ?, ?, 'running')", Bind(startedAt), Bind(mode), Bind(trigger));
+    if (failures_ != before) return 0;
     return static_cast<int>(sqlite3_last_insert_rowid(db_.handle()));
 }
 
@@ -238,11 +243,13 @@ void Catalog::writeLibrary(int fileId, const std::string& fingerprint, const Lib
     for (const LibraryVersion& v : r.versions) {
         nlohmann::json sources = nlohmann::json::object();
         for (const auto& kv : v.sources) sources[kv.first] = kv.second;
+        const int before = failures_;
         SILLAGE_RUN("INSERT INTO library_versions (file_id, version, is_copy, name, rating, rejected, labels, edited, title, "
                     "description, creator, rights, sources, picked) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     num(fileId), num(v.version), num(v.isCopy ? 1 : 0), optStr(v.name), optInt(v.rating), optBool(v.rejected),
                     num(v.labels), optBool(v.edited), optStr(v.title), optStr(v.description), optStr(v.creator), optStr(v.rights),
                     Bind(sources.dump()), optBool(v.picked));
+        if (failures_ != before) continue;  // no row: the last row id would be that of an earlier version, and take its keywords
         const std::int64_t versionId = sqlite3_last_insert_rowid(db_.handle());
         for (const std::string& k : v.keywords)
             SILLAGE_RUN("INSERT OR IGNORE INTO library_keywords (version_id, keyword) VALUES (?,?)", num(versionId), Bind(k));
@@ -256,7 +263,16 @@ void Catalog::writeLibrary(int fileId, const std::string& fingerprint, const Lib
                 r.gpsSource.empty() ? Bind(nullptr) : Bind(r.gpsSource));
 }
 
-bool Catalog::begin() { return db_.exec("BEGIN", &error_); }
-bool Catalog::commit() { return db_.exec("COMMIT", &error_); }
+bool Catalog::begin() {
+    const bool ok = db_.exec("BEGIN", &error_);
+    if (!ok) ++failures_;
+    return ok;
+}
+
+bool Catalog::commit() {
+    const bool ok = db_.exec("COMMIT", &error_);
+    if (!ok) ++failures_;
+    return ok;
+}
 
 }  // namespace sillage

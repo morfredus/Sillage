@@ -37,7 +37,9 @@ void IndexJob::run() {
     for (const QString& folder : request_.folders) {
         const std::string path = generic(folder);
         options.roots.push_back(path);
-        catalog.addFolder(path, path, std::string(), true, std::string());
+        if (catalog.addFolder(path, path, std::string(), true, std::string()) == 0) {
+            return fail(QStringLiteral("%1: %2").arg(folder, QString::fromStdString(catalog.error())));
+        }
     }
     // The folders the catalog already watches stay allowed: the pass covers all of them.
     for (const FolderRow& f : catalog.activeFolders()) {
@@ -70,6 +72,7 @@ void IndexJob::run() {
     summary.missing = result.counts.missing;
     summary.unavailable = result.counts.unavailable;
     summary.errors = result.counts.errors;
+    summary.writeFailures = result.writeFailures;
     summary.cancelled = cancelled_.load();
     emit finished(summary);
 }

@@ -50,9 +50,11 @@ struct Filter {
     std::map<NumDim, std::vector<Range>> ranges;
     std::optional<int> yearFrom, yearTo;
     // Cameras left out of the practice, and cameras the photographer owns. A photo without a known
-    // camera is never removed by either: it is often the photographer's own.
+    // camera is never removed by either (it is often the photographer's own), unless `dropUnknownCamera`
+    // asks for the owned cameras alone: then only photos of an owned camera stay.
     std::vector<std::string> excludedCameras;
     std::vector<std::string> ownedCameras;
+    bool dropUnknownCamera = false;
 };
 
 // The rows (indices into the dataset) that pass a filter, in dataset order.
@@ -74,14 +76,15 @@ struct Counts {
     std::size_t known = 0;
     std::size_t absent = 0;
     std::size_t unusable = 0;
+    std::size_t outside = 0;  // histograms only: known values that fall in no bucket, so in no row
 };
 
 // One row per value, most frequent first, equal counts in label order (byte order, not locale).
 Counts countBy(const Dataset& data, const Selection& selection, Dim dim);
 
 // One row per non-empty bucket, in bucket order. Empty `ranges` means defaultRanges(dim). A value is
-// counted in the first bucket that holds it; a known value outside every bucket is known but listed
-// nowhere.
+// counted in the first bucket that holds it; a known value outside every bucket is counted in `known` and
+// in `outside`, and in no row.
 Counts histogram(const Dataset& data, const Selection& selection, NumDim dim,
                  const std::vector<Range>& ranges = {});
 

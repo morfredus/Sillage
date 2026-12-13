@@ -232,6 +232,10 @@ void walk(const std::string& folder, const ScanOptions& options, ScanResult& res
         const std::string dir = std::move(pending.back());
         pending.pop_back();
         std::wstring pattern = wide(dir);
+        if (pattern.empty()) {  // a folder name that cannot be converted: it is not listed, and the walk says so
+            res.error = first ? "cannot read the folder: its name cannot be converted" : "walk interrupted: a folder name cannot be converted";
+            return;
+        }
         for (wchar_t& c : pattern)
             if (c == L'/') c = L'\\';
         if (pattern.size() >= 240 && pattern.compare(0, 2, L"\\\\") != 0) pattern = L"\\\\?\\" + pattern;  // long paths

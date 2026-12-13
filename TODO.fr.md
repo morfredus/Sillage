@@ -2,18 +2,6 @@
 
 Ce qui est prévu, sans ordre fixe. Version anglaise : [TODO.md](TODO.md).
 
-## Une zone de recherche dans le panneau de filtres
-
-Une catégorie qui a beaucoup de valeurs devient difficile à parcourir. Sous le nom d'une catégorie, une zone de recherche
-où l'on tape le début d'un nom réduit la liste aux valeurs qui correspondent. Les valeurs affichées restent cochables, et
-une valeur cochée le reste, et reste comptée dans le titre, quand la recherche la cache.
-
-- Seulement pour les catégories qui peuvent avoir beaucoup de valeurs : boîtier, objectif et type de fichier. Pas pour celles
-  qui n'ont que quelques valeurs fixes (type d'objectif, fichiers de la prise de vue, source des métadonnées, retouchée,
-  note).
-- Retenue et rejetée deviennent une seule catégorie nommée « Drapeau » (« Flag » dans l'interface anglaise de Lightroom), avec
-  deux cases, « Sélectionnée » et « Rejetée », au lieu de deux catégories de deux valeurs chacune.
-
 ## Vocabulaire des catalogueurs
 
 Les mots du programme devraient être ceux que les photographes connaissent déjà de Lightroom, darktable, digiKam, Capture One
@@ -36,6 +24,8 @@ photos faites avec du matériel prêté, ce qui fausse les statistiques d'une pr
 - Une valeur qui n'est plus dans le catalogue (un boîtier disparu) doit être montrée, sans jamais faire planter la page.
 - Dans la fenêtre : une liste en haut du panneau de filtres avec enregistrer, renommer et supprimer, et une entrée du menu
   Affichage.
+- Le moteur a l'option `drop_unknown_camera` pour « mes boîtiers seulement » : un filtre de matériel enregistré doit la
+  poser, et la page dit si les photos sans boîtier connu sont gardées.
 - Un filtre dit quel matériel ou quel thème est regardé ; la période est un choix à part (les cases d'années), donc un
   filtre peut être enregistré avec une période, mais les deux restent deux notions.
 
@@ -64,34 +54,12 @@ gèrent pas.
 - Les sujets et les contextes dans la page.
 - La balise du style d'image chez Canon n'est pas encore vérifiée.
 
-## Corrections issues d'une relecture du code
+## Reste d'une relecture du code
 
-Une relecture du moteur et des fournisseurs a trouvé le code soigné (toutes les requêtes SQL sont paramétrées, une marche
-incomplète n'est jamais rapportée comme complète, le quoting Windows et les chemins longs sont gérés, l'interface C ne lève
-rien à travers sa frontière) et a listé les points ci-dessous. Les points 3 et 4 ont été confirmés en lisant le code ; les
-autres sont à confirmer avant de corriger.
-
-1. **Erreurs d'écriture SQLite silencieuses** (le plus important). Dans `indexer.cpp` et `catalog.cpp`, presque aucun
-   résultat d'écriture n'est vérifié : `begin()` dans `refreshContexts` et avant `markMissing`, `insertFile`, `updateFile` et
-   `commit()`, et `error_` n'est jamais lu. Un disque plein ou une base verrouillée termine le passage en « done » avec des
-   données manquantes et sans trace. Compter les écritures en échec dans le résultat du passage (`IndexResult`, `RunCounts`)
-   et les journaliser.
-2. **`addFolder` peut renvoyer un mauvais id.** Après un `INSERT` en échec, `sqlite3_last_insert_rowid()` garde la ligne de
-   l'insertion précédente. Vérifier l'erreur avant de le lire, ici et dans `startRun` (et pour l'id de version du catalogue).
-3. **Un nom de fichier avec un retour à la ligne peut casser le flux d'ExifTool sous POSIX.** Dans `session.cpp`, les
-   arguments partent un par ligne (`payload += a + "\n"`), donc un fichier nommé `x\n-execute42\n` pourrait désynchroniser le
-   protocole `-stay_open`. Refuser ces chemins, ou les échapper.
-4. **`widen()` échoue en silence sous Windows.** Dans `process_win.cpp`, si `MultiByteToWideChar` échoue, `n` vaut 0 et le
-   chemin devient une chaîne vide sans erreur. Pareil pour `wide()` de `scanner.cpp`. Renvoyer une erreur ou un optional.
-5. **Une photo de boîtier inconnu passe les filtres de boîtier.** Dans `select()` (`analysis.cpp`), `excludedCameras` et
-   `ownedCameras` ne s'appliquent qu'aux lignes dont le boîtier est connu, donc une photo sans boîtier passe « mes boîtiers
-   seulement ». Cela contredit l'usage principal des filtres enregistrés (« n'analyser que le matériel possédé ») : à décider
-   explicitement, et à dire dans la page.
-6. **Les valeurs connues hors des plages sont invisibles.** `histogram()` compte une valeur connue dans `known` mais, si elle
-   tombe dans aucune plage, elle n'apparaît nulle part dans `rows` : « 500 photos connues » à côté de plages qui en totalisent
-   490. Ajouter une plage explicite « hors plage ».
-
-Mineurs :
+Une relecture du moteur et des fournisseurs a trouvé le code soigné. Ses points principaux (écritures dans le catalogue
+échouées sans trace, id de ligne périmé après un `INSERT` en échec, chemin qui ne se convertit pas sous Windows, valeurs
+connues hors des plages, photos sans boîtier qui passent « mes boîtiers seulement ») sont corrigés en 0.11.0-beta.3. Un nom
+de fichier avec un retour à la ligne était déjà refusé avant d'arriver à ExifTool (`exifPathProblem`). Ce qui reste :
 
 - `ChildProcess::read` sous Windows interroge avec `PeekNamedPipe` et `Sleep(2)` : simple, mais consomme un peu de processeur
   pendant les lectures ; un thread bloquant ou `CancelIoEx` serait plus propre.
@@ -102,6 +70,20 @@ Mineurs :
 - `Stmt` est préparé de nouveau à chaque appel : négligeable sur un poste de bureau, à garder en tête pour un import de
   millions de lignes.
 - `medianOf` trie une copie ; `std::nth_element` serait linéaire (sans effet visible ici).
+
+## Mesures de référence
+
+Sillage 0.11.0-beta.2 sur un Lenovo Legion 5 (82JY, 17ACH6H) : AMD Ryzen 7 5800H (8 cœurs, 16 threads), 32 Go de RAM, deux SSD
+NVMe (WD Black SN750 SE 1 To et SN770 2 To), Windows 11. Une base pour comparer les points de performance.
+
+- La photothèque : 1 203 dossiers, 62 930 fichiers, dont 26 203 photos.
+- Scan : 22 min 52 s.
+- Les photos sont sur le disque local C: du Legion, lues directement.
+- La même photothèque a pris environ 7 h avec morfPhoto sur un Raspberry Pi 4 : l'indexation tourne sur le Pi et lit les photos
+  de C: par le réseau, ce qui s'ajoute au matériel moins performant (les deux durées ne comparent donc pas les programmes à
+  conditions égales).
+- La réindexation est différentielle et quasi immédiate : moins de 1 min quand un gros dossier est ajouté.
+- L'ouverture de Sillage et la lecture du catalogue sont immédiates. Les filtres répondent instantanément.
 
 ## Divers
 

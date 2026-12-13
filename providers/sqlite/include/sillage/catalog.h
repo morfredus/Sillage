@@ -53,8 +53,12 @@ class Catalog {
 public:
     explicit Catalog(Database& db) : db_(db) {}
     const std::string& error() const { return error_; }
+    // How many statements, openings and closings of a transaction failed since this object was made. A pass reads it to say that
+    // the catalog is incomplete (a full disk, a catalog locked by another program) instead of ending "done" with data missing.
+    int failedWrites() const { return failures_; }
 
-    // Folders. `addFolder` returns the id of an existing folder with the same path, or creates it.
+    // Folders. `addFolder` returns the id of an existing folder with the same path, or creates it; 0 when it could not.
+
     int addFolder(const std::string& path, const std::string& rootPath, const std::string& label, bool recursive,
                   const std::string& now);
     std::vector<FolderRow> activeFolders();  // enabled and not removed
@@ -74,7 +78,7 @@ public:
     void touchSeen(int fileId, const std::string& now);
     void markMissing(const std::vector<int>& fileIds, const std::string& now);
 
-    // History of the passes.
+    // History of the passes. `startRun` returns 0 when the pass could not be recorded.
     int startRun(const std::string& mode, const std::string& trigger, const std::string& startedAt);
     void finishRun(int runId, const std::string& state, const RunCounts& counts, const std::string& finishedAt);
     void logError(int runId, const std::string& path, const std::string& stage, const std::string& message,
@@ -99,6 +103,7 @@ public:
 private:
     Database& db_;
     std::string error_;
+    int failures_ = 0;
 };
 
 }  // namespace sillage

@@ -88,6 +88,8 @@ void CountsView::refresh() {
         }
     }
     if (hidden > 0) bars.append({tr("Other values (%1)").arg(hidden), others});
+    // Known values that fit no bucket: without this bar the buckets would add up to less than "known".
+    if (counts.outside > 0) bars.append({tr("Outside the ranges"), static_cast<qint64>(counts.outside)});
     chart_->setBars(bars);
 
     const QLocale locale;

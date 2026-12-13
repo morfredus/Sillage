@@ -2,17 +2,6 @@
 
 What is planned, in no fixed order. French version: [TODO.fr.md](TODO.fr.md).
 
-## A search box in the filter panel
-
-A category with many values is hard to go through. Under the name of a category, a search box where the start of a name is
-typed narrows the list to the values that match. The values shown stay tickable, and a value that was ticked stays ticked,
-and counted in the title, when the search hides it.
-
-- Only for the categories that can hold many values: camera, lens and file type. Not for the ones with a few fixed values
-  (lens kind, files of the shot, metadata source, edited, rating).
-- Picked and rejected become one category named "Flag" ("Drapeau" in the French interface of Lightroom), with two
-  boxes, "Picked" and "Rejected" ("Sélectionnée" and "Rejetée" in French), instead of two categories of two values each.
-
 ## Vocabulary of the cataloguers
 
 The words of the program should be the ones photographers already know from Lightroom, darktable, digiKam, Capture One and
@@ -32,6 +21,8 @@ the statistics of a practice.
 - Where to keep it is open: a "My cameras" filter belongs to the person, not to a catalog, but its values come from the catalog.
 - A value that is no longer in the catalog (a camera that is gone) must be shown, never crash the page.
 - In the window: a list at the top of the filter panel with save, rename and delete, and an entry in the View menu.
+- The engine has the option `drop_unknown_camera` for "my cameras only": a saved gear filter must set it, and the page says
+  whether the photos without a known camera are kept.
 - A filter says which gear or theme is looked at; the period is a separate choice (the year boxes), so a filter may be
   saved together with a period, but the two stay two notions.
 
@@ -58,32 +49,12 @@ Contexts are shown today (the `context` dimension, read from the folder context 
 - The subjects and the contexts on the page.
 - The picture style tag of Canon is not checked yet.
 
-## Fixes from a code review
+## Left from a code review
 
-A review of the engine and the providers found the code careful (every SQL query is parameterised, errors never report an
-incomplete pass as complete, Windows quoting and long paths are handled, the C interface does not throw across its border) and
-listed the points below. Points 3 and 4 were confirmed by reading the code; the others are to confirm before fixing.
-
-1. **Silent write errors in SQLite** (the most important). In `indexer.cpp` and `catalog.cpp` almost no write result is
-   checked: `begin()` in `refreshContexts` and before `markMissing`, `insertFile`, `updateFile` and `commit()`, and `error_`
-   is never read. A full disk or a locked database ends the pass as "done" with data missing and no trace. Count the failed
-   writes in the result of the pass (`IndexResult`, `RunCounts`) and log them.
-2. **`addFolder` may return a wrong id.** After a failed `INSERT`, `sqlite3_last_insert_rowid()` still holds the row of the
-   previous insert. Check the error before reading it, here and in `startRun` (and for the version id in the catalog).
-3. **A file name with a newline can break the ExifTool stream on POSIX.** In `session.cpp` the arguments go one per line
-   (`payload += a + "\n"`), so a file named `x\n-execute42\n` could desynchronise the `-stay_open` protocol. Refuse such
-   paths, or escape them.
-4. **`widen()` fails silently on Windows.** In `process_win.cpp`, if `MultiByteToWideChar` fails, `n` is 0 and the path
-   becomes an empty string without an error. Same in `wide()` of `scanner.cpp`. Return an error or an optional.
-5. **Photos of an unknown camera pass the camera filters.** In `select()` (`analysis.cpp`) `excludedCameras` and
-   `ownedCameras` apply only to rows where the camera is known, so a photo without a camera passes "my cameras only". This
-   contradicts the main use of the saved filters ("analyse only the gear a person owns"): decide it explicitly, and say it on
-   the page.
-6. **Known values outside the buckets are invisible.** `histogram()` counts a known value in `known` but, if it falls in no
-   bucket, it shows nowhere in `rows`: "500 known photos" next to buckets that add up to 490. Add an explicit "out of range"
-   bucket.
-
-Minor:
+A review of the engine and the providers found the code careful. Its main points (writes to the catalog that failed without
+a trace, a stale row id after a failed insert, a path that fails to convert on Windows, known values outside the buckets,
+photos without a camera passing "my cameras only") are fixed in 0.11.0-beta.3. A file name with a newline was already
+refused before it reaches ExifTool (`exifPathProblem`). What is left:
 
 - `ChildProcess::read` on Windows polls with `PeekNamedPipe` and `Sleep(2)`: simple, burns a little CPU during reads; a
   blocking thread or `CancelIoEx` would be cleaner.
@@ -93,6 +64,20 @@ Minor:
   cost; an option could skip it.
 - `Stmt` is prepared again at every call: negligible on a desktop, to remember for an import of millions of rows.
 - `medianOf` sorts a copy; `std::nth_element` would be linear (no visible effect here).
+
+## Reference measurements
+
+Sillage 0.11.0-beta.2 on a Lenovo Legion 5 (82JY, 17ACH6H): AMD Ryzen 7 5800H (8 cores, 16 threads), 32 GB of RAM, two NVMe
+SSDs (WD Black SN750 SE 1 TB and SN770 2 TB), Windows 11. A baseline to compare the performance items with.
+
+- The library: 1,203 folders, 62,930 files, of which 26,203 photos.
+- Scan: 22 min 52 s.
+- The photos are on the local C: drive of the Legion, read directly.
+- The same library took about 7 h with morfPhoto on a Raspberry Pi 4: the indexation runs on the Pi and reads the photos of
+  C: over the network, which adds to the slower hardware (so the two durations are not a like-for-like comparison of the
+  programs).
+- Reindexing is differential and almost immediate: under 1 min when a big folder is added.
+- Opening Sillage and reading the catalog: immediate. The filters answer instantly.
 
 ## Other
 

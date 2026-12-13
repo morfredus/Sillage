@@ -22,6 +22,10 @@ For each active folder, in order:
 
 - **Mark files gone after a partial walk.** If the source vanishes mid-pass, or the file system fails, the folder
   is left as it is and the pass ends "interrupted". The same goes for a root that is unreachable from the start.
+- **Report a pass as done when the catalog refused writes.** A write that fails (a full disk, a catalog locked by another
+  program) is counted, and the pass ends "incomplete" with `writeFailures` and the count of errors raised; after 25 failures
+  it gives up, as reading the rest for nothing could take hours. A pass that cannot even be recorded in the catalog ends
+  "failed" and reads nothing.
 - **Hold the base locked while ExifTool works.** Writes go by batches (200 files or one second), and a batch is
   closed around each slow read, so another program can write between two files.
 - **Change a photo or a sidecar.** The pass only reads them.

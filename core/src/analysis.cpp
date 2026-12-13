@@ -301,6 +301,8 @@ Selection select(const Dataset& data, const Filter& filter) {
             if (excluded.count(camera) != 0 || (hasOwned && owned.count(camera) == 0)) {
                 pass = false;
             }
+        } else if (pass && hasOwned && filter.dropUnknownCamera) {
+            pass = false;
         }
         for (std::size_t r = 0; pass && r < rangeTests.size(); ++r) {
             const Column<double>& col = *rangeTests[r].first;
@@ -366,12 +368,10 @@ Counts histogram(const Dataset& data, const Selection& selection, NumDim dim,
         } else {
             ++result.known;
             const double v = col.value(i);
-            for (std::size_t b = 0; b < buckets.size(); ++b) {
-                if (v >= buckets[b].min && v <= buckets[b].max) {
-                    ++perBucket[b];
-                    break;
-                }
-            }
+            std::size_t b = 0;
+            while (b < buckets.size() && !(v >= buckets[b].min && v <= buckets[b].max)) ++b;
+            if (b < buckets.size()) ++perBucket[b];
+            else ++result.outside;
         }
     }
     for (std::size_t b = 0; b < buckets.size(); ++b) {

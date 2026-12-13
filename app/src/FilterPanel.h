@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #pragma once
 
+#include <QHash>
+#include <QString>
 #include <QWidget>
 
 #include "sillage/engine.h"
@@ -9,6 +11,7 @@ class QPushButton;
 class QSpinBox;
 class QTreeWidget;
 class QLabel;
+class QTreeWidgetItem;
 
 namespace sillage::app {
 
@@ -34,6 +37,7 @@ private:
     void populate();
     void retranslate();
     void refreshTitles();
+    void applySearch(QTreeWidgetItem* group);
 
     const Engine* engine_ = nullptr;
     QTreeWidget* tree_ = nullptr;
@@ -41,6 +45,7 @@ private:
     QSpinBox* from_ = nullptr;
     QSpinBox* to_ = nullptr;
     QPushButton* reset_ = nullptr;
+    QHash<int, QString> searches_;  // what was typed in the search box of each group, by group
     bool populating_ = false;
 };
 
