@@ -30,7 +30,7 @@ struct ScanOptions {
     bool recursive = true;
     bool collectSidecars = true;
     // Extensions (lowercase, with the dot) kept as sidecar files. Reading them is another provider's work.
-    std::vector<std::string> sidecarExtensions = {".xmp", ".dop", ".pp3"};
+    std::vector<std::string> sidecarExtensions = {".xmp", ".dop", ".pp3", ".arp"};
     // Asked every `checkEvery` entries: false means the source went away (a network share, a removable
     // disk), and the walk stops at once and reports itself incomplete, so no file is taken for gone.
     std::function<bool()> stillAvailable;
@@ -52,6 +52,11 @@ std::string fileTypeFor(const std::string& extension);
 std::optional<std::int64_t> fileModifiedTime(const std::string& path);
 // Is it an extension the engine indexes as an image (a RAW or one of the explicit types).
 bool isImageExtension(const std::string& extension);
+
+// A path the way the catalog keeps it: forward slashes, one slash between two names and none at the end (the root of a drive
+// or of the system stays whole, a network path keeps its two leading slashes), a relative path made whole from the folder the
+// program runs in, a Windows drive letter in capitals. Elsewhere than Windows a backslash is a letter of a name and is kept. The same text whoever gives the path: the program, the command line or another program that uses the engine.
+std::string normalizedPath(const std::string& path);
 
 // Is `candidate` the root or under one of `roots`, once both are made absolute and cleaned (`..` removed,
 // links resolved where they exist). Case-insensitive on Windows.

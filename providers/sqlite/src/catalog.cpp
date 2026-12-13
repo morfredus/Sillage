@@ -1,63 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "sillage/catalog.h"
 
-#include <sqlite3.h>
-
 #include <nlohmann/json.hpp>
-#include <variant>
 
 #include "sillage/text.h"
+#include "statement.h"
 
 namespace sillage {
 
 namespace {
 
-using Bind = std::variant<std::nullptr_t, std::int64_t, double, std::string>;
+using sqlite_internal::Bind;
+using sqlite_internal::Stmt;
 
 Bind optStr(const std::optional<std::string>& v) { return v ? Bind(*v) : Bind(nullptr); }
 Bind optDbl(const std::optional<double>& v) { return v ? Bind(*v) : Bind(nullptr); }
 Bind optInt(const std::optional<int>& v) { return v ? Bind(static_cast<std::int64_t>(*v)) : Bind(nullptr); }
 Bind optBool(const std::optional<bool>& v) { return v ? Bind(static_cast<std::int64_t>(*v ? 1 : 0)) : Bind(nullptr); }
 Bind num(std::int64_t v) { return Bind(v); }
-
-// One prepared statement, bound, run. Rows are handed to `onRow` when it is given.
-class Stmt {
-public:
-    Stmt(sqlite3* db, const std::string& sql, const std::vector<Bind>& binds) : db_(db) {
-        rc_ = sqlite3_prepare_v2(db, sql.c_str(), -1, &st_, nullptr);
-        for (std::size_t i = 0; rc_ == SQLITE_OK && i < binds.size(); ++i) {
-            const int n = static_cast<int>(i) + 1;
-            const Bind& b = binds[i];
-            if (std::holds_alternative<std::nullptr_t>(b)) rc_ = sqlite3_bind_null(st_, n);
-            else if (std::holds_alternative<std::int64_t>(b)) rc_ = sqlite3_bind_int64(st_, n, std::get<std::int64_t>(b));
-            else if (std::holds_alternative<double>(b)) rc_ = sqlite3_bind_double(st_, n, std::get<double>(b));
-            else rc_ = sqlite3_bind_text(st_, n, std::get<std::string>(b).c_str(), -1, SQLITE_TRANSIENT);
-        }
-    }
-    ~Stmt() { sqlite3_finalize(st_); }
-    Stmt(const Stmt&) = delete;
-    Stmt& operator=(const Stmt&) = delete;
-    bool ok() const { return rc_ == SQLITE_OK; }
-    bool row() { return ok() && sqlite3_step(st_) == SQLITE_ROW; }
-    // Runs it to the end; false with the engine's message when it fails.
-    bool run(std::string* error) {
-        if (!ok()) { *error = sqlite3_errmsg(db_); return false; }
-        const int rc = sqlite3_step(st_);
-        if (rc != SQLITE_DONE && rc != SQLITE_ROW) { *error = sqlite3_errmsg(db_); return false; }
-        return true;
-    }
-    std::string text(int i) const {
-        const unsigned char* t = sqlite3_column_text(st_, i);
-        return t ? std::string(reinterpret_cast<const char*>(t), static_cast<std::size_t>(sqlite3_column_bytes(st_, i))) : std::string();
-    }
-    std::int64_t integer(int i) const { return sqlite3_column_int64(st_, i); }
-    bool isNull(int i) const { return sqlite3_column_type(st_, i) == SQLITE_NULL; }
-
-private:
-    sqlite3* db_;
-    sqlite3_stmt* st_ = nullptr;
-    int rc_ = SQLITE_ERROR;
-};
 
 }  // namespace
 
@@ -70,8 +30,14 @@ private:
 int Catalog::addFolder(const std::string& path, const std::string& rootPath, const std::string& label, bool recursive,
                        const std::string& now) {
     {
-        Stmt q(db_.handle(), "SELECT id, deleted_at FROM folders WHERE path = ?", {Bind(path)});
-        if (q.row()) {
+        // A folder is found whatever the case of its name on Windows, where `Photos` and `photos` are one folder.
+#ifdef _WIN32
+        const char* find = "SELECT id, deleted_at FROM folders WHERE path = ? COLLATE NOCASE";
+#else
+        const char* find = "SELECT id, deleted_at FROM folders WHERE path = ?";
+#endif
+        Stmt q(db_.handle(), find, {Bind(path)});
+        if (q.next()) {
             const int id = static_cast<int>(q.integer(0));
             const bool removed = !q.isNull(1);
             if (removed) restoreFolder(id);  // asking for a folder again is watching it again
@@ -90,7 +56,7 @@ std::vector<FolderRow> Catalog::activeFolders() {
     std::vector<FolderRow> out;
     Stmt q(db_.handle(), "SELECT id, path, root_path, recursive, enabled, removable FROM folders "
                          "WHERE enabled = 1 AND deleted_at IS NULL", {});
-    while (q.row()) out.push_back({static_cast<int>(q.integer(0)), q.text(1), q.text(2), q.integer(3) != 0, q.integer(4) != 0, q.integer(5) != 0});
+    while (q.next()) out.push_back({static_cast<int>(q.integer(0)), q.text(1), q.text(2), q.integer(3) != 0, q.integer(4) != 0, q.integer(5) != 0});
     return out;
 }
 
@@ -99,7 +65,7 @@ std::vector<FolderInfo> Catalog::allFolders() {
     Stmt q(db_.handle(), "SELECT f.id, f.path, f.root_path, f.recursive, f.deleted_at, f.last_scan_at, "
                          "(SELECT COUNT(*) FROM files x WHERE x.folder_id = f.id AND x.state = 'present') "
                          "FROM folders f ORDER BY f.path", {});
-    while (q.row()) out.push_back({static_cast<int>(q.integer(0)), q.text(1), q.text(2), q.integer(3) != 0, q.text(4), q.text(5), q.integer(6)});
+    while (q.next()) out.push_back({static_cast<int>(q.integer(0)), q.text(1), q.text(2), q.integer(3) != 0, q.text(4), q.text(5), q.integer(6)});
     return out;
 }
 
@@ -128,7 +94,7 @@ void Catalog::setFolderScanned(int folderId, const std::string& when) {
 std::unordered_map<std::string, KnownFile> Catalog::knownFiles(int folderId) {
     std::unordered_map<std::string, KnownFile> out;
     Stmt q(db_.handle(), "SELECT id, path, size, mtime, state FROM files WHERE folder_id = ?", {num(folderId)});
-    while (q.row()) out[q.text(1)] = {static_cast<int>(q.integer(0)), q.integer(2), q.integer(3), q.text(4)};
+    while (q.next()) out[q.text(1)] = {static_cast<int>(q.integer(0)), q.integer(2), q.integer(3), q.text(4)};
     return out;
 }
 
@@ -197,13 +163,13 @@ void Catalog::logError(int runId, const std::string& path, const std::string& st
 
 std::int64_t Catalog::lastFilesSeen() {
     Stmt q(db_.handle(), "SELECT files_seen FROM index_runs ORDER BY id DESC LIMIT 1", {});
-    return q.row() ? q.integer(0) : -1;
+    return q.next() ? q.integer(0) : -1;
 }
 
 std::unordered_map<std::string, std::int64_t> Catalog::knownContextMtimes() {
     std::unordered_map<std::string, std::int64_t> out;
     Stmt q(db_.handle(), "SELECT directory, source_mtime FROM folder_contexts", {});
-    while (q.row()) out[q.text(0)] = q.integer(1);
+    while (q.next()) out[q.text(0)] = q.integer(1);
     return out;
 }
 
@@ -228,13 +194,13 @@ std::unordered_map<std::string, LibraryState> Catalog::libraryState(int folderId
     std::unordered_map<std::string, LibraryState> out;
     Stmt q(db_.handle(), "SELECT f.path, f.id, lf.fingerprint FROM files f LEFT JOIN library_files lf ON lf.file_id = f.id "
                          "WHERE f.folder_id = ?", {num(folderId)});
-    while (q.row()) out[q.text(0)] = {static_cast<int>(q.integer(1)), q.text(2)};
+    while (q.next()) out[q.text(0)] = {static_cast<int>(q.integer(1)), q.text(2)};
     return out;
 }
 
 std::string Catalog::rawExif(int fileId) {
     Stmt q(db_.handle(), "SELECT raw_exif FROM files WHERE id = ?", {num(fileId)});
-    return q.row() ? q.text(0) : std::string();
+    return q.next() ? q.text(0) : std::string();
 }
 
 void Catalog::writeLibrary(int fileId, const std::string& fingerprint, const LibraryResult& r) {

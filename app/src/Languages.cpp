@@ -88,13 +88,19 @@ QString qtTranslationFile(const QString& code) {
     return {};
 }
 
+void applyLocale(const QString& code) { QLocale::setDefault(QLocale(code)); }
+
 bool applyLanguage(const QString& code) {
+    // The locale first: the windows retranslate while the translators are installed, and format their months and numbers then.
+    const QLocale previous;
+    applyLocale(code);
     remove(installed());
     remove(installedQt());
     if (code != QLatin1String(kSource)) {
         auto* t = new QTranslator;
         if (!t->load(qmPath(code))) {
             delete t;
+            QLocale::setDefault(previous);
             return false;
         }
         QCoreApplication::installTranslator(t);

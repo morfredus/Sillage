@@ -15,12 +15,6 @@ namespace sillage::detail {
 // Largest sidecar read: an XMP is a few tens of KB, a few MB with the whole development history.
 constexpr std::size_t kMaxSidecarBytes = 16u * 1024 * 1024;
 
-inline std::optional<std::string> nonEmpty(std::string_view s) {
-    std::string t = text::trim(s);
-    if (t.empty()) return std::nullopt;
-    return t;
-}
-
 // Trimmed, empty ones dropped, duplicates removed, order kept.
 inline std::vector<std::string> cleaned(const std::vector<std::string>& in) {
     std::vector<std::string> out;

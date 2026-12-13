@@ -76,7 +76,7 @@ struct Named {
     const char* name;
 };
 const Named kFields[] = {
-    {"taken_at", QT_TRANSLATE_NOOP("Labels", "Date taken")},
+    {"taken_at", QT_TRANSLATE_NOOP("Labels", "Capture date")},
     {"camera", QT_TRANSLATE_NOOP("Labels", "Camera")},
     {"lens", QT_TRANSLATE_NOOP("Labels", "Lens")},
     {"focal_length", QT_TRANSLATE_NOOP("Labels", "Focal length")},

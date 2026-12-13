@@ -46,6 +46,11 @@ Une requête est un objet JSON, une réponse est un objet JSON, sur une seule li
 | `excluded_cameras`, `owned_cameras` | boîtiers écartés de la pratique, boîtiers possédés ; une photo sans boîtier connu n'est jamais écartée par l'un ni l'autre |
 | `drop_unknown_camera` | `true` avec `owned_cameras` : les photos sans boîtier connu sont écartées aussi, donc seules restent les photos d'un boîtier possédé (`false` par défaut) |
 
+Un filtre sur une dimension ne garde que les photos dont la valeur est connue : une photo sans boîtier connu ne passe jamais
+`filters.camera`, quels que soient les choix. C'est ainsi que s'écrit « mes boîtiers » dans la fenêtre (les boîtiers sont
+cochés, et le filtre est enregistré). `owned_cameras` est un autre mécanisme, gardé pour les résultats de morfAnalytics : il
+écarte les photos des autres boîtiers mais garde celles sans boîtier connu, sauf si `drop_unknown_camera` dit le contraire.
+
 Les choix sont des libellés (texte, entiers, `true` ou `false`) : une requête écrite pour un jeu de
 données se lit pareil sur un autre. Un filtre mal orthographié est une erreur, jamais un filtre vide.
 
@@ -62,10 +67,11 @@ Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `yea
 | `count` | `query` | `total`, et par dimension combien de photos ont l'information |
 | `histogram` | `query`, `dim`, `ranges` facultatif | `total`, `known`, `absent`, `unusable`, `outside` (valeurs connues dans aucune tranche), `rows` de `{key, count}` (avec `min`, `max` pour les tranches numériques) |
 | `matrix` | `query`, `rows`, `cols`, `measure` facultatif | `rows`, `cols`, `cells[ligne][colonne]` de `{photos, value, known, total}`, `classified`, `unclassified` |
-| `summary` | `query` | médianes, taux, note moyenne, et focales, objectifs, mots-clés, logiciels, étiquettes les plus fréquents |
+| `summary` | `query` | médianes, taux, note moyenne, et focales, objectifs, mots-clés, logiciels, labels les plus fréquents |
 | `compare` | `query_a`, `query_b` | `a` et `b`, deux résumés calculés de la même façon |
 | `profile` | `query` | la pratique du photographe, voir plus bas |
-| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`) et `groups` (`group`, `fields`, `complete`, `empty`) |
+| `profile_changes` | `query_a`, `query_b` | `changes` : ce qui a bougé dans la pratique de `query_a` à `query_b`, voir plus bas |
+| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`) et `groups` (`group`, `fields`, `complete`, `empty`) |
 
 Mesures : `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
 `median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Les taux vont de 0 à 1.
@@ -95,6 +101,30 @@ jamais 0.
   avec leurs cases vides conservées pour qu'un mois calme se lise comme un trou ; `active_days` et
   `shots_per_active_day` (la médiane).
 - **Matériel** : `cameras` et `lenses`, les huit plus utilisés, chacun avec `shots`, `first_year` et `last_year`.
+- **Sujets et contextes** : `subjects` et `contexts`, comptés comme n'importe quelle catégorie, sur les prises de vue.
+- **Observations** : `observations`, une liste de chiffres que la pratique montre, chacun avec `kind`, `subject`, `value`,
+  `share` (0 à 1), `expected` (la part si les prises de vue étaient réparties uniformément, 0 quand cette référence n'a pas de
+  sens) et `shots` (ce sur quoi la part est comptée). Un chiffre n'est pas donné en dessous de 30 prises de vue ; un genre est
+  absent quand ses données manquent. Les genres : `aperture` (`value` est l'ouverture la plus utilisée, au dixième),
+  `zoom_ends` (`subject` est le zoom aux plus nombreuses prises de vue, `share` la part faite dans les 15 % extrêmes de la
+  plage de focales où il a servi, à chaque bout ; 30 % si l'usage était uniforme), `season` (`value` est le premier des trois
+  mois consécutifs aux plus nombreuses prises de vue, de 1 à 12, décembre enchaîne sur janvier ; `expected` 25 %), `weekend`
+  (la part faite un samedi ou un dimanche ; `expected` 2/7) et `main_camera` (`subject` est le boîtier aux plus nombreuses
+  prises de vue, `value` le nombre de boîtiers qui en portent au moins 5 %). Le moteur rend des chiffres, jamais des phrases :
+  les mots appartiennent au programme qui les montre.
+
+### Changements de profil
+
+`profile_changes` compare la pratique dans deux ensembles de prises de vue, en général deux périodes (`query_a` est la plus
+ancienne, `query_b` la plus récente ; chacune est une `query` avec ses propres filtres, par exemple deux plages de `year`).
+Il rend `changes`, une liste dans un ordre fixe de ce qui a bougé, chacun avec `kind`, `before`, `after`, `subject_before`,
+`subject_after`, `shots_before` et `shots_after` (ce sur quoi le chiffre est compté). Un changement n'est listé que si les
+deux côtés reposent sur au moins 30 prises de vue et que le chiffre a bougé. Les genres : `focal_length` (équivalent 35 mm),
+`aperture` et `iso` (la médiane, dans `before` et `after`, quand elle diffère), `main_camera`, `main_lens` et
+`exposure_mode` (le plus utilisé, dans `subject_before` et `subject_after`, quand il a changé ; `shots_*` sont ses prises de
+vue) et `edited` (la part de prises de vue retouchées, de 0 à 1, quand elle a bougé de cinq points ou plus). La liste est
+vide quand rien n'a assez bougé, ou qu'un côté a trop peu de prises de vue. Tous les autres chiffres sont le `profile` de
+chaque requête.
 
 Le moteur ne qualifie jamais un tempérament : il rapporte ce que montrent les métadonnées et laisse la lecture à la
 personne. Le mode d'exposition, le style d'image et la correction viennent des données de prise de vue des fichiers ;
@@ -104,7 +134,8 @@ un catalogue indexé avant qu'elles soient demandées doit être réindexé en e
 
 `quality` dit, pour les photos retenues, ce que chaque champ contient vraiment, dans les trois états
 d'une valeur : `known` (connue), `absent` (personne ne l'a donnée) et `unusable` (donnée mais illisible).
-Pour chaque champ, les trois nombres font `photos`. Les champs arrivent dans un ordre fixe, en trois groupes :
+Pour chaque champ, les trois nombres font `photos`, et `known_rate` est `known` sur `photos` (de 0 à 1, 0 sans photo) : la part
+est calculée par le moteur, une fenêtre ne fait que l'écrire. Les champs arrivent dans un ordre fixe, en trois groupes :
 
 - `shooting` : `taken_at`, `camera`, `lens`, `focal_length`, `aperture`, `iso`, `shutter_speed_s` ;
 - `place` : `latitude`, `longitude` ;

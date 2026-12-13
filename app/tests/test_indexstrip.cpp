@@ -126,7 +126,22 @@ int main(int argc, char** argv) {
     }
 
     // ---- The window that chooses: Start hands the choices over, Cancel hands nothing.
-    CHECK_EQ(savedProviders().size(), 5);
+    CHECK_EQ(savedProviders().size(), 6);
+    CHECK(savedProviders().contains(QStringLiteral("art")));
+    {
+        // A list saved before ART existed gets it once; unticking it afterwards sticks; an empty list (library off) stays empty.
+        QSettings settings;
+        settings.setValue(QStringLiteral("indexProvidersArtOffered"), false);
+        settings.setValue(QStringLiteral("indexProviders"), QStringList{QStringLiteral("darktable"), QStringLiteral("xmp")});
+        CHECK(savedProviders().contains(QStringLiteral("art")) && savedProviders().size() == 3);
+        settings.setValue(QStringLiteral("indexProviders"), QStringList{QStringLiteral("darktable")});
+        CHECK(!savedProviders().contains(QStringLiteral("art")));
+        settings.setValue(QStringLiteral("indexProvidersArtOffered"), false);
+        settings.setValue(QStringLiteral("indexProviders"), QStringList{});
+        CHECK(savedProviders().isEmpty());
+        settings.remove(QStringLiteral("indexProviders"));
+        settings.remove(QStringLiteral("indexProvidersArtOffered"));
+    }
     CHECK(savedIndexRequest(QStringLiteral("x.db")).exiftool.isEmpty());
     const fs::path watched = root / "to-index";
     fs::create_directories(watched);
@@ -142,7 +157,7 @@ int main(int argc, char** argv) {
         const IndexRequest chosen = dialog.request();
         CHECK_EQ(chosen.folders.size(), 1);
         CHECK(chosen.catalog.endsWith(QStringLiteral("choice.db")));
-        CHECK_EQ(chosen.providers.size(), 5);
+        CHECK_EQ(chosen.providers.size(), 6);
         CHECK(!chosen.full);
     }
     {

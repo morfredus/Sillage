@@ -12,6 +12,7 @@ target_compile_definitions(test_version PRIVATE SILLAGE_EXPECTED_VERSION="${SILL
 
 sillage_add_test(test_datetime core/test_datetime.cpp sillage::core)
 sillage_add_test(test_dataset core/test_dataset.cpp sillage::core)
+sillage_add_test(test_text core/test_text.cpp sillage::core)
 sillage_add_test(test_json_dataset providers/test_json_dataset.cpp sillage::json_dataset)
 sillage_add_test(test_analysis core/test_analysis.cpp sillage::core)
 sillage_add_test(test_profile core/test_profile.cpp sillage::core sillage::exiftool)
@@ -70,6 +71,6 @@ sillage_add_test(test_context providers/test_context.cpp sillage::context)
 sillage_add_test(test_indexer index/test_indexer.cpp sillage::index)
 
 # The command line end to end: index a folder into a catalog, then analyse straight from it.
-sillage_add_test(test_cli_index index/test_cli_index.cpp sillage::exiftool nlohmann_json_vendored)
+sillage_add_test(test_cli_index index/test_cli_index.cpp sillage::exiftool sillage::sqlite nlohmann_json_vendored)
 target_compile_definitions(test_cli_index PRIVATE SILLAGE_CLI_PATH="$<TARGET_FILE:sillage-cli>")
 add_dependencies(test_cli_index sillage-cli)

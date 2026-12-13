@@ -52,12 +52,12 @@ Les dépendances ne vont que vers le bas. La CI compile et teste le moteur sans 
 ## Sidecars
 
 Le moteur n'est lié à aucun logiciel. Un lecteur de sidecar est un fournisseur qui traduit un format en
-champs communs (note, rejet, retouche, sélection, étiquettes de couleur, mots-clés, logiciel auteur), et le
+champs communs (note, rejet, retouche, sélection, labels couleur, mots-clés, logiciel auteur), et le
 moteur fusionne les fournisseurs champ par champ, dans l'ordre choisi par l'utilisateur. Les lecteurs prévus
 en premier sont ceux que morfPhoto a déjà, pour que les résultats restent comparables : darktable, XMP
 générique (le format de la plupart des catalogues et développeurs RAW), DxO PhotoLab, Lightcraft, et le XMP
 embarqué dans le fichier image. Un autre format s'ajoute comme un fournisseur de plus, sans toucher aux
-calculs, dès qu'un vrai fichier existe pour le lire. RawTherapee (`.pp3`) a été ajouté après les autres. Rien
+calculs, dès qu'un vrai fichier existe pour le lire. RawTherapee (`.pp3`) et ART (`.arp`) ont été ajoutés après les autres. Rien
 dans le moteur ne nomme un logiciel particulier en dehors de son fournisseur.
 
 ## Langues

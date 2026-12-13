@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 // Turning an XMP document into what a provider knows (darktable, generic XMP, Lightcraft).
+#include <cmath>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 
@@ -11,9 +13,73 @@ namespace sillage {
 
 using detail::cleaned;
 using detail::isDarktableInternalKeyword;
-using detail::nonEmpty;
 
 namespace {
+
+using json = nlohmann::json;
+
+// Lightcraft keeps every tool in `lc:settings` (a JSON document) and writes all of them, at their default value, for a photo nobody
+// touched, so the file alone is not enough: a photo is edited when a tool the person sets is away from its default. What the
+// program fills in by itself is left out (the sharpening and the color noise reduction it proposes per camera, the white
+// balance read from the file, the lens profile): they differ from one file to the next without anyone touching them.
+// A tool this reader does not know is ignored, so a new version of Lightcraft cannot make a photo look edited.
+const json* at(const json& root, std::initializer_list<const char*> path) {
+    const json* node = &root;
+    for (const char* key : path) {
+        if (!node->is_object()) return nullptr;
+        const auto it = node->find(key);
+        if (it == node->end()) return nullptr;
+        node = &*it;
+    }
+    return node;
+}
+
+bool awayFrom(const json* v, double neutral) { return v && v->is_number() && std::fabs(v->get<double>() - neutral) > 1e-9; }
+bool on(const json* v) { return v && v->is_boolean() && v->get<bool>(); }
+bool filled(const json* v) { return v && v->is_array() && !v->empty(); }
+bool otherThan(const json* v, const char* neutral) { return v && v->is_string() && v->get<std::string>() != neutral; }
+
+// Any number below `node` that is not zero (a group of tools that all rest at zero: light, color, mixer...).
+bool anyMoved(const json* node) {
+    if (!node) return false;
+    if (node->is_number()) return awayFrom(node, 0.0);
+    if (node->is_object() || node->is_array())
+        for (const json& child : *node)
+            if (anyMoved(&child)) return true;
+    return false;
+}
+
+std::optional<bool> lightcraftEdited(const std::string& settings) {
+    const json doc = json::parse(settings, nullptr, false);
+    if (!doc.is_object() || !at(doc, {"light"})) return std::nullopt;   // not the document this reader knows
+    for (const char* group : {"light", "color", "mixer", "bw_mix", "effects", "calibration"})
+        if (anyMoved(at(doc, {group}))) return true;
+    for (const char* tool : {"highlights", "lights", "darks", "shadows"})
+        if (awayFrom(at(doc, {"curve", tool}), 0.0)) return true;
+    for (const char* curve : {"master", "red", "green", "blue"})
+        if (filled(at(doc, {"curve", curve}))) return true;
+    for (const char* wheel : {"shadows", "midtones", "highlights", "global"})
+        if (anyMoved(at(doc, {"grading", wheel})) ) return true;
+    if (awayFrom(at(doc, {"grading", "balance"}), 0.0)) return true;
+    for (const char* tool : {"distortion", "vignetting", "ca_red", "ca_blue", "defringe_purple_amount", "defringe_green_amount"})
+        if (awayFrom(at(doc, {"optics", tool}), 0.0)) return true;
+    for (const char* tool : {"vertical", "horizontal", "rotate", "offset_x", "offset_y"})
+        if (awayFrom(at(doc, {"geometry", tool}), 0.0)) return true;
+    if (awayFrom(at(doc, {"vignette", "amount"}), 0.0) || awayFrom(at(doc, {"grain", "amount"}), 0.0) ||
+        awayFrom(at(doc, {"enhance", "denoise"}), 0.0) || awayFrom(at(doc, {"lens_blur", "amount"}), 0.0))
+        return true;
+    // The crop: a frame smaller than the picture, turned, or flipped.
+    for (const char* edge : {"x0", "y0"})
+        if (awayFrom(at(doc, {"crop", "geometry", "rect", edge}), 0.0)) return true;
+    for (const char* edge : {"x1", "y1"})
+        if (awayFrom(at(doc, {"crop", "geometry", "rect", edge}), 1.0)) return true;
+    if (awayFrom(at(doc, {"crop", "geometry", "angle"}), 0.0) || on(at(doc, {"crop", "flip_h"})) || on(at(doc, {"crop", "flip_v"}))) return true;
+    for (const char* list : {"masks", "spots", "red_eye", "point_colors"})
+        if (filled(at(doc, {list}))) return true;
+    return otherThan(at(doc, {"treatment"}), "color") || otherThan(at(doc, {"wb", "mode"}), "asShot") ||
+           otherThan(at(doc, {"geometry", "upright"}), "off") || on(at(doc, {"optics", "remove_ca"})) ||
+           on(at(doc, {"enhance", "raw_details"})) || on(at(doc, {"enhance", "super_resolution"})) || on(at(doc, {"lens_blur", "enabled"}));
+}
 
 // XMP position: "48,51.123N", "48,51,7N" or a plain decimal.
 std::optional<double> parseGps(const std::string& raw) {
@@ -80,15 +146,15 @@ ProviderRead readSidecarXmp(const XmpDocument& doc, int version) {
     for (const std::string& k : cleaned(keywords))
         if (!isDarktableInternalKeyword(k)) r.keywords.push_back(k);
 
-    r.title = nonEmpty(doc.first("dc:title"));
-    r.description = nonEmpty(doc.first("dc:description"));
+    r.title = text::nonEmpty(doc.first("dc:title"));
+    r.description = text::nonEmpty(doc.first("dc:description"));
     if (const auto it = doc.props.find("dc:creator"); it != doc.props.end()) {
         std::string joined;
         for (const std::string& c : cleaned(it->second)) joined += (joined.empty() ? "" : ", ") + c;
-        r.creator = nonEmpty(joined);
+        r.creator = text::nonEmpty(joined);
     }
-    r.rights = nonEmpty(doc.first("dc:rights"));
-    r.name = nonEmpty(doc.first("darktable:version_name"));
+    r.rights = text::nonEmpty(doc.first("dc:rights"));
+    r.name = text::nonEmpty(doc.first("darktable:version_name"));
 
     // Edited?
     if (dt) {
@@ -113,22 +179,23 @@ ProviderRead readSidecarXmp(const XmpDocument& doc, int version) {
 ProviderRead readSidecarLightcraft(const XmpDocument& doc, int version) {
     ProviderRead r;
     r.version = version;
-    if (!doc.ok || !doc.has("lc:flag")) return r;
-    const std::string flag = text::lowerAscii(text::trim(doc.first("lc:flag")));
-    // The flag has three states, one at a time, so "picked" and "rejected" follow from each other.
-    if (flag == "pick") {
-        r.picked = true;
-        r.rejected = false;
-    } else if (flag == "none") {
-        r.picked = false;
-        r.rejected = false;
-    } else if (flag == "reject") {
-        r.picked = false;
-        r.rejected = true;
-    } else {
-        return r;  // another value: not guessed, no provider
+    if (!doc.ok) return r;
+    if (doc.has("lc:flag")) {
+        const std::string flag = text::lowerAscii(text::trim(doc.first("lc:flag")));
+        // The flag has three states, one at a time, so "picked" and "rejected" follow from each other.
+        if (flag == "pick") {
+            r.picked = true;
+            r.rejected = false;
+        } else if (flag == "none") {
+            r.picked = false;
+            r.rejected = false;
+        } else if (flag == "reject") {
+            r.picked = false;
+            r.rejected = true;
+        }  // another value: not guessed
     }
-    r.source = "lightcraft";
+    if (doc.has("lc:settings")) r.edited = lightcraftEdited(doc.first("lc:settings"));
+    if (r.picked || r.rejected || r.edited) r.source = "lightcraft";
     return r;
 }
 

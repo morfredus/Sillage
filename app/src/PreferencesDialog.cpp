@@ -21,6 +21,7 @@
 #include <QVBoxLayout>
 
 #include "CatalogLocation.h"
+#include "IndexDialog.h"
 #include "Languages.h"
 #include "Theme.h"
 #include "UpdateChecker.h"
@@ -90,6 +91,20 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     catalogLayout->addWidget(catalogNote_);
     catalogLayout->addLayout(row);
 
+    indexBox_ = new QGroupBox;
+    autoIndex_ = new QCheckBox;
+    autoIndex_->setChecked(autoIndexUpdate());
+    auto* indexLayout = new QVBoxLayout(indexBox_);
+    indexLayout->addWidget(autoIndex_);
+    preferLabel_ = new QLabel;
+    preferLabel_->setWordWrap(true);
+    prefer_ = new QComboBox;
+    prefer_->addItem(QString(), QString());   // the most recently written sidecar wins
+    for (const QString& id : allSidecarProviders()) prefer_->addItem(QString(), id);
+    prefer_->setCurrentIndex(std::max(0, prefer_->findData(preferredSidecar())));
+    indexLayout->addWidget(preferLabel_);
+    indexLayout->addWidget(prefer_);
+
     updatesBox_ = new QGroupBox;
     const UpdateSettings updates = updateSettings();
     check_ = new QCheckBox;
@@ -122,6 +137,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     layout->addWidget(appearanceBox_);
     layout->addWidget(fontBox_);
     layout->addWidget(catalogBox_);
+    layout->addWidget(indexBox_);
     layout->addWidget(updatesBox_);
     layout->addWidget(shellBox_);
     layout->addLayout(buttons);
@@ -162,6 +178,18 @@ void PreferencesDialog::retranslate() {
                              "written, otherwise the personal data folder."));
     browse_->setText(tr("Choose..."));
     reset_->setText(tr("Default"));
+    indexBox_->setTitle(tr("Indexing"));
+    autoIndex_->setText(tr("Update the index when the program starts"));
+    preferLabel_->setText(tr("When two sidecars of a photo disagree (a rating of 4 in one, 2 in the other), which one counts? Applies at the next "
+                             "update of the index."));
+    prefer_->setItemText(0, tr("The most recently written one"));
+    const QStringList sidecarNames = {QStringLiteral("darktable"), QStringLiteral("XMP"), QStringLiteral("DxO PhotoLab"), QStringLiteral("Lightcraft"),
+                                      QStringLiteral("RawTherapee"), QStringLiteral("ART")};
+    for (int i = 0; i < sidecarNames.size(); ++i) prefer_->setItemText(i + 1, tr("Always %1 (my main cataloguer)").arg(sidecarNames[i]));
+    prefer_->setToolTip(tr("The default follows the last software used. Choose one program if it is the one the work is done in: its sidecar then "
+                           "wins whenever it states the field, and the others fill in what it leaves empty."));
+    autoIndex_->setToolTip(tr("In the background: only the photos that are new or changed in the watched folders are read, and the window stays "
+                              "usable. Nothing is asked."));
     updatesBox_->setTitle(tr("New versions"));
     check_->setText(tr("Look for a new version once a day (asks GitHub; nothing else is sent)"));
     prereleases_->setText(tr("Also tell me about beta and release candidates (otherwise final versions only)"));
@@ -223,6 +251,8 @@ void PreferencesDialog::accept() {
     // The default folder is stored as "no choice", so a program moved elsewhere follows its own folder.
     const QString chosen = QDir::cleanPath(QDir::fromNativeSeparators(directory_->text()));
     setCatalogDirectory(chosen == QDir::cleanPath(defaultCatalogDirectory()) ? QString() : chosen);
+    setAutoIndexUpdate(autoIndex_->isChecked());
+    setPreferredSidecar(prefer_->currentData().toString());
     UpdateSettings updates = updateSettings();
     updates.check = check_->isChecked();
     updates.prereleases = prereleases_->isChecked();

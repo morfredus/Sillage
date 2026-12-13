@@ -14,7 +14,6 @@ namespace sillage {
 
 using detail::cleaned;
 using detail::isDarktableInternalKeyword;
-using detail::nonEmpty;
 
 namespace {
 
@@ -157,8 +156,10 @@ ProviderRead readSidecarDop(std::string_view bytes, int version) {
     r.source = "dxo";
 
     if (const DopNode* n = item.find("Rating"); n && n->kind == DopNode::Number) {
+        // 0 is PhotoLab's "not rated" (10,342 of the 10,418 sidecars of a real library): it says nothing, so it must not
+        // hide the stars another sidecar of the same photo holds.
         const long rating = std::lround(n->num);
-        if (rating >= 0 && rating <= 5) r.rating = static_cast<int>(rating);
+        if (rating >= 1 && rating <= 5) r.rating = static_cast<int>(rating);
     }
     // Keywords: a table of tables, each inner table is ONE hierarchical keyword (one string per level).
     // darktable's internal tags imported by PhotoLab are dropped.
@@ -189,8 +190,14 @@ ProviderRead readSidecarDop(std::string_view bytes, int version) {
     }
     if (const DopNode* iptc = item.find("IPTC")) {
         if (const DopNode* rights = iptc->find("statusCopyrightNotice"); rights && rights->kind == DopNode::String)
-            r.rights = nonEmpty(rights->str);
+            r.rights = text::nonEmpty(rights->str);
     }
+    // Edited: PhotoLab writes every tool under `Settings.Base` (the applied preset, whatever the person did) and only what the
+    // person changed from that preset under `Settings.Overrides`. An empty `Overrides` is a photo nobody touched, whatever
+    // the rest of the file looks like. Without the table (another version of the format) the state stays unknown.
+    const DopNode* settings = item.find("Settings");
+    if (const DopNode* overrides = settings ? settings->find("Overrides") : nullptr; overrides && overrides->kind == DopNode::Table)
+        r.edited = !overrides->children.empty();
     return r;
 }
 

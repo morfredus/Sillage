@@ -14,6 +14,8 @@
 
 #include "check.h"
 #include "testfiles.h"
+#include "sillage/catalog.h"
+#include "sillage/database.h"
 #include "sillage/exiftool_session.h"
 
 #ifndef SILLAGE_CLI_PATH
@@ -56,6 +58,27 @@ int main() {
     CHECK_EQ(run("index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --provider xmp --exiftool \"" + binary + "\"", out, err), 0);
     counts = nlohmann::json::parse(slurp(out), nullptr, false);
     CHECK(counts.value("seen", -1) == 2 && counts.value("created", -1) == 0 && counts.value("updated", -1) == 0);
+
+    // Naming the sidecar to trust changes how disagreements are settled: the next pass reads the sidecars again (the images are
+    // not opened), and the one after has nothing left to do.
+    const std::string prefer = "index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --provider xmp --prefer xmp --exiftool \"" + binary + "\"";
+    CHECK_EQ(run(prefer, out, err), 0);
+    counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    CHECK(counts.value("updated", -1) == 2 && counts.value("created", -1) == 0);
+    CHECK_EQ(run(prefer, out, err), 0);
+    counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    CHECK(counts.value("updated", -1) == 0);
+
+    // The same folder written with a slash at the end is the same folder: one row in the catalog,
+    // not two that read the same files twice.
+    CHECK_EQ(run("index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --folder \"" + (root / "photos").generic_string() +
+                     "/\" --provider xmp --exiftool \"" + binary + "\"", out, err), 0);
+    {
+        std::string error;
+        auto db = sillage::Database::open(catalog.generic_string(), sillage::Database::Mode::ReadOnly, &error);
+        CHECK(db != nullptr);
+        if (db) CHECK_EQ(sillage::Catalog(*db).activeFolders().size(), std::size_t(1));
+    }
 
     // Analyse straight from the catalog.
     CHECK_EQ(run("count --catalog \"" + catalog.string() + "\"", out, err), 0);

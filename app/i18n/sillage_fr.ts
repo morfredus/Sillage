@@ -148,6 +148,14 @@
         <translation>Réinitialiser les &amp;filtres</translation>
     </message>
     <message>
+        <source>Sa&amp;ved filters</source>
+        <translation>Filtres enre&amp;gistrés</translation>
+    </message>
+    <message>
+        <source>No saved filter</source>
+        <translation>Aucun filtre enregistré</translation>
+    </message>
+    <message>
         <source>Index photos</source>
         <translation>Indexer des photos</translation>
     </message>
@@ -197,6 +205,34 @@
     <message>
         <source>Dark</source>
         <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Indexing</source>
+        <translation>Indexation</translation>
+    </message>
+    <message>
+        <source>Update the index when the program starts</source>
+        <translation>Mettre à jour l'index au démarrage du programme</translation>
+    </message>
+    <message>
+        <source>In the background: only the photos that are new or changed in the watched folders are read, and the window stays usable. Nothing is asked.</source>
+        <translation>En tâche de fond : seules les photos nouvelles ou modifiées des dossiers surveillés sont lues, et la fenêtre reste utilisable. Rien n'est demandé.</translation>
+    </message>
+    <message>
+        <source>When two sidecars of a photo disagree (a rating of 4 in one, 2 in the other), which one counts? Applies at the next update of the index.</source>
+        <translation>Quand deux sidecars d'une photo se contredisent (4 étoiles dans l'un, 2 dans l'autre), lequel compte ? S'applique à la prochaine mise à jour de l'index.</translation>
+    </message>
+    <message>
+        <source>The most recently written one</source>
+        <translation>Le plus récemment écrit</translation>
+    </message>
+    <message>
+        <source>Always %1 (my main cataloguer)</source>
+        <translation>Toujours %1 (mon catalogueur principal)</translation>
+    </message>
+    <message>
+        <source>The default follows the last software used. Choose one program if it is the one the work is done in: its sidecar then wins whenever it states the field, and the others fill in what it leaves empty.</source>
+        <translation>Par défaut, le dernier logiciel utilisé l'emporte. Choisir un programme si c'est celui dans lequel le travail se fait : son sidecar l'emporte alors dès qu'il renseigne le champ, et les autres comblent ce qu'il laisse vide.</translation>
     </message>
     <message>
         <source>Catalogs</source>
@@ -693,6 +729,18 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Nouveau nom :</translation>
     </message>
     <message>
+        <source>Year: %1</source>
+        <translation>Année : %1</translation>
+    </message>
+    <message>
+        <source>The filter &quot;%1&quot; names values this catalog does not hold, so they are left out:
+
+%2</source>
+        <translation>Le filtre « %1 » nomme des valeurs que ce catalogue ne contient pas ; elles sont laissées de côté :
+
+%2</translation>
+    </message>
+    <message>
         <source>Delete the filter</source>
         <translation>Supprimer le filtre</translation>
     </message>
@@ -813,6 +861,46 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Cette page décrit une pratique à partir des métadonnées. Elle montre ce qui est là, à quelle fréquence et avec quelle concentration, et laisse la lecture au photographe : elle ne dit jamais comment est une personne.</translation>
     </message>
     <message>
+        <source>What the figures say</source>
+        <translation>Ce que disent les chiffres</translation>
+    </message>
+    <message>
+        <source>Each figure says on how many shots it stands. None is stated on fewer than 30 shots.</source>
+        <translation>Chaque chiffre dit sur combien de prises de vue il repose. Aucun n'est donné sur moins de 30 prises de vue.</translation>
+    </message>
+    <message>
+        <source>The aperture used most is %1: %2 of the %3 shots with a known aperture.</source>
+        <translation>L'ouverture la plus utilisée est %1 : %2 des %3 prises de vue dont l'ouverture est connue.</translation>
+    </message>
+    <message>
+        <source>With the zoom %1, %2 of the %3 shots were made in the outer 15% of the range of focal lengths it was used at, at either end (about %4 if its use were even).</source>
+        <translation>Avec le zoom %1, %2 des %3 prises de vue ont été faites dans les 15 % extrêmes de la plage de focales où il a servi, à chaque bout (environ %4 si son usage était uniforme).</translation>
+    </message>
+    <message>
+        <source>The three busiest months in a row are %1 to %2: %3 of the %4 shots with a known date (%5 if the shots were spread evenly over the year).</source>
+        <translation>Les trois mois consécutifs les plus chargés vont de %1 à %2 : %3 des %4 prises de vue dont la date est connue (%5 si elles étaient réparties uniformément sur l'année).</translation>
+    </message>
+    <message>
+        <source>%1 of the %2 shots with a known date were made on a Saturday or a Sunday (%3 if they were spread evenly over the week).</source>
+        <translation>%1 des %2 prises de vue dont la date est connue ont été faites un samedi ou un dimanche (%3 si elles étaient réparties uniformément sur la semaine).</translation>
+    </message>
+    <message>
+        <source>%1 made %2 of the %3 shots with a known camera. Cameras holding at least 5% of the shots: %4.</source>
+        <translation>%1 a fait %2 des %3 prises de vue dont le boîtier est connu. Boîtiers portant au moins 5 % des prises de vue : %4.</translation>
+    </message>
+    <message>
+        <source>Subjects and contexts</source>
+        <translation>Sujets et contextes</translation>
+    </message>
+    <message>
+        <source>Contexts</source>
+        <translation>Contextes</translation>
+    </message>
+    <message>
+        <source>Subjects</source>
+        <translation>Sujets</translation>
+    </message>
+    <message>
         <source>Rhythm</source>
         <translation>Rythme</translation>
     </message>
@@ -924,6 +1012,94 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>Edited: %1 (%2)&lt;br&gt;Rejected: %3 (%4)&lt;br&gt;Picked: %5 (%6)&lt;br&gt;Average rating: %7</source>
         <translation>Retouchées : %1 (%2)&lt;br&gt;Rejetées : %3 (%4)&lt;br&gt;Sélectionnées : %5 (%6)&lt;br&gt;Note moyenne : %7</translation>
     </message>
+    <message>
+        <source>Compare two periods</source>
+        <translation>Comparer deux périodes</translation>
+    </message>
+    <message>
+        <source>Period A:</source>
+        <translation>Période A :</translation>
+    </message>
+    <message>
+        <source>Period B:</source>
+        <translation>Période B :</translation>
+    </message>
+    <message>
+        <source>to</source>
+        <translation>à</translation>
+    </message>
+    <message>
+        <source>Two periods</source>
+        <translation>Deux périodes</translation>
+    </message>
+    <message>
+        <source>Shots</source>
+        <translation>Prises de vue</translation>
+    </message>
+    <message>
+        <source>Focal length (35 mm equivalent)</source>
+        <translation>Focale (équivalent 35 mm)</translation>
+    </message>
+    <message>
+        <source>Most used camera</source>
+        <translation>Boîtier le plus utilisé</translation>
+    </message>
+    <message>
+        <source>Most used lens</source>
+        <translation>Objectif le plus utilisé</translation>
+    </message>
+    <message>
+        <source>Most used exposure mode</source>
+        <translation>Mode d'exposition le plus utilisé</translation>
+    </message>
+    <message>
+        <source>Edited</source>
+        <translation>Retouchée</translation>
+    </message>
+    <message>
+        <source>Rejected</source>
+        <translation>Rejetée</translation>
+    </message>
+    <message>
+        <source>Average rating</source>
+        <translation>Note moyenne</translation>
+    </message>
+    <message>
+        <source>The median focal length (35 mm equivalent) goes from %1 (%2 shots) to %3 (%4 shots).</source>
+        <translation>La focale médiane (équivalent 35 mm) passe de %1 (%2 prises de vue) à %3 (%4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>The median aperture goes from %1 (%2 shots) to %3 (%4 shots).</source>
+        <translation>L'ouverture médiane passe de %1 (%2 prises de vue) à %3 (%4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>The median ISO goes from %1 (%2 shots) to %3 (%4 shots).</source>
+        <translation>Les ISO médians passent de %1 (%2 prises de vue) à %3 (%4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>The camera used most goes from %1 (%2 shots) to %3 (%4 shots).</source>
+        <translation>Le boîtier le plus utilisé passe de %1 (%2 prises de vue) à %3 (%4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>The lens used most goes from %1 (%2 shots) to %3 (%4 shots).</source>
+        <translation>L'objectif le plus utilisé passe de %1 (%2 prises de vue) à %3 (%4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>The exposure mode used most goes from %1 (%2 shots) to %3 (%4 shots).</source>
+        <translation>Le mode d'exposition le plus utilisé passe de %1 (%2 prises de vue) à %3 (%4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>The share of edited shots goes from %1 (known on %2 shots) to %3 (known on %4 shots).</source>
+        <translation>La part de prises de vue retouchées passe de %1 (connue sur %2 prises de vue) à %3 (connue sur %4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>No figure moves enough between the two periods to be stated.</source>
+        <translation>Aucun chiffre ne bouge assez entre les deux périodes pour être énoncé.</translation>
+    </message>
+    <message>
+        <source>A figure is stated only when both periods stand on at least 30 shots: a median that differs, a most used item that changed, or a share that moved by five points or more. The other filters of the panel apply to both periods.</source>
+        <translation>Un chiffre n'est énoncé que si les deux périodes reposent sur au moins 30 prises de vue : une médiane qui diffère, un élément le plus utilisé qui a changé, ou une part qui a bougé de cinq points ou plus. Les autres filtres du panneau s'appliquent aux deux périodes.</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::ComparisonView</name>
@@ -1011,7 +1187,7 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     </message>
     <message>
         <source>Color label</source>
-        <translation>Étiquette de couleur</translation>
+        <translation>Label couleur</translation>
     </message>
     <message>
         <source>Keyword</source>
@@ -1074,8 +1250,8 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Part avec mots-clés</translation>
     </message>
     <message>
-        <source>Date taken</source>
-        <translation>Date de prise de vue</translation>
+        <source>Capture date</source>
+        <translation>Date de capture</translation>
     </message>
     <message>
         <source>Latitude</source>
@@ -1091,7 +1267,7 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     </message>
     <message>
         <source>Color labels</source>
-        <translation>Étiquettes de couleur</translation>
+        <translation>Labels couleur</translation>
     </message>
     <message>
         <source>Shooting</source>

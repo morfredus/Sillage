@@ -57,6 +57,12 @@ std::string trim(std::string_view s) {
     return std::string(s.substr(begin, end - begin));
 }
 
+std::optional<std::string> nonEmpty(std::string_view s) {
+    std::string t = trim(s);
+    if (t.empty()) return std::nullopt;
+    return t;
+}
+
 std::string lowerAscii(std::string_view s) {
     std::string r(s);
     for (char& c : r)

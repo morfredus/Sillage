@@ -4,6 +4,11 @@ Ce qui est prévu, sans ordre fixe. Version anglaise : [TODO.md](TODO.md).
 
 ## Vocabulaire des catalogueurs
 
+Commencé en 0.12.0-beta.1 : le glossaire ([docs/fr/GLOSSARY.md](docs/fr/GLOSSARY.md)) liste chaque libellé avec ce que disent le
+manuel français de darktable et les résultats de recherche pour Lightroom et digiKam, et les six mots où les programmes
+divergent sont tranchés. Reste : vérifier les libellés de la page Profil et des graphiques face à Capture One et Photo
+Mechanic, qui n'ont pas été vérifiés, et dire « boîtier » sur les pages de morfredus.fr.
+
 Les mots du programme devraient être ceux que les photographes connaissent déjà de Lightroom, darktable, digiKam, Capture One
 et Photo Mechanic, pas des mots du moteur : « Drapeau », « Note », « Étiquette de couleur », « Mots-clés », « Retouchée »,
 « Type de fichier », « Boîtier », « Objectif ». Un passage en revue de chaque libellé (filtres, graphiques, tableaux, page
@@ -13,14 +18,14 @@ française des mêmes programmes.
 
 ## Filtres enregistrés : ce qui reste
 
-Les filtres s'enregistrent sous un nom depuis le panneau de filtres (0.11.0-beta.4). Reste à faire :
+Les filtres enregistrés sont dans le panneau et dans le menu Affichage, et un filtre qui nomme des valeurs que le catalogue
+n'a pas le dit (0.12.0-beta.1). Reste à faire :
 
-- Une entrée du menu Affichage pour appliquer un filtre enregistré, et un moyen de garder volontairement un filtre avec sa
-  période.
-- Un filtre enregistré ne dit pas encore « mes boîtiers seulement » : l'option `drop_unknown_camera` est dans le moteur et le
-  JSON, mais le panneau n'a pas de case pour elle, donc un filtre de matériel garde encore les photos sans boîtier connu.
-- Une valeur qui n'est plus dans le catalogue (un boîtier disparu) est ignorée à l'application du filtre ; elle devrait être
-  montrée pour que la personne sache que le filtre n'est pas entier.
+- Un moyen de garder volontairement un filtre avec sa période (aujourd'hui les deux listes d'années font partie du filtre
+  enregistré dès qu'elles sont réglées).
+- « Mes boîtiers » n'a pas d'option à part et n'en a pas besoin : un filtre sur une catégorie écarte déjà les photos sans valeur
+  connue. Si un jour « mes boîtiers » doit servir à autre chose qu'un filtre (quels boîtiers comptent dans l'onglet Profil),
+  la liste appartient aux réglages, remplie en cochant des boîtiers du catalogue.
 - Où vivent les filtres est réglé pour l'instant (les réglages du programme, une liste pour tous les catalogues). Ouvert : un
   moyen de les partager entre deux ordinateurs.
 
@@ -43,11 +48,24 @@ gèrent pas.
 
 ## L'onglet Profil
 
-- Des observations chiffrées et neutres (« ce zoom sert surtout à ses deux extrémités »), jamais un jugement sur la personne :
-  quelques-unes qui disent vraiment quelque chose, pas beaucoup d'anecdotiques.
-- Un profil par période, et la comparaison de deux périodes dans la page.
-- Les sujets et les contextes dans la page.
+- D'autres observations chiffrées et neutres seulement si elles disent vraiment quelque chose (cinq existent depuis la
+  0.12.0-beta.1 : ouverture, bouts du zoom, saison, week-end, boîtier principal), jamais un jugement sur la personne.
+- Deux périodes se comparent dans la page depuis la 0.12.0-beta.1. Reste ouvert : d'autres changements entre périodes seulement
+  s'ils disent vraiment quelque chose (vitesse, style d'image, fichiers de la prise de vue), et une période qui n'est pas faite
+  d'années entières (une saison, un voyage).
 - La balise du style d'image chez Canon n'est pas encore vérifiée.
+
+## Sidecars : collisions et état retouché de DxO
+
+Une photo peut avoir un `.xmp` et un `.dop` côte à côte, et ils peuvent se contredire. Aujourd'hui la fusion prend un champ
+chez le fournisseur le mieux classé qui le donne, et elle ne connaît pas la notion de conflit : le perdant se tait.
+
+- **Les collisions entre le `.xmp` et le `.dop`** sont réglées depuis la 0.12.0-beta.1 : le sidecar écrit le plus récemment l'emporte,
+  ou le seul programme que la personne croit (Préférences, Indexation). Reste ouvert : compter les désaccords et les montrer dans le
+  rapport de qualité au lieu de les trancher sans trace ; il faut que le catalogue garde l'information, donc un changement de
+  format à peser.
+- **L'état retouché d'un `.dop`** est lu depuis la 0.12.0-beta.1 (`Settings.Overrides` non vide), et une note DxO de 0 ne
+  cache plus les étoiles d'un autre sidecar. Reste la règle pour un vrai désaccord (4 étoiles dans l'un, 2 dans l'autre).
 
 ## Reste d'une relecture du code
 
@@ -82,5 +100,5 @@ NVMe (WD Black SN750 SE 1 To et SN770 2 To), Windows 11. Une base pour comparer 
 
 ## Divers
 
-- Les noms de mois et les nombres suivent la langue du système, pas celle choisie dans le programme. Trois choses à
-  distinguer : la langue de l'interface, la locale des nombres et celle des dates et des noms de mois.
+- Les noms de mois, les jours de la semaine et les nombres suivent maintenant la langue du programme (0.12.0-beta.1). Reste :
+  un choix à part du format des nombres, pour qui veut des textes anglais avec des nombres français, si quelqu'un le demande.

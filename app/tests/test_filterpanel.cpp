@@ -105,6 +105,12 @@ int main(int argc, char** argv) {
     CHECK_EQ(f.categories.at(Dim::Camera)[0], std::string("FUJIFILM X-T5"));
     CHECK(f.yearFrom && *f.yearFrom == 2020);
 
+    // The groups the person opened stay open, and the others closed, when the list is rebuilt (an indexing pass ends).
+    topOf(tree, "Camera")->setExpanded(true);
+    topOf(tree, "Flag")->setExpanded(false);
+    panel.setEngine(&engine);
+    CHECK(topOf(tree, "Camera")->isExpanded() && !topOf(tree, "Flag")->isExpanded());
+
     // The search box narrows the list of cameras; a camera it hides stays checked, and counted in the title.
     cameras = topOf(tree, "Camera");
     auto* search = qobject_cast<QLineEdit*>(tree->itemWidget(cameras->child(0), 0));
@@ -182,6 +188,20 @@ int main(int argc, char** argv) {
     CHECK(back.categories.count(Dim::Rejected) == 1);
     CHECK(back.yearFrom && *back.yearFrom == 2020 && !back.yearTo.has_value());
     CHECK(engine.count(back, Dim::Year).total == 1u);          // the same photos as the filter that was kept
+
+    // A value the catalog no longer holds is named, never a crash, and the rest of the filter is still applied.
+    Filter gone;
+    gone.categories[Dim::Camera] = {"FUJIFILM X-T5", "Canon EOS 40D"};
+    gone.yearFrom = 1999;
+    gone.yearTo = 2021;
+    const QStringList missing = second.setFilter(gone);
+    CHECK_EQ(missing.size(), 2);
+    CHECK(missing.contains(QStringLiteral("Camera: Canon EOS 40D")) && missing.contains(QStringLiteral("Year: 1999")));
+    const Filter rest = second.filter();
+    CHECK_EQ(rest.categories.at(Dim::Camera).size(), 1u);
+    CHECK(!rest.yearFrom.has_value() && rest.yearTo && *rest.yearTo == 2021);
+    CHECK(second.setFilter(back).isEmpty());                   // a filter whose values all exist names nothing
+    CHECK_EQ(FilterPanel::savedNames().size(), 2);
     QSettings().clear();
     return TEST_RESULT();
 }

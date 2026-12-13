@@ -23,7 +23,7 @@ namespace sillage {
 
 // Providers and labels
 // Sidecar providers the engine can read, in the order they are usually ranked.
-const std::vector<std::string>& knownProviders();  // darktable, xmp, dxo, lightcraft, rawtherapee
+const std::vector<std::string>& knownProviders();  // darktable, xmp, dxo, lightcraft, rawtherapee, art
 // XMP embedded in the image file itself: always the last provider, never listed by the user.
 inline const char* embeddedProviderId() { return "file"; }
 
@@ -53,6 +53,7 @@ struct SidecarRef {
 //   IMG_1.xmp     -> version 0, shared with IMG_1.JPG (Lightroom, digiKam...)
 //   IMG_1.ARW.dop -> DxO PhotoLab, version 0
 //   IMG_1.ARW.pp3 -> RawTherapee, version 0
+//   IMG_1.ARW.arp -> ART, version 0
 // `IMG_1.ARW.xmp` wins over `IMG_1.xmp`. `imagesLower` holds the lower-cased names of the images of the
 // same folder: it settles the one ambiguity, `IMG_01.ARW.xmp` is copy 1 of `IMG.ARW` unless `IMG_01.ARW`
 // exists, in which case it is that image's own sidecar.
@@ -73,8 +74,9 @@ XmpDocument parseXmp(std::string_view bytes);
 
 // What ONE provider knows about ONE version of a photo.
 struct ProviderRead {
-    std::string source;  // darktable | xmp | dxo | lightcraft | rawtherapee | file ; empty = nothing usable
+    std::string source;  // darktable | xmp | dxo | lightcraft | rawtherapee | art | file ; empty = nothing usable
     int version = 0;
+    std::int64_t written = 0;  // when the file was last written (the file's date); 0 = unknown, ranked as the oldest
     std::optional<std::string> name, title, description, creator, rights;
     std::optional<int> rating;
     std::optional<bool> rejected, edited, picked;
@@ -87,17 +89,26 @@ struct ProviderRead {
 
 // An XMP sidecar, from darktable or from any other software (`source` says which).
 ProviderRead readSidecarXmp(const XmpDocument& doc, int version);
-// Lightcraft writes into the same .xmp as darktable, with `lc:` properties. Only `lc:flag` is read:
-// "pick", "none" and "reject" (all three seen on real files). Anything else stays unknown.
+// Lightcraft writes into the same .xmp as darktable, with `lc:` properties: the flag (`lc:flag`: "pick", "none" and "reject",
+// all three seen on real files; anything else stays unknown) and its tools (`lc:settings`, a JSON document). "Edited" comes
+// from the tools: Lightcraft writes them all at their default value for a photo nobody touched, so a photo is edited when a tool
+// the person sets is away from its default (light, color, curve, mixer, grading, effects, crop, masks...). What the program fills
+// in by itself (sharpening and color noise reduction per camera, the white balance read from the file) does not count.
 ProviderRead readSidecarLightcraft(const XmpDocument& doc, int version);
-// DxO PhotoLab (`photo.ext.dop`): nested tables, not XML. Reads rating, keywords, position and the
-// rights notice. "Edited" stays unknown: PhotoLab writes a .dop as soon as an image is opened.
+// DxO PhotoLab (`photo.ext.dop`): nested tables, not XML. Reads rating (1 to 5; 0 is "not rated" and says nothing), keywords, position, the rights notice and
+// "edited": PhotoLab writes the applied preset under `Settings.Base` and only what the person changed under
+// `Settings.Overrides`, so a photo is edited when `Overrides` is not empty.
 ProviderRead readSidecarDop(std::string_view bytes, int version);
 
 // RawTherapee (`photo.ext.pp3`): an INI file. Reads the stars (1 to 5; 0 is "not ranked" and says nothing),
 // the color label, the trash flag (a rejection) and the keywords of the metadata panel. "Edited" stays
 // unknown: the program writes a .pp3 as soon as an image is opened, with default values.
 ProviderRead readSidecarRawTherapee(std::string_view bytes, int version);
+
+// ART (`photo.ext.arp`), a fork of RawTherapee whose file is the same INI: the color label, the trash flag (a
+// rejection) and the keywords. ART keeps no star rating in it. "Edited" stays unknown: ART writes the whole
+// profile as soon as an image is opened, every tool listed, so the file alone does not say whether it was edited.
+ProviderRead readSidecarArt(std::string_view bytes, int version);
 
 // Merging providers
 struct LibraryVersion {
@@ -122,15 +133,23 @@ struct LibraryResult {
     std::string gpsSource;
     std::string mainSource;  // the highest ranked provider present
 };
-// Merges field by field. `priority` lists providers, best first; `file` is appended. For rejected and
-// edited, one provider saying "yes" wins (a rejection is a gesture another software cannot undo).
-LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vector<std::string>& priority);
+// Merges field by field. When two sidecars state the same field, one of two rules decides which is kept:
+//   - `preferred` empty (the default): the most recently written sidecar wins, because the last software the person used
+//     holds the latest opinion. Sidecars written at the same time (darktable and Lightcraft share one .xmp), and those with
+//     no known date, fall back to `priority`.
+//   - `preferred` names a provider: that provider wins whenever it states the field; the others settle it between themselves
+//     by the first rule. For a person whose main cataloguer is that program. A photo with no sidecar from it follows the first rule.
+// `priority` lists providers, best first; `file` (the image's own XMP) always comes last. For rejected and edited, one
+// provider saying "yes" wins whatever the rule (a rejection is a gesture another software cannot undo).
+LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vector<std::string>& priority,
+                         const std::string& preferred = std::string());
 
 // The whole job for one image: read each matched sidecar through `read` (nullopt = cannot be opened),
 // keep the active providers, add the embedded XMP when the caller has it, merge.
 using SidecarReader = std::function<std::optional<std::string>(const SidecarRef&)>;
 LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector<std::string>& activeProviders,
-                          const SidecarReader& read, const ProviderRead* embedded = nullptr);
+                          const SidecarReader& read, const ProviderRead* embedded = nullptr,
+                          const std::string& preferred = std::string());
 
 // From a merged result to the engine's fields
 // Fills the library fields of `photo` (rating, rejected, edited, picked, versions, source, labels,

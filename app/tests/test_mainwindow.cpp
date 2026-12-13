@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
     const QStringList index = menuItems(QStringLiteral("&Index"));
     for (const char* item : {"&Update the index", "&Reindex everything", "&Add and index folders...", "&Watched folders..."}) CHECK(index.contains(QString::fromLatin1(item)));
     const QStringList view = menuItems(QStringLiteral("&View"));
-    for (const char* item : {"&Counts", "C&ross table", "&Data quality", "Co&mparison", "&Filters panel", "Reset the f&ilters"}) CHECK(view.contains(QString::fromLatin1(item)));
+    for (const char* item : {"&Counts", "C&ross table", "&Data quality", "Co&mparison", "&Filters panel", "Reset the f&ilters", "Sa&ved filters"}) CHECK(view.contains(QString::fromLatin1(item)));
 
     // The band under every tab: the two ways to run a pass, and nothing in progress yet.
     auto* strip = window.findChild<IndexStrip*>();
@@ -113,6 +113,23 @@ int main(int argc, char** argv) {
     tabs->setCurrentIndex(0);   // from the tabs themselves: the menu follows
     CHECK(action(QStringLiteral("&Counts"))->isChecked() && filters->isVisible());
     CHECK_EQ(QSettings().value(QStringLiteral("lastCatalog")).toString().toStdString(), path.toStdString());
+
+    // The filters kept by name are in the menu View, listed when it opens, and choosing one applies it.
+    QMenu* savedMenu = nullptr;
+    for (QAction* a : window.menuBar()->actions())
+        if (a->menu()) for (QAction* item : a->menu()->actions())
+            if (item->menu() && item->text() == QStringLiteral("Sa&ved filters")) savedMenu = item->menu();
+    CHECK(savedMenu != nullptr);
+    emit savedMenu->aboutToShow();
+    CHECK(savedMenu->actions().size() == 1 && !savedMenu->actions().at(0)->isEnabled());   // nothing kept yet
+    QSettings().setValue(QStringLiteral("filters/saved"), QVariantMap{{QStringLiteral("My filter"), QStringLiteral("{}")}});
+    emit savedMenu->aboutToShow();
+    CHECK(savedMenu->actions().size() == 1 && savedMenu->actions().at(0)->text() == QStringLiteral("My filter"));
+    int applied = 0;
+    QObject::connect(filters, &FilterPanel::changed, [&] { ++applied; });
+    savedMenu->actions().at(0)->trigger();
+    CHECK_EQ(applied, 1);
+    QSettings().remove(QStringLiteral("filters/saved"));
 
     // The quit button closes the window, and the size it had comes back at the next start.
     window.resize(700, 480);   // below the 800x600 of the offscreen screen, which would clamp a larger one

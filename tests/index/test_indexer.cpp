@@ -38,6 +38,10 @@ int main() {
     CHECK_EQ(libraryFingerprint({a, b}, {"xmp"}), libraryFingerprint({b, a}, {"xmp"}));   // order of the sidecars does not matter
     CHECK(libraryFingerprint({a}, {"xmp"}) != libraryFingerprint({a}, {"xmp", "dxo"}));  // nor does a new provider go unnoticed
     CHECK(libraryFingerprint({a}, {"xmp"}) != libraryFingerprint({b}, {"xmp"}));
+    // The rule that settles a disagreement between sidecars is part of it: changing the rule makes the next pass read them again.
+    CHECK_EQ(libraryFingerprint({a}, {"xmp"}), libraryFingerprint({a}, {"xmp"}, ""));
+    CHECK(libraryFingerprint({a}, {"xmp"}) != libraryFingerprint({a}, {"xmp"}, "dxo"));
+    CHECK(libraryFingerprint({a}, {"xmp"}, "dxo") != libraryFingerprint({a}, {"xmp"}, "xmp"));
 
     const char* env = std::getenv("SILLAGE_EXIFTOOL");
     const std::string binary = env && *env ? env : "exiftool";
@@ -139,6 +143,20 @@ int main() {
     // Second pass, nothing changed: nothing is read again
     r = runIndex(cat, opt);
     CHECK(r.state == "done" && r.counts.seen == 3 && r.counts.created == 0 && r.counts.updated == 0 && r.counts.missing == 0);
+
+    // Only a sidecar changes: the photo is not read again, its sidecar is, and the pass says that one photo was updated
+    {
+        std::string five = kXmp;
+        five.replace(five.find("\"3\""), 3, "\"5\"");
+        writeFile(root / "A" / "one.jpg.xmp", five);
+        fs::last_write_time(root / "A" / "one.jpg.xmp", fs::file_time_type::clock::now() + std::chrono::seconds(20));
+        r = runIndex(cat, opt);
+        CHECK(r.counts.created == 0 && r.counts.updated == 1 && r.counts.missing == 0);
+        const LoadResult l = loadDataset(*db);
+        CHECK(l.dataset && l.dataset->rating.known(2) && l.dataset->rating.value(2) == 5);   // the new stars
+        r = runIndex(cat, opt);
+        CHECK(r.counts.updated == 0);   // and the next pass finds nothing to do
+    }
 
     // A context file that changes is read again, and one that is removed is forgotten
     // The file is told apart by its date in whole seconds, so the rewrite is dated a little later, as a real edit would be.

@@ -2,6 +2,7 @@
 #include "sillage/scanner.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -92,6 +93,46 @@ std::string cleaned(const std::string& p, std::error_code& ec) {
 }
 
 }  // namespace
+
+// Does the text already name a place from the root (the standard library misreads a network path on some systems, so the text is
+// looked at directly): `/x` elsewhere than Windows; `C:/x`, `C:\\x` or `\\\\server\\share` on Windows.
+bool writtenWhole(const std::string& s) {
+#ifdef _WIN32
+    const auto slash = [](char c) { return c == '/' || c == '\\'; };
+    const bool network = s.size() > 1 && slash(s[0]) && slash(s[1]);
+    const bool drive = s.size() > 2 && s[1] == ':' && slash(s[2]) && std::isalpha(static_cast<unsigned char>(s[0]));
+    return network || drive;
+#else
+    return !s.empty() && s[0] == '/';
+#endif
+}
+
+std::string normalizedPath(const std::string& path) {
+    std::string s = path;
+    // A relative path means the folder the program was started in: made whole here, the way every interface needs it.
+    if (!s.empty() && !writtenWhole(s)) {
+        std::error_code ec;
+        const fs::path whole = fs::absolute(pathFromUtf8(s), ec);
+        if (!ec) s = whole.u8string();
+    }
+#ifdef _WIN32
+    // Windows writes `\` and accepts `/`; a network path (`\\server\share`) keeps its two leading slashes, and a drive
+    // letter has no case (`c:` is `C:`).
+    std::replace(s.begin(), s.end(), '\\', '/');
+    const bool network = s.size() > 2 && s[0] == '/' && s[1] == '/' && s[2] != '/';
+    if (s.size() > 1 && s[1] == ':' && s[0] >= 'a' && s[0] <= 'z') s[0] = static_cast<char>(s[0] - 'a' + 'A');
+#else
+    // Elsewhere a backslash is a letter of a name, and `/foo` is the whole story.
+    const bool network = false;
+#endif
+    // One slash between two names, none at the end (a drive root `C:/` and the system root `/` stay whole).
+    std::string out;
+    for (const char c : s)
+        if (c != '/' || out.empty() || out.back() != '/') out += c;
+    if (network) out.insert(out.begin(), '/');
+    while (out.size() > 1 && out.back() == '/' && !(out.size() == 3 && out[1] == ':')) out.pop_back();
+    return out;
+}
 
 std::string fileTypeFor(const std::string& extension) {
     const std::string ext = normalizedExtension(extension);
@@ -223,8 +264,7 @@ std::int64_t unixSeconds(const FILETIME& t) {
 // and date, where the standard library asks the system again three times per file (about ten times slower).
 // Links and other reparse points (cloud placeholders too) are rare and go through the standard library.
 void walk(const std::string& folder, const ScanOptions& options, ScanResult& res) {
-    std::string root = generic(pathFromUtf8(folder));
-    while (root.size() > 1 && root.back() == '/' && !(root.size() == 3 && root[1] == ':')) root.pop_back();
+    std::string root = normalizedPath(folder);
     std::vector<std::string> pending{root};
     bool first = true;
     int since = 0;

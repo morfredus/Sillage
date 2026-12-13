@@ -74,7 +74,8 @@ sillage-cli count --catalog catalogue.db
 
 `index` crée ou migre le catalogue, ajoute les dossiers donnés avec `--folder` (ils sont retenus pour la passe
 suivante), lance une passe et imprime ses compteurs en JSON ; la progression va sur la sortie d'erreur. Sans
-`--folder`, les dossiers déjà présents dans le catalogue sont réindexés. `--full` relit tous les fichiers,
+`--folder`, les dossiers déjà présents dans le catalogue sont réindexés. `--prefer NOM` croit un lecteur de sidecar quand deux se
+contredisent (sinon le plus récemment écrit l'emporte ; voir [SIDECARS.md](SIDECARS.md)). `--full` relit tous les fichiers,
 `--exiftool FICHIER` désigne le binaire. `--catalog` permet aux commandes d'analyse de lire les photos directement
 dans un catalogue fait par Sillage ou morfPhoto, sans jeu de données JSON entre les deux.
 

@@ -76,7 +76,7 @@ void QualityView::refresh() {
         table_->setItem(row, 2, number(f.known));
         table_->setItem(row, 3, number(f.absent));
         table_->setItem(row, 4, number(f.unusable, f.unusable > 0));
-        const QString share = q.photos > 0 ? locale.toString(100.0 * static_cast<double>(f.known) / static_cast<double>(q.photos), 'f', 1) + locale.percent() : QString();
+        const QString share = q.photos > 0 ? locale.toString(100.0 * f.knownRate, 'f', 1) + locale.percent() : QString();
         auto* shareItem = new QTableWidgetItem(share);
         shareItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
         table_->setItem(row, 5, shareItem);

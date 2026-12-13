@@ -340,9 +340,13 @@ private:
             const auto im = imagesByDir.find(f.directory);
             const std::vector<SidecarRef> refs = matchSidecars(f.filename, f.directory, sd == sidecarsByDir.end() ? none : sd->second,
                                                                im == imagesByDir.end() ? noImages : im->second);
-            const std::string fingerprint = libraryFingerprint(refs, opt_.providers);
-            if (!touched.count(f.path) && st->second.fingerprint == fingerprint) continue;  // nothing moved: nothing reopened
+            const std::string fingerprint = libraryFingerprint(refs, opt_.providers, opt_.preferredSidecar);
+            const bool sidecarOnly = !touched.count(f.path);
+            if (sidecarOnly && st->second.fingerprint == fingerprint) continue;  // nothing moved: nothing reopened
             readLibraryFile(st->second.id, fingerprint, refs);
+            // The photo itself did not change: a sidecar did (or the list of readers), and it is read again. It counts as
+            // updated, or a pass that applied an edit would report that nothing happened.
+            if (sidecarOnly) ++counts_.updated;
             if (++written % 200 == 0) {
                 cat_.commit();
                 cat_.begin();
@@ -355,7 +359,7 @@ private:
         const std::string raw = cat_.rawExif(fileId);
         const ProviderRead embedded = raw.empty() ? ProviderRead() : readEmbedded(raw);
         LibraryResult result = readLibrary(refs, opt_.providers, [](const SidecarRef& r) { return readSmallFile(r.path); },
-                                           embedded.source.empty() ? nullptr : &embedded);
+                                           embedded.source.empty() ? nullptr : &embedded, opt_.preferredSidecar);
         for (const SidecarEntry& e : result.sidecars)
             if (!e.readable)
                 for (const SidecarRef& r : refs)
@@ -381,11 +385,13 @@ private:
 
 }  // namespace
 
-std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::vector<std::string>& providers) {
+std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::vector<std::string>& providers,
+                               const std::string& preferred) {
     std::vector<std::string> parts;
     for (const SidecarRef& s : refs) parts.push_back(s.name + "|" + std::to_string(s.size) + "|" + std::to_string(s.mtime));
     std::sort(parts.begin(), parts.end());
-    return detail::sha1Hex("lib2;" + text::join(providers, ',') + ";" + text::join(parts, ';'));
+    return detail::sha1Hex("lib3;" + text::join(providers, ',') + ";" + (preferred.empty() ? "newest" : "prefer:" + preferred) + ";" +
+                           text::join(parts, ';'));
 }
 
 IndexResult runIndex(Catalog& catalog, const IndexOptions& options, const std::vector<int>& folderIds) {

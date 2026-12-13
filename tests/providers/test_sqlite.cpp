@@ -127,6 +127,21 @@ int main() {
         CHECK(!loadDataset(*empty).error.empty());   // no catalog in it
     }
 
+    // A folder is the same folder under another case of its name on Windows only (Photos and photos are two on Linux)
+    {
+        auto db = Database::open((dir / "case.db").string(), Database::Mode::ReadWrite, &err);
+        CHECK(db && db->migrate(&err));
+        Catalog cat(*db);
+        const int first = cat.addFolder("C:/Photos/2024", "C:/Photos", "", true, "t");
+        CHECK(first > 0);
+        const int again = cat.addFolder("C:/photos/2024", "C:/Photos", "", true, "t");
+#ifdef _WIN32
+        CHECK_EQ(again, first);
+#else
+        CHECK(again > 0 && again != first);
+#endif
+    }
+
     // A write that fails is counted, and never mistaken for a success: no stale row id comes back as the id of a new row
     {
         auto db = Database::open((dir / "refused.db").string(), Database::Mode::ReadWrite, &err);

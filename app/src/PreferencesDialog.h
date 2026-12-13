@@ -61,6 +61,10 @@ private:
     QPushButton* browse_ = nullptr;
     QPushButton* reset_ = nullptr;
     QGroupBox* updatesBox_ = nullptr;
+    QGroupBox* indexBox_ = nullptr;
+    QCheckBox* autoIndex_ = nullptr;
+    QLabel* preferLabel_ = nullptr;
+    QComboBox* prefer_ = nullptr;
     QCheckBox* check_ = nullptr;
     QCheckBox* prereleases_ = nullptr;
     QPushButton* checkNow_ = nullptr;

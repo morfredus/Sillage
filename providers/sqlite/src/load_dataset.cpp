@@ -10,6 +10,7 @@
 #include "sillage/datetime.h"
 #include "sillage/exiftool.h"
 #include "sillage/sidecars.h"
+#include "statement.h"
 
 namespace sillage {
 
@@ -58,33 +59,7 @@ std::string lowerUtf8(const std::string& s) {
     return out;
 }
 
-// A statement, and the readers of its columns
-class Statement {
-public:
-    Statement(sqlite3* db, const std::string& sql) { rc_ = sqlite3_prepare_v2(db, sql.c_str(), -1, &st_, nullptr); }
-    ~Statement() { sqlite3_finalize(st_); }
-    Statement(const Statement&) = delete;
-    Statement& operator=(const Statement&) = delete;
-    bool ok() const { return rc_ == SQLITE_OK; }
-    bool next() { return st_ && sqlite3_step(st_) == SQLITE_ROW; }
-    bool isNull(int i) const { return sqlite3_column_type(st_, i) == SQLITE_NULL; }
-    std::string text(int i) const {
-        const unsigned char* t = sqlite3_column_text(st_, i);
-        return t ? std::string(reinterpret_cast<const char*>(t), static_cast<std::size_t>(sqlite3_column_bytes(st_, i))) : std::string();
-    }
-    std::int64_t integer(int i) const { return sqlite3_column_int64(st_, i); }
-    double real(int i) const { return sqlite3_column_double(st_, i); }
-
-    // Typed values: NULL is Absent, never a zero.
-    Value<std::string> str(int i) const { return isNull(i) ? Value<std::string>::absent() : Value<std::string>::known(text(i)); }
-    Value<double> dbl(int i) const { return isNull(i) ? Value<double>::absent() : Value<double>::known(real(i)); }
-    Value<std::int32_t> i32(int i) const { return isNull(i) ? Value<std::int32_t>::absent() : Value<std::int32_t>::known(static_cast<std::int32_t>(integer(i))); }
-    Value<bool> flag(int i) const { return isNull(i) ? Value<bool>::absent() : Value<bool>::known(integer(i) != 0); }
-
-private:
-    sqlite3_stmt* st_ = nullptr;
-    int rc_ = SQLITE_ERROR;
-};
+using sqlite_internal::Stmt;
 
 }  // namespace
 
@@ -116,7 +91,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     // Keywords of each photo's main version (the lowest), grouped by file.
     std::unordered_map<std::int64_t, std::vector<std::string>> keywords;
     if (library) {
-        Statement kq(db,
+        Stmt kq(db,
             "SELECT v.file_id, k.keyword FROM library_keywords k JOIN library_versions v ON v.id = k.version_id "
             "WHERE v.version = (SELECT MIN(version) FROM library_versions WHERE file_id = v.file_id) "
             "ORDER BY k.keyword");
@@ -137,7 +112,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             std::string type;
         };
         std::unordered_map<std::string, std::vector<Item>> byStem;  // directory + lowercase name without extension
-        Statement fq(db, "SELECT id, directory, filename, extension, file_type FROM files WHERE state = 'present'");
+        Stmt fq(db, "SELECT id, directory, filename, extension, file_type FROM files WHERE state = 'present'");
         if (!fq.ok()) {
             r.error = std::string("file kinds: ") + sqlite3_errmsg(db);
             return r;
@@ -194,7 +169,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     sql += " WHERE state = 'present' AND folder_id NOT IN (SELECT id FROM folders WHERE analytics_excluded = 1)"
            " ORDER BY f.taken_at IS NULL, f.taken_at, f.id";
 
-    Statement q(db, sql);
+    Stmt q(db, sql);
     if (!q.ok()) {
         r.error = std::string("photos: ") + sqlite3_errmsg(db);
         return r;
@@ -250,7 +225,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     }
 
     // Labels of the folders: the label when there is one, else the path.
-    Statement fq(db, "SELECT id, COALESCE(label, path) FROM folders");
+    Stmt fq(db, "SELECT id, COALESCE(label, path) FROM folders");
     if (fq.ok())
         while (fq.next()) builder.setFolderLabel(static_cast<std::int32_t>(fq.integer(0)), fq.text(1));
     r.dataset = builder.build();

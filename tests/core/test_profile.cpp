@@ -41,6 +41,15 @@ int main() {
         CHECK(p.pictureStyle.isKnown() && p.pictureStyle.value == "F0/Standard (Provia)");
         CHECK(p.exposureCompensation.isKnown() && p.exposureCompensation.value < -0.3);
 
+        // A code ExifTool has no name for is printed "Unknown (47385)": that is no style (a Ricoh GR III writes one), and the
+        // next tag that holds a real name still wins.
+        Photo unnamed;
+        applyShootingExtras(unnamed, R"j({"ImageTone":"Unknown (47385)"})j");
+        CHECK(!unnamed.pictureStyle.isKnown() && unnamed.pictureStyle.state == State::Absent);
+        Photo second;
+        applyShootingExtras(second, R"j({"ImageTone":"Unknown (7)","PictureStyle":"Landscape"})j");
+        CHECK(second.pictureStyle.isKnown() && second.pictureStyle.value == "Landscape");
+
         Photo none;
         applyShootingExtras(none, R"({"ExposureProgram":0})");  // "not defined" says nothing
         CHECK(!none.exposureProgram.isKnown() && none.exposureProgram.state == State::Absent);
@@ -134,9 +143,104 @@ int main() {
     CHECK_EQ(p.stylesByCamera[0].camera, std::string("Cam A"));
     CHECK_EQ(p.stylesByCamera[0].styles[0].label, std::string("Standard"));
 
+    // A dozen shots are too few to state any figure of the practice.
+    CHECK(p.observations.empty());
+
     // An empty selection tells nothing and invents nothing.
     const Profile empty = profile(*ds, Selection{});
     CHECK_EQ(empty.shots, std::size_t(0));
     CHECK(!empty.focalLength35.value && !empty.topFocalShare.value);
+    CHECK(empty.observations.empty());
+
+    // Fifty shots with known counts: a zoom of Cam A (24 mm x15, 70 mm x15, 50 mm x10; f/2.8 x28 and f/8 x12; ten shots each
+    // on a Saturday of July, August and September, ten on a Wednesday of January) and ten shots of a 50 mm prime of Cam B
+    // (f/8, a Wednesday of January).
+    DatasetBuilder many;
+    const char* const saturdays[3] = {"2022-07-02 10:00:00", "2022-08-06 10:00:00", "2022-09-03 10:00:00"};
+    for (int i = 0; i < 40; ++i) {
+        const double focal = i < 15 ? 24 : (i < 30 ? 70 : 50);
+        Photo z = shot(i < 30 ? saturdays[i % 3] : "2022-01-05 10:00:00", "Cam A", "Zoom 24-70", focal);
+        z.aperture = Value<double>::known(i < 28 ? 2.8 : 8.0);
+        z.context = Value<std::string>::known("Travel");
+        many.add(z);
+    }
+    for (int i = 0; i < 10; ++i) {
+        Photo q = shot("2022-01-05 10:00:00", "Cam B", "Prime 50", 50);
+        q.aperture = Value<double>::known(8.0);
+        many.add(q);
+    }
+    const DatasetPtr big = many.build();
+    const Profile q = profile(*big, selectAll(*big));
+    CHECK_EQ(q.observations.size(), std::size_t(5));
+    const auto find = [&q](const char* kind) -> const Observation* {
+        for (const Observation& o : q.observations)
+            if (o.kind == kind) return &o;
+        return nullptr;
+    };
+    const Observation* aperture = find("aperture");
+    CHECK(aperture && aperture->value > 2.79 && aperture->value < 2.81);  // f/2.8
+    CHECK(aperture && aperture->share > 0.559 && aperture->share < 0.561);  // 28 of 50
+    const Observation* ends = find("zoom_ends");
+    CHECK(ends && ends->subject == "Zoom 24-70");
+    CHECK(ends && ends->share > 0.749 && ends->share < 0.751 && ends->shots == 40);  // 24 and 70 mm: 30 of 40
+    CHECK(ends && ends->expected > 0.29 && ends->expected < 0.31);
+    const Observation* season = find("season");
+    CHECK(season && season->value == 7 && season->share > 0.599 && season->share < 0.601);  // July to September, 30 of 50
+    CHECK(season && season->expected == 0.25);
+    const Observation* weekend = find("weekend");
+    CHECK(weekend && weekend->share > 0.599 && weekend->share < 0.601);  // the 30 Saturdays
+    const Observation* camera = find("main_camera");
+    CHECK(camera && camera->subject == "Cam A" && camera->value == 2 && camera->share > 0.799 && camera->share < 0.801);
+    // The contexts of the shots: forty are filed under one, ten under none, and none is counted as a context.
+    CHECK_EQ(q.contexts.rows.size(), std::size_t(1));
+    CHECK_EQ(q.contexts.rows[0].label, std::string("Travel"));
+    CHECK_EQ(q.contexts.rows[0].count, std::size_t(40));
+    CHECK_EQ(q.contexts.absent, std::size_t(10));
+    CHECK_EQ(q.subjects.known, std::size_t(0));
+
+    // Two periods: 2022 with a 35 mm prime on Cam A in aperture priority, 2024 with a 70 mm zoom on Cam B in manual, more edited.
+    {
+        DatasetBuilder c;
+        for (int i = 0; i < 40; ++i) {
+            Photo a = shot("2022-05-04 10:00:00", "Cam A", "Prime 35", 35);
+            a.aperture = Value<double>::known(2.0);
+            a.iso = Value<double>::known(200);
+            a.exposureProgram = Value<std::string>::known("aperture_priority");
+            a.editedAny = Value<bool>::known(i < 4);  // 10%
+            c.add(a);
+        }
+        for (int i = 0; i < 40; ++i) {
+            Photo b2 = shot("2024-05-04 10:00:00", i < 30 ? "Cam B" : "Cam A", "Zoom 24-70", 70);
+            b2.aperture = Value<double>::known(5.6);
+            b2.iso = Value<double>::known(200);  // unchanged: not stated
+            b2.exposureProgram = Value<std::string>::known("manual");
+            b2.editedAny = Value<bool>::known(i < 20);  // 50%
+            c.add(b2);
+        }
+        for (int i = 0; i < 5; ++i) c.add(shot("2023-05-04 10:00:00", "Cam C", "Lens C", 50));   // too few to say anything
+        const DatasetPtr two = c.build();
+        const auto period = [&](int from, int to) {
+            Filter f;
+            f.yearFrom = from;
+            f.yearTo = to;
+            return profile(*two, select(*two, f));
+        };
+        const std::vector<ProfileChange> ch = compareProfiles(period(2022, 2022), period(2024, 2024));
+        const auto get = [&](const char* kind) -> const ProfileChange* {
+            for (const ProfileChange& x : ch)
+                if (x.kind == kind) return &x;
+            return nullptr;
+        };
+        CHECK(get("focal_length") && get("focal_length")->before == 35 && get("focal_length")->after == 70 && get("focal_length")->shotsBefore == 40);
+        CHECK(get("aperture") && get("aperture")->before == 2.0 && get("aperture")->after == 5.6);
+        CHECK(get("iso") == nullptr);   // 200 on both sides
+        CHECK(get("main_camera") && get("main_camera")->subjectBefore == "Cam A" && get("main_camera")->subjectAfter == "Cam B");
+        CHECK(get("main_lens") && get("main_lens")->subjectBefore == "Prime 35" && get("main_lens")->subjectAfter == "Zoom 24-70");
+        CHECK(get("exposure_mode") && get("exposure_mode")->subjectBefore == "aperture_priority" && get("exposure_mode")->subjectAfter == "manual");
+        CHECK(get("edited") && get("edited")->before > 0.099 && get("edited")->before < 0.101 && get("edited")->after == 0.5);
+        // A side with too few shots says nothing, and two identical periods change nothing.
+        CHECK(compareProfiles(period(2022, 2022), period(2023, 2023)).empty());
+        CHECK(compareProfiles(period(2022, 2022), period(2022, 2022)).empty());
+    }
     return 0;
 }

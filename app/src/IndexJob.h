@@ -17,6 +17,7 @@ struct IndexRequest {
     QString catalog;       // the SQLite file; created when missing
     QStringList folders;   // folders to watch; each is also an allowed root
     QStringList providers; // sidecar providers, best first; empty switches the library off
+    QString preferredSidecar;  // when two sidecars disagree: empty = the most recently written wins, else the provider id that wins
     bool full = false;     // read every photo again, not only what changed
     QString exiftool;      // empty: "exiftool" from the PATH
 };

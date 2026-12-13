@@ -5,6 +5,7 @@
 
 #include <QHash>
 #include <QString>
+#include <QStringList>
 #include <QWidget>
 
 #include "sillage/engine.h"
@@ -27,8 +28,14 @@ public:
     void setEngine(const Engine* engine);
     Filter filter() const;
     // Shows `filter` in the panel: the values it names are checked, the others are not. A value the catalog no longer
-    // holds is ignored. Emits `changed` once.
-    void setFilter(const Filter& filter);
+    // holds is ignored and named in the answer (such as "Camera: Canon EOS 40D", "Year: 2009"), so that the person can be
+    // told the filter is not whole. Emits `changed` once.
+    QStringList setFilter(const Filter& filter);
+    // The names of the filters kept by the person, in order. The window lists them in its menu.
+    static QStringList savedNames();
+    // Applies the saved filter of that name as a choice in the list does (and says what the catalog lacks of it).
+    // False when there is no such filter, or when it cannot be read.
+    bool applySavedByName(const QString& name);
     // Clears every condition (the menu View, Reset the filters).
     void reset();
 
@@ -48,6 +55,7 @@ private:
     void renameSaved();
     void deleteSaved();
     void applySaved();
+    bool applyNamed(const QString& name);
 
     const Engine* engine_ = nullptr;
     QTreeWidget* tree_ = nullptr;

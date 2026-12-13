@@ -1,7 +1,7 @@
 # Sidecars
 
 Un sidecar est un petit fichier qu'un logiciel photo écrit à côté d'une image pour retenir ce que la
-personne a fait (une note, un rejet, des étiquettes de couleur, des mots-clés, « retouchée »). Le moteur les
+personne a fait (une note, un rejet, des labels couleur, des mots-clés, « retouchée »). Le moteur les
 lit par des fournisseurs, un par format, et les fusionne champ par champ. Le moteur lui-même ne nomme aucun
 logiciel.
 
@@ -9,11 +9,12 @@ logiciel.
 
 | Fournisseur | Fichier | Lu |
 |---|---|---|
-| `darktable` | `IMG.ARW.xmp`, copies `IMG_02.ARW.xmp` | note, rejet (une note de -1), étiquettes de couleur, mots-clés hiérarchiques, retouchée (les empreintes de l'historique diffèrent), position, titre, description, auteur, droits, nom de version |
+| `darktable` | `IMG.ARW.xmp`, copies `IMG_02.ARW.xmp` | note, rejet (une note de -1), labels couleur, mots-clés hiérarchiques, retouchée (les empreintes de l'historique diffèrent), position, titre, description, auteur, droits, nom de version |
 | `xmp` | `IMG.ARW.xmp` ou `IMG.xmp` | les mêmes champs sous la forme XMP générique : `xmp:Rating`, `xmp:Label`, `lr:hierarchicalSubject`, `digiKam:TagsList`, `dc:subject`, `crs:HasSettings`, `exif:GPS*` ; le préfixe qu'un document emploie importe peu, son espace de noms compte |
-| `lightcraft` | le même `.xmp` | `lc:flag` : `pick`, `none` ou `reject` ; toute autre valeur reste inconnue |
-| `dxo` | `IMG.ARW.dop` | note, mots-clés, position, mention de droits ; « retouchée » reste inconnu, car PhotoLab écrit un `.dop` dès qu'on ouvre une image |
-| `rawtherapee` | `IMG.ARW.pp3` | les étoiles (`Rank` de 1 à 5 ; 0 veut dire « non classée » et ne dit rien), l'étiquette de couleur, l'indicateur de corbeille (un rejet) et les mots-clés du panneau de métadonnées ; « retouchée » reste inconnu, car le programme écrit un profil aux valeurs par défaut dès qu'on ouvre une image |
+| `lightcraft` | le même `.xmp` | `lc:flag` : `pick`, `none` ou `reject` ; toute autre valeur reste inconnue. « Retouchée » vient de `lc:settings` : Lightcraft écrit tous les outils à leur valeur par défaut pour une photo que personne n'a touchée, donc une photo est retouchée quand un outil réglé par la personne s'écarte de son défaut (lumière, couleur, courbe, mixeur, étalonnage, effets, optique, recadrage, masques, retouches ponctuelles...). Ce que le programme remplit seul (netteté et réduction du bruit couleur par appareil, balance des blancs lue dans le fichier, profil d'objectif) ne compte pas, et un outil que le lecteur ne connaît pas ne peut pas faire passer une photo pour retouchée |
+| `dxo` | `IMG.ARW.dop` | note (de 1 à 5 ; 0 est « non notée » et ne dit rien, donc ne peut pas cacher les étoiles d'un autre sidecar), mots-clés, position, mention de droits. « Retouchée » vient de `Settings.Overrides` : PhotoLab écrit le préréglage appliqué sous `Settings.Base` quoi que la personne fasse, et seulement ce qui a été changé par rapport à ce préréglage sous `Overrides`, donc une photo est retouchée quand `Overrides` n'est pas vide. Vérifié sur 10 418 `.dop` réels : 10 137 l'ont vide, 281 portent de vrais changements (retrait de voile, rendu pellicule, recadrage, correction de perspective, filigrane, courbe de tons...) |
+| `rawtherapee` | `IMG.ARW.pp3` | les étoiles (`Rank` de 1 à 5 ; 0 veut dire « non classée » et ne dit rien), le label couleur, l'indicateur de corbeille (un rejet) et les mots-clés du panneau de métadonnées ; « retouchée » reste inconnu, car le programme écrit un profil aux valeurs par défaut dès qu'on ouvre une image |
+| `art` | `IMG.ARW.arp` | le même INI que RawTherapee, donc les mêmes champs (label couleur, indicateur de corbeille, mots-clés) ; ART n'y garde pas de note en étoiles, et « retouchée » reste inconnu pour la même raison |
 | `file` | l'image elle-même | le XMP embarqué dans l'image, fourni par l'appelant (lu par exiftool à une étape ultérieure) ; toujours classé en dernier |
 
 Un fichier darktable lu alors que seul le fournisseur `xmp` est actif reste utilisé, comme XMP générique.
@@ -22,8 +23,24 @@ nommée `IMG_01.ARW` : c'est alors le sidecar de celle-ci.
 
 ## Fusion
 
-Pour chaque version d'une photo, un champ vient du fournisseur le mieux classé qui l'énonce. Deux champs suivent
-une autre règle : **rejetée** est vrai dès qu'un fournisseur le dit (un rejet dans un programme est un geste
+Pour chaque version d'une photo, un champ vient de l'un des fournisseurs qui l'énoncent, et une règle dit lequel. Deux
+sidecars peuvent se contredire (4 étoiles dans un `.dop`, 2 dans un `.xmp`), et la règle tranche sans rien dire :
+
+- **Par défaut, le sidecar écrit le plus récemment l'emporte** : le dernier logiciel utilisé garde l'avis le plus récent. Deux
+  sidecars écrits en même temps (darktable et Lightcraft partagent un même `.xmp`), ou un sidecar sans date connue, retombent sur
+  l'ordre des fournisseurs.
+- **Ou un fournisseur est cru** (Préférences, Indexation, ou `--prefer NOM` en ligne de commande), pour une personne dont le
+  catalogueur principal est ce programme : son sidecar l'emporte dès qu'il énonce le champ, et les autres tranchent entre eux
+  par la première règle. Une photo sans sidecar de ce programme suit aussi la première règle.
+- Le XMP embarqué dans l'image passe toujours en dernier. Une note de 0 dans un `.dop` ou un `.pp3` veut dire « non notée » et
+  n'énonce rien, donc elle ne cache jamais les étoiles qu'un autre sidecar porte.
+- Une nouvelle règle s'applique à la prochaine mise à jour de l'index, qui relit les sidecars (les images ne sont pas ouvertes).
+- La date est celle du fichier : un programme qui réécrit son sidecar chaque fois qu'on ouvre une image a l'air récent sans avoir
+  changé d'avis, et un outil de copie qui remet les dates à zéro peut réordonner les fichiers. Nommer le catalogueur principal
+  évite les deux.
+
+Deux champs
+suivent une autre règle : **rejetée** est vrai dès qu'un fournisseur le dit (un rejet dans un programme est un geste
 qu'un autre ne sait pas défaire), et **retouchée** est vrai dès qu'un fournisseur le dit. Ils ne sont faux que
 si au moins un fournisseur le dit et qu'aucun ne dit le contraire. Un fournisseur qui connaît un champ et le
 trouve vide (une liste de mots-clés vide) l'énonce : une liste vide est un « aucun » connu, pas un inconnu.
@@ -49,9 +66,11 @@ valeurs connues : aucun des deux états n'est compté comme zéro.
 - Le format `.pp3` est lu d'après de vrais fichiers RawTherapee 5.6 à 5.9 (un fichier INI écrit par GLib). Une liste
   s'écrit `a;b;` avec `\;` pour un point-virgule dans un élément. Une liste de mots-clés vide ne dit rien : elle
   n'efface pas les mots-clés qu'une autre source connaît.
+- Le format `.arp` (ART, une dérivation de RawTherapee) est lu d'après de vrais fichiers ART 1.26 : le même INI qu'un
+  `.pp3`, nommé `IMG.ARW.arp`. ART écrit chaque section d'outil dès qu'une image est ouverte, donc un profil ne dit pas
+  si l'image a été retouchée : un profil remis aux valeurs par défaut d'ART est aussi rempli qu'un profil retouché, et ART calcule certaines valeurs lui-même (courbe de tons calée sur l'histogramme, balance des blancs, débruitage de la chrominance). Les étoiles et le label couleur ne sont pas dans le `.arp` mais dans `IMG.xmp` (le nom sans l'extension de l'image), que le lecteur `xmp` prend déjà en charge.
 - Non couverts : les logiciels qui gardent leurs données dans un catalogue plutôt que dans un fichier, et tout
-  format sans fichier réel pour le lire (le `.arp` d'ART ressemble au `.pp3`, mais aucun fichier réel n'était
-  disponible pour le vérifier). Un nouveau format est un fournisseur de plus.
+  format sans fichier réel pour le lire. Un nouveau format est un fournisseur de plus.
 
 ## Comment c'est vérifié
 

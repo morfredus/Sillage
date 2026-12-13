@@ -4,7 +4,7 @@
 
 *Read in another language: **English** (this document) · [Français](README.fr.md).*
 
-[![Version](https://img.shields.io/badge/version-0.11.0--beta.4-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.12.0--beta.1-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20or%20commercial-blue)
@@ -40,14 +40,14 @@ switched off in the settings).
   command line: filters, counts, histograms, cross tables, group summaries and a data quality report. Its results are
   checked against the Photo page of morfAnalytics.
 - **Indexing**: it reads photo folders on its own (ExifTool, the sidecars of darktable, generic XMP, Lightcraft, DxO
-  PhotoLab and RawTherapee, the context file of each folder) into a catalog that morfPhoto can read too.
+  PhotoLab, RawTherapee and ART, the context file of each folder) into a catalog that morfPhoto can read too.
 - **The application** (Qt 6 Widgets, English and French) opens a catalog and offers filters, counts, a cross table
   drawn as a heat map, the data quality report and the comparison of two groups. It indexes folders in a band
   under every tab (a bar for the whole pass, one for the folder in hand), with an "Update the index" button for what is
   new and a "Reindex everything" button. It has menus with keyboard shortcuts, an illustrated help, a right-click "Add to
   Sillage" on folders and the new-version check. It calculates nothing itself.
 
-See [docs/en/APP.md](docs/en/APP.md), [docs/en/API.md](docs/en/API.md) and [docs/en/INDEXING.md](docs/en/INDEXING.md).
+See [docs/en/APP.md](docs/en/APP.md), [docs/en/API.md](docs/en/API.md), [docs/en/INDEXING.md](docs/en/INDEXING.md) and the [glossary](docs/en/GLOSSARY.md).
 
 ## Principles
 

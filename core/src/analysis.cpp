@@ -830,6 +830,76 @@ std::vector<GearSpan> gearSpans(const Dataset& d, const Selection& shots, const 
     return out;
 }
 
+// Below this many shots a figure is not stated: a share on a handful of photos is an anecdote.
+constexpr std::size_t kMinObserved = 30;
+
+double ratio(std::size_t part, std::size_t whole) { return static_cast<double>(part) / static_cast<double>(whole); }
+
+// The figures of `Observation`, each from the counts the profile already holds or from one pass over the shots.
+void fillObservations(const Dataset& d, const Selection& shots, Profile& p) {
+    const auto add = [&p](const char* kind, std::string subject, double value, double share, double expected, std::size_t n) {
+        p.observations.push_back({kind, std::move(subject), value, share, expected, n});
+    };
+
+    // The aperture most often used, at the precision the camera writes (tenths of an f-number).
+    const Column<double>& aperture = column(d, NumDim::Aperture);
+    std::map<long long, std::size_t> perAperture;
+    std::size_t withAperture = 0;
+    for (const std::uint32_t i : shots) {
+        if (!aperture.known(i)) continue;
+        ++perAperture[std::llround(aperture.value(i) * 10)];
+        ++withAperture;
+    }
+    if (withAperture >= kMinObserved) {
+        const auto top = std::max_element(perAperture.begin(), perAperture.end(),
+                                          [](const auto& a, const auto& b) { return a.second < b.second; });
+        add("aperture", {}, static_cast<double>(top->first) / 10, ratio(top->second, withAperture), 0, withAperture);
+    }
+
+    // The zoom with most shots, and how many of them sit at the two ends of the range it was used at.
+    std::map<int, std::vector<double>> perZoom;
+    for (const std::uint32_t i : shots) {
+        if (d.lens.known(i) && d.lensKind.known(i) && d.lensKind.text(i) == "zoom" && d.focalLength.known(i) && d.focalLength.value(i) > 0)
+            perZoom[d.lens.code(i)].push_back(d.focalLength.value(i));
+    }
+    const auto zoom = std::max_element(perZoom.begin(), perZoom.end(), [](const auto& a, const auto& b) { return a.second.size() < b.second.size(); });
+    if (zoom != perZoom.end() && zoom->second.size() >= kMinObserved) {
+        const auto [lo, hi] = std::minmax_element(zoom->second.begin(), zoom->second.end());
+        const double span = std::log(*hi / *lo);  // positive: a lens is a zoom only when its range is wider than the ratio
+        std::size_t ends = 0;
+        for (const double f : zoom->second) {
+            const double t = std::log(f / *lo) / span;
+            if (t <= 0.15 || t >= 0.85) ++ends;
+        }
+        add("zoom_ends", d.lens.dictionary()[static_cast<std::size_t>(zoom->first)], 0, ratio(ends, zoom->second.size()), 0.30, zoom->second.size());
+    }
+
+    // The three months in a row with most shots (the year wraps), and the share of Saturdays and Sundays.
+    if (p.byMonth.known >= kMinObserved && p.byMonth.rows.size() == 12) {
+        std::size_t best = 0, first = 0;
+        for (std::size_t m = 0; m < 12; ++m) {
+            const std::size_t inside = p.byMonth.rows[m].count + p.byMonth.rows[(m + 1) % 12].count + p.byMonth.rows[(m + 2) % 12].count;
+            if (inside > best) {
+                best = inside;
+                first = m;
+            }
+        }
+        add("season", {}, static_cast<double>(first + 1), ratio(best, p.byMonth.known), 0.25, p.byMonth.known);
+    }
+    if (p.byWeekday.known >= kMinObserved && p.byWeekday.rows.size() == 7)
+        add("weekend", {}, 0, ratio(p.byWeekday.rows[5].count + p.byWeekday.rows[6].count, p.byWeekday.known), 2.0 / 7.0, p.byWeekday.known);
+
+    // The camera with most shots, and how many cameras hold at least 5% of them.
+    const Counts cameras = countBy(d, shots, Dim::Camera);
+    if (cameras.known >= kMinObserved && !cameras.rows.empty()) {
+        std::size_t holding = 0;
+        for (const CountRow& r : cameras.rows) {
+            if (static_cast<double>(r.count) >= 0.05 * static_cast<double>(cameras.known)) ++holding;
+        }
+        add("main_camera", cameras.rows[0].label, static_cast<double>(holding), ratio(cameras.rows[0].count, cameras.known), 0, cameras.known);
+    }
+}
+
 }  // namespace
 
 Profile profile(const Dataset& data, const Selection& sel) {
@@ -866,7 +936,45 @@ Profile profile(const Dataset& data, const Selection& sel) {
     fillConcentration(data, shots, p);
     p.cameras = gearSpans(data, shots, data.camera, 8);
     p.lenses = gearSpans(data, shots, data.lens, 8);
+    p.contexts = countBy(data, shots, Dim::Context);
+    p.subjects = countBy(data, shots, Dim::Subject);
+    fillObservations(data, shots, p);
     return p;
+}
+
+namespace {
+// A median that moved: both sides known on enough shots, and the two values differ.
+void medianChange(std::vector<ProfileChange>& out, const char* kind, const Stat& before, const Stat& after) {
+    if (!before.value || !after.value || before.known < kMinObserved || after.known < kMinObserved || *before.value == *after.value) return;
+    out.push_back({kind, *before.value, *after.value, {}, {}, before.known, after.known});
+}
+
+// The most used item changed: it stands on enough shots on each side, and it is not the same one.
+void leaderChange(std::vector<ProfileChange>& out, const char* kind, const std::string& before, std::size_t shotsBefore,
+                  const std::string& after, std::size_t shotsAfter) {
+    if (before.empty() || after.empty() || before == after || shotsBefore < kMinObserved || shotsAfter < kMinObserved) return;
+    out.push_back({kind, 0, 0, before, after, shotsBefore, shotsAfter});
+}
+
+std::string leader(const Counts& c) { return c.rows.empty() ? std::string() : c.rows.front().label; }
+std::size_t leaderShots(const Counts& c) { return c.rows.empty() ? 0 : c.rows.front().count; }
+}  // namespace
+
+std::vector<ProfileChange> compareProfiles(const Profile& before, const Profile& after) {
+    std::vector<ProfileChange> out;
+    medianChange(out, "focal_length", before.focalLength35, after.focalLength35);
+    medianChange(out, "aperture", before.aperture, after.aperture);
+    medianChange(out, "iso", before.iso, after.iso);
+    if (!before.cameras.empty() && !after.cameras.empty())
+        leaderChange(out, "main_camera", before.cameras.front().label, before.cameras.front().shots, after.cameras.front().label, after.cameras.front().shots);
+    if (!before.lenses.empty() && !after.lenses.empty())
+        leaderChange(out, "main_lens", before.lenses.front().label, before.lenses.front().shots, after.lenses.front().label, after.lenses.front().shots);
+    leaderChange(out, "exposure_mode", leader(before.exposureProgram), leaderShots(before.exposureProgram), leader(after.exposureProgram),
+                 leaderShots(after.exposureProgram));
+    if (before.edited.value && after.edited.value && before.edited.known >= kMinObserved && after.edited.known >= kMinObserved &&
+        std::fabs(*before.edited.value - *after.edited.value) >= 0.05)
+        out.push_back({"edited", *before.edited.value, *after.edited.value, {}, {}, before.edited.known, after.edited.known});
+    return out;
 }
 
 Quality quality(const Dataset& data, const Selection& sel) {
@@ -932,6 +1040,7 @@ Quality quality(const Dataset& data, const Selection& sel) {
             if (have == 0) ++q.groups[g].empty;
         }
     }
+    for (FieldQuality& f : q.fields) f.knownRate = q.photos > 0 ? static_cast<double>(f.known) / static_cast<double>(q.photos) : 0.0;
     return q;
 }
 

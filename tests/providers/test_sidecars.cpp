@@ -82,6 +82,52 @@ int main() {
     CHECK(lc.rejected && !*lc.rejected);
     CHECK(readSidecarLightcraft(dt, 0).source.empty());  // no lc:flag: nothing to say
 
+    // Lightcraft, "edited" from lc:settings: a photo nobody touched carries every tool at its default value.
+    const auto lcEdited = [](const std::string& tools, const std::string& flag = "none") {
+        const std::string xml = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">"
+            "<rdf:Description xmlns:lc=\"http://ns.lightcraft.app/lc/1.0/\"><lc:settings>" + tools + "</lc:settings>" +
+            (flag.empty() ? "" : "<lc:flag>" + flag + "</lc:flag>") + "</rdf:Description></rdf:RDF></x:xmpmeta>";
+        return readSidecarLightcraft(parseXmp(xml), 0);
+    };
+    const std::string base = R"({"version":1,"treatment":"color","wb":{"mode":"asShot","temp":6500.0,"tint":0.0},)"
+        R"("light":{"exposure":0.0,"contrast":0.0},"color":{"vibrance":0.0},"detail":{"sharpen_amount":0.0,"nr_color":0.0},)"
+        R"("optics":{"remove_ca":false,"lens_profile":false,"distortion":0.0},)"
+        R"("crop":{"geometry":{"rect":{"x0":0.0,"y0":0.0,"x1":1.0,"y1":1.0},"angle":0.0},"flip_h":false},"masks":[],"spots":[]})";
+    const auto with = [&base](const std::string& from, const std::string& to) {
+        std::string t = base;
+        const std::size_t at = t.find(from);
+        CHECK(at != std::string::npos);
+        return t.replace(at, from.size(), to);
+    };
+    const ProviderRead untouched = lcEdited(base);
+    CHECK_EQ(untouched.source, std::string("lightcraft"));
+    CHECK(untouched.edited && !*untouched.edited);
+    CHECK(untouched.picked && !*untouched.picked);
+    // What the program fills in by itself does not count: the white balance read from the file, the sharpening per camera.
+    CHECK(lcEdited(with(R"("temp":6500.0)", R"("temp":5033.0)")).edited == std::optional<bool>(false));
+    CHECK(lcEdited(with(R"("sharpen_amount":0.0)", R"("sharpen_amount":40.0)")).edited == std::optional<bool>(false));
+    CHECK(lcEdited(with(R"("lens_profile":false)", R"("lens_profile":true)")).edited == std::optional<bool>(false));
+    // What a person sets does.
+    CHECK(lcEdited(with(R"("exposure":0.0)", R"("exposure":-0.27)")).edited == std::optional<bool>(true));
+    CHECK(lcEdited(with(R"("vibrance":0.0)", R"("vibrance":30.0)")).edited == std::optional<bool>(true));
+    CHECK(lcEdited(with(R"("x0":0.0)", R"("x0":0.1)")).edited == std::optional<bool>(true));   // a crop
+    CHECK(lcEdited(with(R"("x1":1.0)", R"("x1":0.8)")).edited == std::optional<bool>(true));
+    CHECK(lcEdited(with(R"("flip_h":false)", R"("flip_h":true)")).edited == std::optional<bool>(true));
+    CHECK(lcEdited(with(R"("remove_ca":false)", R"("remove_ca":true)")).edited == std::optional<bool>(true));
+    CHECK(lcEdited(with(R"("mode":"asShot")", R"("mode":"custom")")).edited == std::optional<bool>(true));
+    CHECK(lcEdited(with(R"("treatment":"color")", R"("treatment":"bw")")).edited == std::optional<bool>(true));
+    CHECK(lcEdited(with(R"("masks":[])", R"("masks":[{"kind":"radial"}])")).edited == std::optional<bool>(true));
+    // A tool the reader does not know cannot make a photo look edited, and a document it does not know says nothing.
+    CHECK(lcEdited(with(R"("version":1,)", R"("version":1,"newTool":{"amount":5.0},)")).edited == std::optional<bool>(false));
+    CHECK(!lcEdited("not json").edited);
+    CHECK(!lcEdited(R"({"hello":"world"})").edited);
+    // The flag is still read, and the settings alone are enough to credit the provider.
+    const ProviderRead flagged = lcEdited(with(R"("exposure":0.0)", R"("exposure":1.0)"), "reject");
+    CHECK(flagged.rejected && *flagged.rejected && flagged.edited && *flagged.edited);
+    const ProviderRead noFlag = lcEdited(base, "");
+    CHECK_EQ(noFlag.source, std::string("lightcraft"));
+    CHECK(!noFlag.picked && !noFlag.rejected);
+
     // What is not XMP, and damaged files
     CHECK(!parseXmp("").ok);
     CHECK(!parseXmp("not xml at all").ok);
@@ -112,7 +158,19 @@ int main() {
     CHECK_EQ(dx.keywords[1], std::string("Solo"));
     CHECK(dx.latitude && *dx.latitude == 45.5 && dx.longitude && *dx.longitude == 6.25);
     CHECK(dx.rights && *dx.rights == "(c) me");
-    CHECK(!dx.edited);                                    // never claimed: PhotoLab writes a .dop on opening
+    CHECK(!dx.edited);                                    // no Settings table in this sample: unknown
+    // "Edited" is the content of Settings.Overrides (what differs from the applied preset), invented samples of the real shape.
+    const auto dopWith = [](const std::string& settings) {
+        return readSidecarDop("Sidecar = { Source = { Items = { { Rating = 2, Settings = { " + settings + " } } } } }", 0);
+    };
+    const ProviderRead untouchedDop = dopWith("Base = { ExposureActive = false, CropAuto = true, }, Overrides = { }");
+    CHECK(untouchedDop.edited && !*untouchedDop.edited);
+    const ProviderRead editedDop = dopWith("Base = { ExposureActive = false, }, Overrides = { HazeRemovalActive = false, LightingV3Intensity = 25, }");
+    CHECK(editedDop.edited && *editedDop.edited);
+    CHECK(!dopWith("Base = { ExposureActive = false, }").edited);                 // no Overrides table: unknown
+    CHECK(dopWith("Overrides = { }").rating == std::optional<int>(2));
+    CHECK(!readSidecarDop("Sidecar = { Source = { Items = { { Rating = 0 } } } }", 0).rating);   // 0 = "not rated": says nothing
+    CHECK(!readSidecarDop("Sidecar = { Source = { Items = { { Rating = 2 } } } }", 0).edited);
     CHECK(readSidecarDop("garbage", 0).source.empty());
     CHECK(readSidecarDop("Sidecar = { Source = { Items = { { Rating = 9 } } } }", 0).rating == std::nullopt);
 
@@ -137,6 +195,28 @@ int main() {
     CHECK(!readSidecarRawTherapee("[General]\nColorLabel=7\n", 0).hasLabels);
     CHECK(readSidecarRawTherapee("just some text\n", 0).source.empty());                     // not an INI file: no provider
     CHECK(readSidecarRawTherapee("[Version]\nAppVersion=5.9\n", 0).source == "rawtherapee");  // readable, nothing known
+    {
+        // ART writes the same INI as RawTherapee (invented file, same structure as a real one): the color label and the trash flag
+        // are read, with the source told apart; ART keeps no stars, and "edited" is never claimed.
+        const ProviderRead art = readSidecarArt("[Version]\nAppVersion=1.26.12\nVersion=1047\n\n[General]\nColorLabel=3\nInTrash=true\n\n[Exposure]\nEnabled=true\nCompensation=0\n", 0);
+        CHECK_EQ(art.source, std::string("art"));
+        CHECK(art.hasLabels && art.labels == (1 << 2));  // 3 is green: the third bit
+        CHECK(art.rejected && *art.rejected);
+        CHECK(!art.rating && !art.edited);
+        CHECK(readSidecarArt("just some text\n", 0).source.empty());  // not an INI file: no provider
+        const ProviderRead plain = readSidecarArt("[General]\nColorLabel=0\nInTrash=false\n", 0);
+        CHECK(plain.hasLabels && plain.labels == 0 && plain.rejected && !*plain.rejected);  // "none" and "not in the trash" are answers
+        // The profile belongs to the image by its full name, next to the other sidecars, and is read when ART is switched on.
+        const auto af = [](const char* name) { return SidecarFile{"/d", name, 10, 20}; };
+        const std::vector<SidecarRef> arpRefs = matchSidecars("IMG_4.DNG", "/d", {af("IMG_4.DNG.arp"), af("IMG_4.arp"), af("IMG_5.DNG.arp")}, {"img_4.dng"});
+        CHECK_EQ(arpRefs.size(), 1u);
+        CHECK_EQ(arpRefs[0].name, std::string("IMG_4.DNG.arp"));
+        const SidecarReader arpReader = [](const SidecarRef&) -> std::optional<std::string> { return std::string("[General]\nColorLabel=2\nInTrash=false\n"); };
+        const LibraryResult withArt = readLibrary(arpRefs, {"art"}, arpReader);
+        CHECK(!withArt.versions.empty() && withArt.versions[0].labels == (1 << 1));
+        const LibraryResult noArt = readLibrary(arpRefs, {"xmp"}, arpReader);
+        CHECK(noArt.versions.empty() || noArt.versions[0].labels != (1 << 1));  // a reader that is off does not exist for the pass
+    }
     {
         // The profile belongs to the image by its full name, and it is merged with the others field by field.
         const auto sf = [](const char* name) { return SidecarFile{"/d", name, 10, 20}; };
@@ -192,6 +272,28 @@ int main() {
     CHECK_EQ(merged.mainSource, std::string("darktable"));
     CHECK_EQ(mergeReads({a}, {"dxo"}).mainSource, std::string("darktable"));   // not listed: ranked after the others, still the main one
 
+    // Two sidecars that state the same field: the most recently written wins, a preferred provider wins instead.
+    ProviderRead older, newer, embedded;
+    older.source = "xmp"; older.written = 100; older.rating = 2; older.picked = true;
+    newer.source = "dxo"; newer.written = 200; newer.rating = 4;
+    embedded.source = "file"; embedded.written = 999; embedded.rating = 1;       // the image's own XMP is always last, whatever its date
+    const std::vector<std::string> order = {"darktable", "xmp", "dxo"};
+    const LibraryResult byDateResult = mergeReads({older, newer, embedded}, order);
+    const LibraryVersion& byDate = byDateResult.versions[0];
+    CHECK(byDate.rating && *byDate.rating == 4);
+    CHECK_EQ(byDate.sources.at("rating"), std::string("dxo"));
+    CHECK(byDate.picked && *byDate.picked);              // only the older one states it: it still counts
+    CHECK_EQ(byDate.sources.at("picked"), std::string("xmp"));
+    CHECK(mergeReads({older, newer, embedded}, order, "xmp").versions[0].rating == std::optional<int>(2));    // the preferred one wins
+    CHECK(mergeReads({older, newer, embedded}, order, "dxo").versions[0].rating == std::optional<int>(4));
+    CHECK(mergeReads({older, newer, embedded}, order, "darktable").versions[0].rating == std::optional<int>(4));  // not there: the rule is moot
+    older.written = newer.written = 100;
+    CHECK(mergeReads({newer, older}, order).versions[0].rating == std::optional<int>(2));                    // same date: the priority settles it
+    older.written = newer.written = 0;
+    CHECK(mergeReads({newer, older}, order).versions[0].rating == std::optional<int>(2));                    // no date known: the same
+    older.written = 300;
+    CHECK(mergeReads({older, newer}, order, "dxo").versions[0].rating == std::optional<int>(4));            // preferred beats a newer file
+
     // A whole image, the three states, and an unreadable sidecar
     const SidecarReader reader = [](const SidecarRef& r) -> std::optional<std::string> {
         if (r.name == "IMG_1.ARW.xmp") return std::string(kDarktable);
@@ -216,6 +318,20 @@ int main() {
     CHECK(clean.picked.state == State::Absent);           // same field, nothing unreadable: simply not said
     CHECK(clean.editedAny.isKnown() && clean.editedAny.value);
     CHECK(clean.colorLabels.isKnown() && clean.colorLabels.value.size() == 2);
+    // The dates travel from the files: a darktable .xmp written before a .dop loses to it, unless darktable is the preferred one.
+    {
+        std::vector<SidecarRef> two(2);
+        two[0].name = "IMG_1.ARW.xmp"; two[0].mtime = 100;
+        two[1].name = "IMG_1.ARW.dop"; two[1].mtime = 200;
+        const SidecarReader both = [](const SidecarRef& r) -> std::optional<std::string> {
+            return r.name == "IMG_1.ARW.xmp" ? std::string(kDarktable) : std::string(kDop);
+        };
+        const std::vector<std::string> active = {"darktable", "xmp", "dxo"};
+        CHECK(readLibrary(two, active, both).versions[0].rating == std::optional<int>(4));                  // the .dop is newer
+        CHECK(readLibrary(two, active, both, nullptr, "darktable").versions[0].rating == std::optional<int>(3));
+        two[0].mtime = 300;
+        CHECK(readLibrary(two, active, both).versions[0].rating == std::optional<int>(3));                  // now the .xmp is
+    }
     // Only the "xmp" provider active: a darktable file is still read, as generic XMP.
     const LibraryResult asXmp = readLibrary(only, {"xmp"}, reader);
     CHECK_EQ(asXmp.mainSource, std::string("xmp"));

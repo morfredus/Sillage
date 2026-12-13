@@ -3,6 +3,95 @@
 All notable changes to the project are recorded in this file.
 The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
 
+## [0.12.0-beta.1] - 2026-12-13
+
+### Added
+
+- **When two sidecars of a photo disagree, the most recently written one wins** (it used to be the first provider in a fixed
+  order). A rating of 4 in a `.dop` and 2 in a `.xmp`: the file written last holds the latest opinion. Sidecars written at the same
+  time (darktable and Lightcraft share one `.xmp`), or with no known date, fall back to the order of the providers, and the image's
+  own XMP stays last. **Settings, Indexing** can name one program to trust instead (a main cataloguer): its sidecar wins whenever it
+  states the field. The command line has `--prefer NAME`. A new rule is applied at the next update of the index, which reads the
+  sidecars again without opening the images. In the engine, `mergeReads` and `readLibrary` take the rule, and `IndexOptions` has
+  `preferredSidecar`.
+- **DxO PhotoLab: "edited" is read.** A `.dop` keeps the applied preset under `Settings.Base` and only what the person changed from
+  that preset under `Settings.Overrides`, so a photo is edited when `Overrides` is not empty. On 10,418 real sidecars, 10,137
+  have it empty and 281 hold real changes.
+- **Lightcraft: "edited" is read.** The `.xmp` Lightcraft writes keeps every tool in `lc:settings` (a JSON document), all at their default
+  value for a photo nobody touched, so the file alone said nothing. A photo is now edited when a tool the person sets is away from
+  its default: light, color, curve, mixer, grading, effects, optics, crop, masks, spots. What the program fills in by itself
+  (sharpening and color noise reduction per camera, the white balance read from the file, the lens profile) does not count, and a
+  tool the reader does not know cannot make a photo look edited. Checked on 26,301 real sidecars: 18 had a tool moved by hand and
+  the other 26,283 are untouched. The flag is still read, and the settings alone are enough to credit the provider.
+- **ART sidecars (`.arp`).** ART, the RawTherapee fork, is a sidecar source of its own: its profile is the same INI as a `.pp3`,
+  named `IMG.ARW.arp`, read from real ART 1.26 files. The color label and the trash flag come in; ART keeps no stars, and
+  "edited" stays unknown (ART writes every tool as soon as an image is opened). The indexing window offers it, a list of sources
+  saved before it existed gets it once, and unticking it afterwards sticks.
+- **Update the index when the program starts** (Settings, Indexing; off by default). The same pass as the Update button runs in the
+  background a second after the window opens, on the open catalog when it watches folders. Nothing opens and nothing is asked.
+- **Two periods compared in the Profile tab** ("Compare two periods", a box at the top, off by default). Two year ranges A and B
+  (the oldest year and the latest to start with) are shown side by side in a table, and under it the changes between them:
+  a median focal length, aperture or ISO that differs, a camera, lens or exposure mode used most that changed, a share of
+  edited shots that moved by five points or more, each only when both periods stand on at least 30 shots. The other filters
+  of the panel apply to both. The engine has the operation `profile_changes` (JSON, and `Engine::profileChanges` in C++), the
+  same on every interface.
+- **"What the figures say" in the Profile tab**: up to five neutral observations (the aperture used most, how much of a zoom's
+  shots sit at the two ends of its range, the three busiest months, the weekend share, the main camera), each with the number
+  of shots it stands on and none on fewer than 30. The engine's `profile` returns them as `observations` (a kind and numbers),
+  with the `contexts` and `subjects` of the folders, which have their own charts when the catalog holds any.
+- **Saved filters in the View menu.** **View, Saved filters** lists the filters kept by name and applies the chosen one from any
+  tab. The list is read when the menu opens, so a filter saved a moment ago is there.
+- **A saved filter that names values the catalog lacks says so.** A camera that is gone, a year with no photo: a message names
+  what is left out ("Camera: Canon EOS 40D", "Year: 1999"), and the rest of the filter is applied. Before, the values were
+  dropped without a word.
+
+### Changed
+
+- **"Date taken" is now "Capture date"** (French "Date de capture"), the word darktable and Lightroom use.
+- **Months, weekdays and numbers follow the language of the program**, not the one of the system: English on a French system
+  reads "Aug" and "1,240", French on an English system "août" and "1 240". It changes with the language, without a restart.
+- **French "Étiquette de couleur" is now "Label couleur"** (and "Labels couleur"), as photographers say it and as darktable
+  writes it. The docs follow.
+
+### Fixed
+
+- **A DxO rating of 0 no longer hides the stars of another sidecar.** PhotoLab writes `Rating = 0` for a photo nobody rated (10,342
+  of 10,418 real sidecars), and it was taken as a statement. It now says nothing, like RawTherapee's rank 0.
+- **The same folder is the same folder on every interface.** The command line took a folder as it was typed (`C:\Photos\2024\`)
+  and the program rewrote it first, so a catalog filled by both could watch one folder twice. The engine now does the rewriting
+  (`normalizedPath`: forward slashes, no slash at the end, a network path kept whole, a relative path made whole, a Windows drive
+  letter in capitals, a backslash kept as a letter on Linux), for the program, the command line and any program that uses the
+  engine. The window compares and shows paths through that same spelling, and on Windows a folder is found whatever the case of
+  its name.
+- **"Unknown (47385)" is no longer shown as a picture style.** ExifTool prints that text for a code it cannot name (a Ricoh GR III
+  writes one in the Pentax `ImageTone` tag); it was taken for a style and listed as one. It is now ignored, so the style is
+  absent for those photos. The value is read from the raw tags kept in the catalog, so there is nothing to index again.
+- **The categories opened in the filter panel stay open** after an indexing pass or a change of language. Before, the list was
+  rebuilt closed.
+- **A sidecar that changes is counted as an update.** The pass already read it again, but the strip said "0 updated" and the
+  edit looked lost. It now counts the photo, and the docs say what "updated" means.
+
+### Code
+
+- **The share of known values in the data quality table comes from the engine.** The window computed it itself, against the rule
+  that a window works nothing out: `quality` now returns `known_rate` for every field (JSON, C++ and command line).
+- **The years on offer come from the engine** (`Engine::years()`), once, instead of being worked out twice in the filter panel and
+  the Profile tab.
+- **One SQLite statement class** for the catalog and the dataset read, instead of two copies; one `text::nonEmpty` for the
+  ExifTool and sidecar readers; the command line cuts its lists with the shared `text::split`.
+
+### Documentation
+
+- **The glossary is checked against Capture One and Photo Mechanic Plus** (their own documentation, English interface): a table of
+  what each says for the fields of the window. No word of the window changes; what stays open is listed.
+- **A glossary of the words of the program** (`docs/en/GLOSSARY.md`, `docs/fr/GLOSSARY.md`): each label of the window, the field of
+  the engine it stands for, what the cataloguers say (what was checked and what was not), and the words still open where the
+  programs disagree.
+- How "my cameras" works is written down (the window, the help, `docs/en|fr/APP.md` and `API.md`): a filter on a category keeps
+  only the photos whose value is known, so ticking the cameras that are owned and saving the filter already leaves out the
+  photos of borrowed cameras and those with no camera in their metadata. No option of its own is needed; `owned_cameras` and
+  `drop_unknown_camera` stay for the results of morfAnalytics. The todo no longer lists that option.
+
 ## [0.11.0-beta.4] - 2026-12-13
 
 ### Added

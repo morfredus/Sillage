@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
     CHECK_EQ(knownText(summary.focalLength).toStdString(), std::string("known on 3 of 3 photos"));
     CHECK_EQ(knownText(summary.aperture).toStdString(), std::string("known on 0 of 3 photos"));
 
-    CHECK_EQ(fieldName("taken_at").toStdString(), std::string("Date taken"));
+    CHECK_EQ(fieldName("taken_at").toStdString(), std::string("Capture date"));
     CHECK_EQ(groupName("development").toStdString(), std::string("Development"));
     CHECK_EQ(fieldName("something_new").toStdString(), std::string("something_new"));  // an unknown field is shown as it is
 

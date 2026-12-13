@@ -35,6 +35,9 @@ public:
     void handleRequest(const QStringList& folders);
     // Looks for a new release when the settings ask for it and it has not been done today.
     void startUpdateCheck();
+    // At start-up, when the settings ask for it: the watched folders of the open catalog are read again in the background
+    // (only what is new or changed). Nothing opens and nothing asks; the strip under the tabs shows the progress.
+    void startAutoIndexUpdate();
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -85,6 +88,7 @@ private:
     QAction* tabActions_[5] = {};
     QAction* filtersAction_ = nullptr;
     QAction* resetFiltersAction_ = nullptr;
+    QMenu* savedFiltersMenu_ = nullptr;
     QAction* showFolderAction_ = nullptr;
     QAction* quitAction_ = nullptr;
     QAction* foldersAction_ = nullptr;

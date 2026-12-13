@@ -54,6 +54,11 @@ int main() {
     sillage::Filter f;
     f.yearFrom = 2021;
     const sillage::Counts typed = e.count(f, sillage::Dim::Camera);
+    // The years of the catalog, oldest first: the program lists them, it does not work them out.
+    const std::vector<int> years = e.years();
+    CHECK(!years.empty() && years.front() <= years.back());
+    for (std::size_t i = 1; i < years.size(); ++i) CHECK(years[i - 1] < years[i]);
+    CHECK_EQ(sillage::Engine().years().size(), std::size_t(0));   // nothing loaded: nothing to list
     CHECK_EQ(h["result"]["total"].get<std::size_t>(), typed.total);
     CHECK_EQ(h["result"]["known"].get<std::size_t>(), typed.known);
     CHECK_EQ(h["result"]["rows"].size(), typed.rows.size());
@@ -91,6 +96,7 @@ int main() {
     CHECK_EQ(q["result"]["fields"][0]["known"].get<int>(), 5);
     CHECK_EQ(q["result"]["fields"][0]["absent"].get<int>(), 1);
     CHECK_EQ(q["result"]["fields"][0]["unusable"].get<int>(), 0);
+    CHECK(q["result"]["fields"][0]["known_rate"].get<double>() > 0.83 && q["result"]["fields"][0]["known_rate"].get<double>() < 0.84);   // 5 of 6
     CHECK_EQ(q["result"]["groups"][0]["group"].get<std::string>(), std::string("shooting"));
     CHECK_EQ(q["result"]["groups"][0]["complete"].get<int>(), 0);  // the fixture has no aperture or shutter speed
     CHECK_EQ(q["result"]["groups"][2]["empty"].get<int>(), 1);     // one photo no sidecar speaks about
@@ -103,8 +109,14 @@ int main() {
     CHECK_EQ(pr["result"]["by_month"]["rows"].size(), std::size_t(12));
     CHECK_EQ(pr["result"]["by_weekday"]["rows"][0]["key"].get<std::string>(), std::string("mon"));
     CHECK(pr["result"]["cameras"].is_array());
+    CHECK(pr["result"]["observations"].is_array() && pr["result"]["observations"].empty());  // six photos: too few to say anything
+    CHECK(pr["result"]["contexts"]["rows"].is_array() && pr["result"]["subjects"]["rows"].is_array());
     CHECK(pr["result"]["median_exposure_compensation"]["value"].is_null());  // nobody gave it: null, never 0
     CHECK_EQ(run(e, R"({"v":1,"op":"profile","query":{"filters":{"year":{"from":2021}}}})")["result"]["photos"].get<int>(), 3);
+    // What moved between two periods: the same selection rules, an empty list when there is too little to say.
+    const json pc = run(e, R"({"v":1,"op":"profile_changes","query_a":{"filters":{"year":{"to":2020}}},"query_b":{"filters":{"year":{"from":2021}}}})");
+    CHECK(pc["ok"].get<bool>() && pc["result"]["changes"].is_array() && pc["result"]["changes"].empty());
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"profile_changes","query_a":{"filters":{"year":{"to":"x"}}}})")), std::string("bad_request"));
 
     // Count: how many photos, and how many have each piece of information.
     const json n = run(e, R"({"v":1,"op":"count"})");

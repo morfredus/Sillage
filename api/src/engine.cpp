@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "sillage/engine.h"
 
+#include <algorithm>
+
 #include "sillage/json_dataset.h"
+#include "sillage/text.h"
 
 namespace sillage {
 
@@ -56,6 +59,18 @@ Quality Engine::quality(const Filter& f) const {
 Profile Engine::profile(const Filter& f) const {
     const Dataset& d = data_ ? *data_ : emptyDataset();
     return sillage::profile(d, select(d, f));
+}
+
+std::vector<int> Engine::years() const {
+    std::vector<int> out;
+    for (const CountRow& r : count(Filter{}, Dim::Year).rows)
+        if (const auto year = text::toInt(r.label)) out.push_back(*year);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+std::vector<ProfileChange> Engine::profileChanges(const Filter& before, const Filter& after) const {
+    return compareProfiles(profile(before), profile(after));
 }
 
 }  // namespace sillage
