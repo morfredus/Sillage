@@ -83,6 +83,7 @@ int main(int argc, char** argv) {
     const QString path = command.catalog.isEmpty() ? QSettings().value(QStringLiteral("lastCatalog")).toString() : command.catalog;
     if (!path.isEmpty()) window.openCatalog(path);
     if (!command.folders.isEmpty()) QTimer::singleShot(0, &window, [&] { window.handleRequest(command.folders); });
+    QTimer::singleShot(1000, &window, &sillage::app::MainWindow::startAutoIndexUpdate);  // only if the settings ask for it
     QTimer::singleShot(2500, &window, &sillage::app::MainWindow::startUpdateCheck);  // only if the settings ask for it
     return QApplication::exec();
 }

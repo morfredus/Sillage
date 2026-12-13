@@ -2,7 +2,6 @@
 #include "FoldersDialog.h"
 
 #include <QDateTime>
-#include <QDir>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -13,6 +12,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include "PathText.h"
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 
@@ -97,7 +97,7 @@ void FoldersDialog::reload() {
             const int row = table_->rowCount();
             table_->insertRow(row);
             const bool removed = !f.removedAt.empty();
-            auto* path = new QTableWidgetItem(QDir::toNativeSeparators(QString::fromStdString(f.path)));
+            auto* path = new QTableWidgetItem(shownPath(f.path));
             path->setData(kIdRole, f.id);
             path->setData(kRemovedRole, removed);
             auto* photos = new QTableWidgetItem(locale.toString(static_cast<qlonglong>(f.photos)));

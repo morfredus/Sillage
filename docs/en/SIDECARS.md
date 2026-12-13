@@ -10,9 +10,10 @@ one per format, and merges them field by field. The engine itself never names a 
 |---|---|---|
 | `darktable` | `IMG.ARW.xmp`, copies `IMG_02.ARW.xmp` | rating, rejection (a rating of -1), color labels, hierarchical keywords, edited (the history hashes differ), position, title, description, creator, rights, version name |
 | `xmp` | `IMG.ARW.xmp` or `IMG.xmp` | the same fields in the generic XMP form: `xmp:Rating`, `xmp:Label`, `lr:hierarchicalSubject`, `digiKam:TagsList`, `dc:subject`, `crs:HasSettings`, `exif:GPS*`; the prefix a document uses does not matter, its namespace does |
-| `lightcraft` | the same `.xmp` | `lc:flag`: `pick`, `none` or `reject`; any other value stays unknown |
-| `dxo` | `IMG.ARW.dop` | rating, keywords, position, rights notice; "edited" stays unknown, because PhotoLab writes a `.dop` as soon as an image is opened |
+| `lightcraft` | the same `.xmp` | `lc:flag`: `pick`, `none` or `reject`; any other value stays unknown. "Edited" from `lc:settings`: Lightcraft writes every tool at its default value for a photo nobody touched, so a photo is edited when a tool the person sets is away from its default (light, color, curve, mixer, grading, effects, optics, crop, masks, spots...). What the program fills in by itself (sharpening and color noise reduction per camera, the white balance read from the file, the lens profile) does not count, and a tool the reader does not know cannot make a photo look edited |
+| `dxo` | `IMG.ARW.dop` | rating (1 to 5; 0 is "not rated" and says nothing, so it cannot hide the stars another sidecar holds), keywords, position, rights notice. "Edited" from `Settings.Overrides`: PhotoLab writes the applied preset under `Settings.Base` whatever the person did, and only what was changed from that preset under `Overrides`, so a photo is edited when `Overrides` is not empty. Checked on 10,418 real `.dop`: 10,137 have it empty, 281 hold real changes (haze removal, film rendering, crop, keystone, watermark, tone curve...) |
 | `rawtherapee` | `IMG.ARW.pp3` | the stars (`Rank` 1 to 5; 0 is "not ranked" and says nothing), the color label, the trash flag (a rejection) and the keywords of the metadata panel; "edited" stays unknown, because the program writes a profile with default values as soon as an image is opened |
+| `art` | `IMG.ARW.arp` | the same INI as RawTherapee, so the same fields (color label, trash flag, keywords); ART keeps no star rating in it, and "edited" stays unknown for the same reason |
 | `file` | the image itself | the XMP embedded in the image, given by the caller (read through exiftool in a later milestone); always ranked last |
 
 A darktable file read while only the `xmp` provider is active is still used, as generic XMP.
@@ -21,7 +22,22 @@ A darktable file read while only the `xmp` provider is active is still used, as 
 
 ## Merging
 
-For each version of a photo, a field comes from the best ranked provider that states it. Two fields
+For each version of a photo, a field comes from one of the providers that state it, and a rule says which. Two sidecars
+can disagree (a rating of 4 in a `.dop`, 2 in a `.xmp`), and the rule settles it without a word:
+
+- **By default, the most recently written sidecar wins**: the last software the person used holds the latest opinion. Two
+  sidecars written at the same time (darktable and Lightcraft share one `.xmp`), or a sidecar with no known date, fall back to
+  the order of the providers.
+- **Or one provider is trusted** (Settings, Indexing, or `--prefer NAME` on the command line), for a person whose main cataloguer
+  is that program: its sidecar wins whenever it states the field, and the others settle it between themselves by the first
+  rule. A photo with no sidecar from that program follows the first rule too.
+- The image's own embedded XMP always comes last. A rating of 0 in a `.dop` or a `.pp3` is "not rated" and states nothing, so it
+  never hides the stars another sidecar holds.
+- A new rule is applied at the next update of the index, which reads the sidecars again (the images are not opened).
+- The date is the one of the file: a program that rewrites its sidecar whenever an image is opened looks recent without having
+  changed its mind, and a copy tool that resets dates can reorder the files. Naming the main cataloguer avoids both.
+
+Two fields
 follow another rule: **rejected** is true as soon as one provider says so (a rejection in one program is a
 gesture another cannot undo), and **edited** is true as soon as one provider says so. Both are false only
 when at least one provider says so and none says the opposite. A provider that knows a field and finds it
@@ -47,9 +63,11 @@ cannot be read". Statistics use known values only, so neither state is ever coun
 - The `.pp3` format is read from real RawTherapee 5.6 to 5.9 files (an INI file written by GLib). A list is `a;b;`
   with `\;` for a semicolon inside an item. An empty keyword list says nothing, so it does not erase the keywords
   another source knows.
+- The `.arp` format (ART, a fork of RawTherapee) is read from real ART 1.26 files: the same INI as a `.pp3`, named
+  `IMG.ARW.arp`. ART writes every tool section as soon as an image is opened, so a profile does not say whether the
+  image was edited: a profile reset to ART's defaults is as full as an edited one, and ART computes some values itself (tone curve matched to the histogram, white balance, chroma denoise). The stars and the color label are not in the `.arp` but in `IMG.xmp` (the name without the image extension), which the `xmp` reader already takes.
 - Not covered: software that keeps its data in a catalog instead of a file, and any format without a real file to
-  read it from (ART `.arp` looks like `.pp3`, but no real file was available to check it). A new format is one
-  more provider.
+  read it from. A new format is one more provider.
 
 ## How it is checked
 

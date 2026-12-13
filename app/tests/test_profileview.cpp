@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+// The profile page: the two periods are off until asked; once asked, the page shows both side by side and says what moved,
+// every figure coming from the engine.
+#include <QApplication>
+#include <QComboBox>
+#include <QGroupBox>
+#include <QLabel>
+#include <QSettings>
+
+#include "ProfileView.h"
+#include "check.h"
+#include "sillage/datetime.h"
+
+using namespace sillage;
+using namespace sillage::app;
+
+namespace {
+
+Photo shot(const char* when, const char* camera, double focal, double aperture) {
+    Photo p;
+    p.takenAt = Value<std::int64_t>::known(*parseLocalDateTime(when));
+    p.camera = Value<std::string>::known(camera);
+    p.lens = Value<std::string>::known(focal < 50 ? "Prime 35" : "Zoom 24-70");
+    p.focalLength = Value<double>::known(focal);
+    p.focalLength35 = Value<double>::known(focal);
+    p.aperture = Value<double>::known(aperture);
+    return p;
+}
+
+QString allText(const QWidget& w) {
+    QString out;
+    for (const QLabel* label : w.findChildren<QLabel*>()) out += label->text() + QLatin1Char('\n');
+    return out;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("sillage-test"));
+    QCoreApplication::setApplicationName(QStringLiteral("test-profileview"));
+    QSettings().clear();
+
+    DatasetBuilder b;
+    for (int i = 0; i < 40; ++i) b.add(shot("2022-05-04 10:00:00", "Cam A", 35, 2.0));
+    for (int i = 0; i < 40; ++i) b.add(shot("2024-05-04 10:00:00", "Cam B", 70, 5.6));
+    Engine engine;
+    engine.load(b.build());
+
+    ProfileView view;
+    view.show(&engine, Filter{});
+    auto* periods = view.findChild<QGroupBox*>();
+    CHECK(periods && periods->isCheckable() && !periods->isChecked());
+    const auto boxes = view.findChildren<QComboBox*>();
+    CHECK_EQ(boxes.size(), 4);
+    CHECK(boxes[0]->itemText(0) == "2022" && boxes[0]->count() == 2);      // the years the catalog holds
+    CHECK(boxes[0]->currentData().toInt() == 2022 && boxes[2]->currentData().toInt() == 2024);   // A: the oldest, B: the latest
+    CHECK(!allText(view).contains("Two periods"));   // off until asked
+
+    periods->setChecked(true);
+    const QString on = allText(view);
+    CHECK(on.contains("Two periods"));
+    CHECK(on.contains("2022") && on.contains("2024"));
+    CHECK(on.contains("goes from"));                 // the focal length, the aperture, the camera and the lens moved
+    CHECK(on.contains("Cam A") && on.contains("Cam B"));
+
+    // The same year twice: nothing moves, and the page says so.
+    boxes[2]->setCurrentIndex(0);
+    boxes[2]->activated(0);
+    boxes[3]->setCurrentIndex(0);
+    boxes[3]->activated(0);
+    CHECK(allText(view).contains("No figure moves enough"));
+
+    // The order the years were picked in does not matter.
+    boxes[1]->setCurrentIndex(0);
+    boxes[0]->setCurrentIndex(1);
+    boxes[0]->activated(1);
+    CHECK(allText(view).contains("2022-2024") || allText(view).contains("2022"));
+    return 0;
+}

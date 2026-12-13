@@ -183,6 +183,25 @@ struct GearSpan {
     int firstYear = 0, lastYear = 0;  // 0 when no shot of it has a known date
 };
 
+// A figure of the practice the page can state in one sentence. It is neutral: what it is about, how many of the shots it
+// stands on, and the share the same shots would give if they were spread evenly, where that reference means
+// something. The engine never words it, and a figure on fewer than 30 shots is not stated at all.
+//   kind "aperture":    the f-number used most (`value`, to the tenth); `share` of the shots with a known aperture.
+//   kind "zoom_ends":   `subject` is the zoom with most shots; `share` of them made in the outer 15% of the range of focal
+//                       lengths it was used at, at each end (30% if the use were even, on a log scale).
+//   kind "season":      `value` is the first of the three consecutive months (1 to 12, December wraps to January) that
+//                       hold the most shots; `expected` is 25%.
+//   kind "weekend":     `share` of the shots made on a Saturday or a Sunday; `expected` is 2/7.
+//   kind "main_camera": `subject` is the camera with most shots; `value` is how many cameras hold at least 5% of them.
+struct Observation {
+    std::string kind;
+    std::string subject;
+    double value = 0;
+    double share = 0;       // 0 to 1
+    double expected = 0;    // 0 when there is no reference
+    std::size_t shots = 0;  // the shots the share is counted on
+};
+
 // The profile describes a practice, never a person: it reports what the metadata shows (how often, when, with
 // what, how concentrated) and leaves the reading to the photographer. It never names a temperament.
 struct Profile {
@@ -210,9 +229,31 @@ struct Profile {
 
     // Equipment and the years it was used in, the most used first, at most 8 each.
     std::vector<GearSpan> cameras, lenses;
+
+    // What the figures say, in a fixed order, only where there are enough shots to say it (see `Observation`).
+    std::vector<Observation> observations;
+
+    // The subjects and the contexts the shots were filed under, most frequent first.
+    Counts contexts, subjects;
 };
 
 Profile profile(const Dataset& data, const Selection& selection);
+
+// How the practice moved between two sets of shots, usually two periods. The engine states a figure only when both
+// sides stand on at least 30 shots and the figure moved: a median that differs, a most used item that changed, a share
+// that moved by five points or more. It gives the figures, the window words them.
+//   kind "focal_length" (35 mm equivalent), "aperture", "iso": the median, `before` and `after`.
+//   kind "main_camera", "main_lens", "exposure_mode": the most used one, `subjectBefore` and `subjectAfter`.
+//   kind "edited": the share of edited shots, 0 to 1, `before` and `after`.
+// `shotsBefore` and `shotsAfter` are the shots each figure is counted on.
+struct ProfileChange {
+    std::string kind;
+    double before = 0, after = 0;
+    std::string subjectBefore, subjectAfter;
+    std::size_t shotsBefore = 0, shotsAfter = 0;
+};
+
+std::vector<ProfileChange> compareProfiles(const Profile& before, const Profile& after);
 
 // Data quality
 // How much of each field a set of photos really has, told in the three states of a value: Known,
@@ -222,6 +263,7 @@ struct FieldQuality {
     std::string field;  // same name as the dataset column ("taken_at", "focal_length", ...)
     std::string group;  // "shooting", "place" or "development"
     std::size_t known = 0, absent = 0, unusable = 0;
+    double knownRate = 0;  // known / photos, 0 to 1 (0 when there is no photo)
 };
 // For one group: photos that have every field of the group, and photos that have none of them.
 // "Development" is rarely complete (a photo has few of its fields), "empty" there means that no

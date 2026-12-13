@@ -11,7 +11,7 @@
 <ul>
 <li><b>Fichier</b> : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le bouton de sortie en haut à droite fait de même.</li>
 <li><b>Indexation</b> : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I), Dossiers surveillés. Les deux premiers sont aussi les boutons du bandeau du bas.</li>
-<li><b>Affichage</b> : les cinq onglets (Ctrl+1 à Ctrl+5), le panneau de filtres affiché ou masqué (Ctrl+F, retenu pour le démarrage suivant), Réinitialiser les filtres (Ctrl+R).</li>
+<li><b>Affichage</b> : les cinq onglets (Ctrl+1 à Ctrl+5), le panneau de filtres affiché ou masqué (Ctrl+F, retenu pour le démarrage suivant), Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).</li>
 <li><b>Réglages</b> : Préférences (Ctrl+,).</li>
 <li><b>Aide</b> : Aide (F1), Rechercher des mises à jour, À propos de Sillage.</li>
 </ul>
@@ -32,12 +32,12 @@
 <p><a href="zoom:img/fr/index.png"><img src="img/fr/index.png" width="460"></a></p>
 <ul>
 <li><b>Ajouter des dossiers</b> met un ou plusieurs dossiers dans la liste : Ctrl ou Maj en sélectionne plusieurs dans la fenêtre (leurs sous-dossiers sont lus aussi). Les dossiers déjà connus sont listés avec un premier passage fait.</li>
-<li><b>Sidecars</b> : les fichiers placés à côté d'une photo, qui gardent son développement (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Décocher une source l'ignore.</li>
+<li><b>Sidecars</b> : les fichiers placés à côté d'une photo, qui gardent son développement (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee, ART). Décocher une source l'ignore.</li>
 <li><b>Démarrer</b> ferme la fenêtre et le passage se déroule dans le bandeau du bas de la fenêtre principale : les onglets restent utilisables.</li>
 </ul>
 <p>Une fois les dossiers connus, deux boutons de ce bandeau relancent le passage sans aucune fenêtre :</p>
 <ul>
-<li><b>Mettre à jour l'index</b> (Ctrl+U) lit seulement les photos nouvelles ou modifiées dans les dossiers surveillés. C'est le choix de tous les jours.</li>
+<li><b>Mettre à jour l'index</b> (Ctrl+U) lit seulement les photos nouvelles ou modifiées dans les dossiers surveillés, modification d'un sidecar comprise (une retouche faite dans un logiciel de développement compte comme « mise à jour »). C'est le choix de tous les jours. <b>Préférences, Indexation</b> peut le lancer pour vous, en tâche de fond, à chaque démarrage du programme.</li>
 <li><b>Tout réindexer</b> (Ctrl+Maj+U) relit toutes les photos des dossiers surveillés, après confirmation. C'est plus lent, et utile après un changement de sources de sidecars ou d'ExifTool.</li>
 </ul>
 <p>Sans dossier surveillé, les deux ouvrent la fenêtre ci-dessus.</p>
@@ -54,7 +54,7 @@
 </ul>
 
 <h2 id="filters"><a name="filters"></a>Filtres</h2>
-<p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé, Profil et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Boîtier, Objectif et Type de fichier commencent par une zone de recherche : taper une partie d'un nom réduit la liste, et une valeur cochée puis cachée reste cochée. Sélectionnée et Rejetée forment une seule catégorie, <b>Drapeau</b>. Les deux cases sont toujours là, même quand aucune photo ne porte encore le drapeau. Deux listes bornent les années : chacune propose les années du catalogue, et « toutes » veut dire sans limite. La liste <b>Filtres enregistrés</b>, en haut du panneau, garde un filtre sous un nom (« Mes boîtiers », « Boîtiers prêtés », « Mes boîtiers en 2015 et 2018 ») : <b>Enregistrer...</b> garde le filtre tel qu'il est, choisir un nom l'applique, <b>Renommer...</b> et <b>Supprimer</b> modifient celui qui est choisi. Ils sont les mêmes pour tous les catalogues. <b>Effacer les filtres</b> (ou <b>Affichage, Réinitialiser les filtres</b>, Ctrl+R) repart de zéro, et <b>Affichage, Panneau des filtres</b> (Ctrl+F) masque le panneau pour donner toute la largeur aux onglets. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
+<p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé, Profil et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Boîtier, Objectif et Type de fichier commencent par une zone de recherche : taper une partie d'un nom réduit la liste, et une valeur cochée puis cachée reste cochée. Sélectionnée et Rejetée forment une seule catégorie, <b>Drapeau</b>. Les deux cases sont toujours là, même quand aucune photo ne porte encore le drapeau. Deux listes bornent les années : chacune propose les années du catalogue, et « toutes » veut dire sans limite. La liste <b>Filtres enregistrés</b>, en haut du panneau, garde un filtre sous un nom (« Mes boîtiers », « Boîtiers prêtés », « Mes boîtiers en 2015 et 2018 ») : <b>Enregistrer...</b> garde le filtre tel qu'il est, choisir un nom l'applique, <b>Renommer...</b> et <b>Supprimer</b> modifient celui qui est choisi. Ils sont les mêmes pour tous les catalogues, et listés aussi dans <b>Affichage, Filtres enregistrés</b>. « Mes boîtiers » n'a pas besoin d'option à part : un filtre sur une catégorie ne garde que les photos dont la valeur est connue, donc cocher les boîtiers qu'on possède et enregistrer le filtre écarte les photos des boîtiers prêtés et les photos sans boîtier dans leurs métadonnées. Une valeur que le catalogue ouvert ne contient plus est laissée de côté à l'application d'un filtre, et un message la nomme. <b>Effacer les filtres</b> (ou <b>Affichage, Réinitialiser les filtres</b>, Ctrl+R) repart de zéro, et <b>Affichage, Panneau des filtres</b> (Ctrl+F) masque le panneau pour donner toute la largeur aux onglets. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
 
 <h2 id="counts"><a name="counts"></a>Comptages</h2>
 <p>Regroupe les photos sélectionnées selon n'importe quel champ (boîtier, objectif, année, mois, note, retouchée, mot-clé, focale, ISO...) et dessine une barre par valeur. Les champs numériques sont découpés en tranches usuelles. Sous le graphique, une ligne donne combien de photos ont l'information (<i>connues</i>), combien ne l'ont pas (<i>manquantes</i> : aucun fichier, photo ou sidecar, ne la donne) et combien l'ont sous une forme illisible (<i>illisibles</i> : un fichier la contient, mais il est abîmé ou non conforme).</p>
@@ -67,6 +67,8 @@
 <h2 id="profile"><a name="profile"></a>Profil</h2>
 <p>La pratique du photographe, tirée des métadonnées des photos sélectionnées : le <b>rythme</b> (prises de vue par année, par mois de l'année, par jour de la semaine et par heure, nombre de jours avec une prise de vue), la <b>technique</b> (focale, ouverture, vitesse, ISO et correction d'exposition médianes, focales les plus utilisées et leur concentration), les <b>habitudes</b> (mode d'exposition, focale fixe ou zoom, RAW, JPEG ou les deux, style d'image boîtier par boîtier), le <b>matériel</b> (boîtiers et objectifs avec les années d'utilisation) et le <b>développement</b> (parts retouchées, rejetées et sélectionnées, note moyenne).</p>
 <p><a href="zoom:img/fr/profile.png"><img src="img/fr/profile.png" width="560"></a></p>
+<p><b>Comparer deux périodes</b> (la case en haut, décochée au départ) met côte à côte deux plages d'années, A et B, et dit ce qui a bougé entre elles : la focale, l'ouverture ou les ISO médians, le boîtier, l'objectif ou le mode d'exposition les plus utilisés, la part de prises de vue retouchées. Un changement n'est énoncé que si les deux périodes reposent sur au moins 30 prises de vue. Les autres filtres du panneau s'appliquent aux deux périodes.</p>
+<p><a href="zoom:img/fr/periods.png"><img src="img/fr/periods.png" width="560"></a></p>
 <p>Un RAW et son JPEG comptent pour une seule prise de vue. Chaque répartition dit sur combien de prises de vue elle repose : le mode d'exposition, le style d'image et la correction viennent des données de prise de vue des fichiers, donc un catalogue indexé avec une version plus ancienne doit être réindexé en entier (<b>Tout réindexer</b>) pour les remplir. Un objectif est dit à focale fixe ou zoom d'après les focales auxquelles il a servi, et seulement après au moins trois prises de vue. La page décrit une pratique et jamais ce qu'est une personne : elle montre ce qui est là et laisse la lecture au photographe.</p>
 
 <h2 id="quality"><a name="quality"></a>Qualité des données</h2>
@@ -78,7 +80,7 @@
 <p><a href="zoom:img/fr/compare.png"><img src="img/fr/compare.png" width="560"></a></p>
 
 <h2 id="settings"><a name="settings"></a>Préférences</h2>
-<p><b>Réglages, Préférences</b> (Ctrl+,) regroupe la langue, l'apparence (suivre le système, clair ou sombre), la police, l'emplacement des nouveaux catalogues, la recherche de nouvelle version et l'entrée du menu du clic droit. Chaque choix est une case ou un champ et s'applique avec <b>OK</b>.</p>
+<p><b>Réglages, Préférences</b> (Ctrl+,) regroupe la langue, l'apparence (suivre le système, clair ou sombre), la police, l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage, le sidecar qui compte quand deux d'une photo se contredisent (le plus récemment écrit, ou celui de votre catalogueur principal), la recherche de nouvelle version et l'entrée du menu du clic droit. Chaque choix est une case ou un champ et s'applique avec <b>OK</b>.</p>
 <p><a href="zoom:img/fr/settings.png"><img src="img/fr/settings.png" width="460"></a></p>
 <ul>
 <li><b>Langue</b> : anglais ou français. D'autres langues s'ajoutent en déposant un fichier de traduction dans le programme.</li>

@@ -51,6 +51,18 @@ std::optional<std::string> firstStr(const json& o, std::initializer_list<const c
     return std::nullopt;
 }
 
+// First picture style that ExifTool could name. When it meets a code it has no name for, it prints "Unknown (47385)": that is
+// the lack of a name, not a style (a Ricoh GR III writes one in the Pentax ImageTone tag), so it is not taken for one.
+std::optional<std::string> firstStyle(const json& o, std::initializer_list<const char*> keys) {
+    for (const char* k : keys) {
+        const auto it = o.find(k);
+        if (it == o.end() || !it->is_string()) continue;
+        std::string s = text::trim(it->get<std::string>());
+        if (!s.empty() && s.rfind("Unknown (", 0) != 0) return s;
+    }
+    return std::nullopt;
+}
+
 // A number: a JSON number, or a text that converts; anything else is not known.
 std::optional<double> numVar(const json& o, const char* key) {
     const auto it = o.find(key);
@@ -82,12 +94,6 @@ std::vector<std::string> tagList(const json& o, const char* key) {
     else if (it->is_array())
         for (const json& x : *it) out.push_back(x.is_string() ? x.get<std::string>() : numberText(x.is_number() ? x.get<double>() : 0.0));
     return out;
-}
-
-std::optional<std::string> nonEmpty(const std::string& s) {
-    std::string t = text::trim(s);
-    if (t.empty()) return std::nullopt;
-    return t;
 }
 
 // The exposure mode as a neutral key: the numbers are the EXIF standard's (0 is "not defined", so nothing is said).
@@ -213,15 +219,15 @@ ProviderRead readEmbedded(std::string_view rawJson) {
     any = any || r.hasKeywords;
 
     const auto first = [&raw](const char* key) { const auto l = tagList(raw, key); return l.empty() ? std::string() : l.front(); };
-    r.title = nonEmpty(first("Title"));
-    r.description = nonEmpty(first("Description"));
+    r.title = text::nonEmpty(first("Title"));
+    r.description = text::nonEmpty(first("Description"));
     std::string creator;
     for (const std::string& c : tagList(raw, "Creator")) {
         const std::string t = text::trim(c);
         if (!t.empty()) creator += (creator.empty() ? "" : ", ") + t;
     }
-    r.creator = nonEmpty(creator);
-    r.rights = nonEmpty(first("Rights"));
+    r.creator = text::nonEmpty(creator);
+    r.rights = text::nonEmpty(first("Rights"));
     any = any || r.title || r.description || r.creator || r.rights;
 
     if (any) r.source = embeddedProviderId();
@@ -238,8 +244,8 @@ void applyShootingExtras(Photo& p, std::string_view rawJson) {
     if (const std::optional<int> program = intVar(o, "ExposureProgram")) {
         if (const std::optional<std::string> key = exposureProgramKey(*program)) p.exposureProgram = Value<std::string>::known(*key);
     }
-    if (const std::optional<std::string> style = firstStr(o, {"FilmMode", "PictureControlName", "CreativeStyle", "PhotoStyle",
-                                                               "PictureMode", "ImageTone", "PictureStyle"}))
+    if (const std::optional<std::string> style = firstStyle(o, {"FilmMode", "PictureControlName", "CreativeStyle", "PhotoStyle",
+                                                                 "PictureMode", "ImageTone", "PictureStyle"}))
         p.pictureStyle = Value<std::string>::known(*style);
     if (const std::optional<double> ev = numVar(o, "ExposureCompensation"))
         if (std::isfinite(*ev) && std::fabs(*ev) < 20) p.exposureCompensation = Value<double>::known(*ev);

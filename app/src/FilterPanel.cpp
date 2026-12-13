@@ -37,11 +37,6 @@ constexpr int kFlagGroup = -1;  // Picked and Rejected under one title, as the c
 // The filters a person keeps, by name, as the JSON of the engine: {"Mes boitiers": "{...}", ...}. Kept in order of the names.
 const QString kSavedKey = QStringLiteral("filters/saved");
 
-QStringList savedNames() {
-    QStringList names = QSettings().value(kSavedKey).toMap().keys();
-    names.sort(Qt::CaseInsensitive);
-    return names;
-}
 
 // Where a long list is worth a search box: a catalog holds dozens of cameras and lenses. The other groups have a few values.
 bool searchable(int group) {
@@ -117,6 +112,10 @@ void FilterPanel::populate() {
                 checked.insert({top->child(j)->data(0, kDimRole).toInt(), top->child(j)->data(0, kKeyRole).toString()});
     }
     const int yearFrom = from_->currentData().toInt(), yearTo = to_->currentData().toInt();  // 0 stands for "any"
+    // The groups the person opened stay open when the list is rebuilt (after an indexing pass, a language change...).
+    QSet<int> expanded;
+    for (int i = 0; i < tree_->topLevelItemCount(); ++i)
+        if (tree_->topLevelItem(i)->isExpanded()) expanded.insert(tree_->topLevelItem(i)->data(0, kDimRole).toInt());
 
     populating_ = true;
     tree_->clear();
@@ -170,14 +169,12 @@ void FilterPanel::populate() {
             applySearch(top);
         }
         // The years on offer are the ones the catalog holds, in order; the first line of each list stands for "no limit".
-        QList<int> years;
-        for (const CountRow& r : engine_->count(Filter{}, Dim::Year).rows) years.append(QString::fromStdString(r.label).toInt());
-        std::sort(years.begin(), years.end());
+        const std::vector<int> years = engine_->years();
         for (QComboBox* box : {from_, to_}) {
             box->clear();
             box->addItem(tr("any"), 0);
             for (int y : years) box->addItem(QString::number(y), y);
-            box->setEnabled(!years.isEmpty());
+            box->setEnabled(!years.empty());
         }
         if (from_->findData(yearFrom) >= 0) from_->setCurrentIndex(from_->findData(yearFrom));
         if (to_->findData(yearTo) >= 0) to_->setCurrentIndex(to_->findData(yearTo));
@@ -187,6 +184,8 @@ void FilterPanel::populate() {
             box->setEnabled(false);
         }
     }
+    for (int i = 0; i < tree_->topLevelItemCount(); ++i)
+        tree_->topLevelItem(i)->setExpanded(expanded.contains(tree_->topLevelItem(i)->data(0, kDimRole).toInt()));
     populating_ = false;
     refreshTitles();
 }
@@ -247,26 +246,46 @@ void FilterPanel::reset() {
     emit changed();
 }
 
-void FilterPanel::setFilter(const Filter& filter) {
+QStringList FilterPanel::savedNames() {
+    QStringList names = QSettings().value(kSavedKey).toMap().keys();
+    names.sort(Qt::CaseInsensitive);
+    return names;
+}
+
+QStringList FilterPanel::setFilter(const Filter& filter) {
+    // What the filter names and the panel does not list: the values first, found again below as the boxes are walked.
+    QSet<QPair<int, QString>> wanted;
+    for (const auto& entry : filter.categories)
+        for (const std::string& key : entry.second) wanted.insert({static_cast<int>(entry.first), QString::fromStdString(key)});
+    QStringList missing;
+
     populating_ = true;
     for (int i = 0; i < tree_->topLevelItemCount(); ++i) {
         QTreeWidgetItem* top = tree_->topLevelItem(i);
         for (int j = 0; j < top->childCount(); ++j) {
             QTreeWidgetItem* child = top->child(j);
             if (!isValue(child)) continue;
-            const auto it = filter.categories.find(static_cast<Dim>(child->data(0, kDimRole).toInt()));
-            const std::string key = child->data(0, kKeyRole).toString().toStdString();
-            const bool on = it != filter.categories.end() && std::find(it->second.begin(), it->second.end(), key) != it->second.end();
+            const QPair<int, QString> id{child->data(0, kDimRole).toInt(), child->data(0, kKeyRole).toString()};
+            const bool on = wanted.contains(id);
             child->setCheckState(0, on ? Qt::Checked : Qt::Unchecked);
+            wanted.remove(id);
         }
     }
-    // A year the catalog does not hold gives "any" rather than a limit nobody can see.
-    const auto pick = [](QComboBox* box, const std::optional<int>& year) { box->setCurrentIndex(std::max(0, box->findData(year.value_or(0)))); };
+    for (const auto& gone : wanted)
+        missing << QStringLiteral("%1: %2").arg(dimName(static_cast<Dim>(gone.first)), categoryLabel(static_cast<Dim>(gone.first), gone.second.toStdString()));
+    missing.sort(Qt::CaseInsensitive);
+    // A year the catalog does not hold gives "any" rather than a limit nobody can see, and is named too.
+    const auto pick = [&](QComboBox* box, const std::optional<int>& year) {
+        const int at = box->findData(year.value_or(0));
+        if (year && at < 0) missing << tr("Year: %1").arg(*year);
+        box->setCurrentIndex(std::max(0, at));
+    };
     pick(from_, filter.yearFrom);
     pick(to_, filter.yearTo);
     populating_ = false;
     refreshTitles();
     emit changed();
+    return missing;
 }
 
 void FilterPanel::refreshSaved() {
@@ -284,14 +303,31 @@ void FilterPanel::applySaved() {
     rename_->setEnabled(saved_->currentIndex() > 0);
     delete_->setEnabled(saved_->currentIndex() > 0);
     const QString name = saved_->currentData().toString();
-    if (name.isEmpty()) return;
+    if (!name.isEmpty()) applyNamed(name);
+}
+
+bool FilterPanel::applySavedByName(const QString& name) {
+    if (!applyNamed(name)) return false;
+    const QSignalBlocker blocker(saved_);  // the list shows the filter that was applied
+    saved_->setCurrentIndex(std::max(0, saved_->findData(name)));
+    rename_->setEnabled(saved_->currentIndex() > 0);
+    delete_->setEnabled(saved_->currentIndex() > 0);
+    return true;
+}
+
+bool FilterPanel::applyNamed(const QString& name) {
     Filter f;
     std::string why;
     if (!filterFromJson(QSettings().value(kSavedKey).toMap().value(name).toString().toStdString(), f, &why)) {
         QMessageBox::warning(this, tr("Saved filters"), tr("The filter \"%1\" cannot be read: %2").arg(name, QString::fromStdString(why)));
-        return;
+        return false;
     }
-    setFilter(f);
+    const QStringList missing = setFilter(f);
+    // The rest of the filter is applied; the person must know it is not whole.
+    if (!missing.isEmpty())
+        QMessageBox::information(this, tr("Saved filters"),
+                                 tr("The filter \"%1\" names values this catalog does not hold, so they are left out:\n\n%2").arg(name, missing.join(QLatin1Char('\n'))));
+    return true;
 }
 
 void FilterPanel::saveCurrent() {

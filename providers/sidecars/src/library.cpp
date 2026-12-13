@@ -14,7 +14,7 @@
 namespace sillage {
 
 const std::vector<std::string>& knownProviders() {
-    static const std::vector<std::string> providers = {"darktable", "xmp", "dxo", "lightcraft", "rawtherapee"};
+    static const std::vector<std::string> providers = {"darktable", "xmp", "dxo", "lightcraft", "rawtherapee", "art"};
     return providers;
 }
 
@@ -65,9 +65,11 @@ std::vector<SidecarRef> matchSidecars(std::string_view imageFilename, std::strin
     const std::string copySuffix = text::lowerAscii(ext) + ".xmp";
     const std::string dopName = text::lowerAscii(imageFilename) + ".dop";  // IMG.arw.dop (DxO)
     const std::string pp3Name = text::lowerAscii(imageFilename) + ".pp3";  // IMG.arw.pp3 (RawTherapee)
+    const std::string arpName = text::lowerAscii(imageFilename) + ".arp";  // IMG.arw.arp (ART)
 
     const SidecarFile* dop = nullptr;
     const SidecarFile* pp3 = nullptr;
+    const SidecarFile* arp = nullptr;
     const SidecarFile* own = nullptr;     // IMG.ARW.xmp
     const SidecarFile* common = nullptr;  // IMG.xmp
     std::vector<std::pair<int, const SidecarFile*>> copies;
@@ -77,6 +79,8 @@ std::vector<SidecarRef> matchSidecars(std::string_view imageFilename, std::strin
             dop = &s;
         } else if (lower == pp3Name) {
             pp3 = &s;
+        } else if (lower == arpName) {
+            arp = &s;
         } else if (lower == full) {
             own = &s;
         } else if (lower == shared) {
@@ -108,6 +112,7 @@ std::vector<SidecarRef> matchSidecars(std::string_view imageFilename, std::strin
     else if (common) out.push_back(ref(*common, 0));
     if (dop) out.push_back(ref(*dop, 0));  // DxO: always version 0 (copies are not read, format unconfirmed)
     if (pp3) out.push_back(ref(*pp3, 0));  // RawTherapee: one profile per image
+    if (arp) out.push_back(ref(*arp, 0));  // ART: the same
     for (const auto& c : copies) out.push_back(ref(*c.second, c.first));
     std::stable_sort(out.begin(), out.end(), [](const SidecarRef& a, const SidecarRef& b) { return a.version < b.version; });
     return out;
@@ -115,7 +120,8 @@ std::vector<SidecarRef> matchSidecars(std::string_view imageFilename, std::strin
 
 // Merging providers
 
-LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vector<std::string>& priority) {
+LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vector<std::string>& priority,
+                         const std::string& preferred) {
     std::vector<std::string> order = priority;
     order.push_back(embeddedProviderId());
     const auto rank = [&order](const std::string& source) {
@@ -123,9 +129,17 @@ LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vect
         return static_cast<std::size_t>(it - order.begin());  // not listed: after everything
     };
 
-    // Reads sorted by priority (equal priority keeps arrival order).
+    // Reads sorted: the preferred provider first, if there is one; then the newest sidecar; then priority (equal ranks keep
+    // arrival order). The image's own XMP stays last whatever its date. When the preferred provider has no sidecar for a photo,
+    // nothing is preferred there: the newest wins as usual.
+    const std::string embedded = embeddedProviderId();
     std::vector<ProviderRead> sorted = reads;
-    std::stable_sort(sorted.begin(), sorted.end(), [&rank](const ProviderRead& a, const ProviderRead& b) {
+    std::stable_sort(sorted.begin(), sorted.end(), [&](const ProviderRead& a, const ProviderRead& b) {
+        const bool aFile = a.source == embedded, bFile = b.source == embedded;
+        if (aFile != bFile) return bFile;
+        const bool aFirst = !preferred.empty() && a.source == preferred, bFirst = !preferred.empty() && b.source == preferred;
+        if (aFirst != bFirst) return aFirst;
+        if (a.written != b.written) return a.written > b.written;
         return rank(a.source) < rank(b.source);
     });
 
@@ -227,23 +241,25 @@ LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vect
 }
 
 LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector<std::string>& active,
-                          const SidecarReader& read, const ProviderRead* embedded) {
+                          const SidecarReader& read, const ProviderRead* embedded, const std::string& preferred) {
     const auto isActive = [&active](const std::string& p) { return std::find(active.begin(), active.end(), p) != active.end(); };
     std::vector<ProviderRead> reads;
     std::vector<SidecarEntry> entries;
     for (const SidecarRef& ref : refs) {
         const std::optional<std::string> bytes = read(ref);
-        // The format is told by the extension: `.dop` is DxO PhotoLab, `.pp3` RawTherapee, everything else XMP.
+        // The format is told by the extension: `.dop` is DxO PhotoLab, `.pp3` RawTherapee, `.arp` ART, everything else XMP.
         const std::string lowerName = text::lowerAscii(ref.name);
         const bool isDop = text::endsWith(lowerName, ".dop");
         const bool isPp3 = text::endsWith(lowerName, ".pp3");
-        const bool isXmp = !isDop && !isPp3;
+        const bool isArp = text::endsWith(lowerName, ".arp");
+        const bool isXmp = !isDop && !isPp3 && !isArp;
         const bool sizeOk = bytes && bytes->size() <= detail::kMaxSidecarBytes;
         XmpDocument xdoc;
         if (isXmp && sizeOk) xdoc = parseXmp(*bytes);
         ProviderRead one;
         if (isDop) one = sizeOk ? readSidecarDop(*bytes, ref.version) : ProviderRead();
         else if (isPp3) one = sizeOk ? readSidecarRawTherapee(*bytes, ref.version) : ProviderRead();
+        else if (isArp) one = sizeOk ? readSidecarArt(*bytes, ref.version) : ProviderRead();
         else one = readSidecarXmp(xdoc, ref.version);
         if (one.source.empty()) {
             // Unreadable or not XMP: counted in the report, blocks nothing.
@@ -253,8 +269,9 @@ LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector
         // Lightcraft writes into the same .xmp as darktable: its flag is read apart and credited to
         // `lightcraft`, even when the file is classed darktable.
         if (isXmp && isActive("lightcraft")) {
-            const ProviderRead lc = readSidecarLightcraft(xdoc, ref.version);
-            if (!lc.source.empty()) reads.push_back(lc);
+            ProviderRead lc = readSidecarLightcraft(xdoc, ref.version);
+            lc.written = ref.mtime;
+            if (!lc.source.empty()) reads.push_back(std::move(lc));
         }
         // A darktable sidecar read with only the "xmp" provider is still usable.
         if (!isActive(one.source)) {
@@ -262,10 +279,11 @@ LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector
             else continue;  // provider not active: the sidecar does not exist for us
         }
         entries.push_back({ref.name, one.source, true});
+        one.written = ref.mtime;
         reads.push_back(std::move(one));
     }
     if (embedded && !embedded->source.empty()) reads.push_back(*embedded);
-    LibraryResult result = mergeReads(reads, active);
+    LibraryResult result = mergeReads(reads, active, preferred);
     result.sidecars = std::move(entries);
     return result;
 }

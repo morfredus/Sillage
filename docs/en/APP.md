@@ -27,7 +27,7 @@ photos have the information, lack it, or carry a value that could not be read.
 Index, Add and index folders (Ctrl+I) opens the window that chooses what to read into a catalog, for the same pass as
 `sillage-cli index`. It proposes the catalog in use (or any file, created when missing), lists the folders the
 catalog already watches, lets more folders be added, and offers the sidecar sources (darktable, XMP, DxO PhotoLab,
-Lightcraft, RawTherapee) and the ExifTool program (the window says whether it is found). It runs nothing itself:
+Lightcraft, RawTherapee, ART) and the ExifTool program (the window says whether it is found). It runs nothing itself:
 Start closes it and hands the request to the band at the bottom of the main window.
 
 That band sits under every tab, so a pass is always in sight whatever tab is shown. It runs the pass in its own
@@ -43,6 +43,14 @@ sidecar sources and the ExifTool program saved by the last window, without openi
 
 - Update the index (Ctrl+U) reads only what is new or changed.
 - Reindex everything (Ctrl+Shift+U) reads every photo again, after a confirmation.
+
+A photo counts as "updated" when its file changed, or when one of its sidecars changed or the list of sidecar sources did:
+the pass reads the sidecar again and says so, so an edit made in a development program is visible in the strip ("1 updated").
+Settings, Indexing, "Update the index when the program starts" (off by default) runs the same pass in the background a
+second after the window opens, on the open catalog when it has watched folders: nothing opens, nothing is asked, the strip
+shows the progress, and the tabs stay usable. The same section chooses which sidecar counts when two of a photo disagree: the most
+recently written one (the default), or one program trusted whenever it states the field (a main cataloguer). It applies at the
+next update of the index.
 
 With no catalog open, or no watched folder yet, both open the window that chooses the folders.
 
@@ -68,12 +76,12 @@ the one a request from outside (see "Right-click menu") works on when none is op
 - **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched
   folders.
 - **View**: the five tabs (Ctrl+1 to Ctrl+5, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
-  for the next start, off on the comparison tab, which has its own conditions), Reset the filters (Ctrl+R).
+  for the next start, off on the comparison tab, which has its own conditions), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).
 - **Settings**: Settings (Ctrl+,).
 - **Help**: Help (F1), Check for updates, About.
 
-An entry that cannot act yet is greyed out: Watched folders, Show the catalog in its folder and Reset the filters need
-a catalog open, and the Index entries wait for a pass in progress to end.
+An entry that cannot act yet is greyed out: Watched folders, Show the catalog in its folder, Reset the filters and Saved
+filters need a catalog open, and the Index entries wait for a pass in progress to end.
 
 ## New versions
 
@@ -123,7 +131,9 @@ language list of the settings shows the files it finds, each under its own name 
 sentence, only neutral keys (`true`, `8`, `xmp`), and the window turns them into words, so no translation can
 change a result.
 
-The language is saved with the other settings of the program and defaults to the system's.
+The language is saved with the other settings of the program and defaults to the system's. The month names, the weekdays and the
+numbers (group separator, decimal mark, percent sign) follow the language of the program, not the one of the system, and change
+with it without a restart: English on a French system reads "Aug" and "1,240".
 
 The texts of Qt itself (the folder chooser, Yes, No, Cancel, Save...) use the translation Qt ships for the same
 language, `qtbase_<code>.qm`. Each package carries it for every language of the program: next to the program on
@@ -163,13 +173,23 @@ Three categories, Camera, Lens and File type, can hold dozens of values, so each
 a name (capitals do not matter) narrows the list, and the values that stay can be ticked as usual. A value ticked and then
 hidden by the search stays ticked, and the title of the category still counts it. What was typed survives a change of
 language, and Clear filters empties the boxes too. Picked and Rejected are one category, "Flag", with a box for each, as
-the cataloguers show them. Both boxes are always there, even when no photo of the catalog carries the flag yet.
+the cataloguers show them. Both boxes are always there, even when no photo of the catalog carries the flag yet. The categories a person opened stay
+open when the list is rebuilt, after an indexing pass for example.
 
 The list at the top of the panel holds the filters a person keeps by name ("My cameras", "Borrowed cameras", "My cameras
 in 2015 and 2018"). **Save...** stores the filter as it is now under a name (it asks before it replaces one of the same
 name), choosing a name applies it, **Rename...** and **Delete** change the chosen one. A saved filter is the JSON of the
 engine (`filterToJson` and `filterFromJson`, the same `query` as in [API](API.md)), kept in the settings of the program, so
-it is the same for every catalog. A value that the open catalog does not hold is ignored when the filter is applied.
+it is the same for every catalog. A saved filter is also listed in **View, Saved filters**, which applies it from any tab.
+
+A value that the open catalog does not hold (a camera that was sold and whose photos were removed, a year with no photo) is left
+out when the filter is applied, and a message names it, so that the person knows the filter is not whole. The rest of the
+filter is applied.
+
+"My cameras" needs no option of its own: a filter on a category keeps only the photos whose value is known, so ticking the
+cameras that are owned and saving the filter already leaves out the photos of borrowed cameras and the photos with no
+camera in their metadata. When a camera is bought, tick it too and save again under the same name (Save... asks before it
+replaces the old one).
 
 ## Cross table
 
@@ -188,14 +208,26 @@ shot), technique (medians, most used focal lengths, how concentrated they are, d
 ISO and compensation), habits (exposure mode, prime or zoom, RAW, JPEG or both, picture style camera by camera),
 equipment with the years it was used in, and development. Every number comes from the engine's `profile` operation
 (`ProfileView` only lays it out as text and bar charts), and each distribution says on how many shots it stands. The page
-never characterises the person: a short note says so, and the engine returns figures, not adjectives. The exposure mode,
+never characterises the person: a short note says so, and the engine returns figures, not adjectives. "What the figures say"
+lists up to five observations, each with the number of shots it stands on and none on fewer than 30: the aperture used most, the
+share of a zoom's shots at the two ends of its range, the three busiest months in a row, the share of shots on weekends and the
+main camera. They are the `observations` of the `profile` operation (a kind and numbers; the window writes the sentence).
+The subjects and the contexts of the folders have their own charts when the catalog holds any.
+
+"Compare two periods" (a box at the top, off by default) shows the page for two year ranges side by side: the lists hold the
+years of the catalog, period A starts on the oldest year and period B on the latest, and the order the two years of a range
+are picked in does not matter. A table puts the numbers that can sit next to each other (shots, medians, the most used
+camera, lens and exposure mode, the shares edited and rejected, the average rating), and under it the changes the engine
+states between them (the `profile_changes` operation): a median that differs, a most used item that changed, a share
+edited that moved by five points or more, each only when both periods stand on at least 30 shots. The other filters of the
+panel (camera, lens, flag...) apply to both periods; the page below is still the profile of the panel's selection. The exposure mode,
 the picture style and the compensation are read from the raw ExifTool tags kept in the catalog, so a catalog indexed with
 an older version must be indexed again in full to fill them. The files of a shot (RAW, JPEG or both) are told when the
 dataset is loaded, from the names in each folder.
 
 ## Data quality
 
-One row per field of the engine's report (date taken, camera, lens, focal length, aperture, ISO, shutter speed,
+One row per field of the engine's report (capture date, camera, lens, focal length, aperture, ISO, shutter speed,
 latitude, longitude, rating, rejected, edited, picked, keywords, color labels, metadata source): how many selected
 photos have the information, how many lack it and how many carry a value that cannot be read, with the known
 share. Missing and unreadable are kept apart on purpose: a missing value is information no file gives (neither the

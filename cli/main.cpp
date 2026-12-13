@@ -18,6 +18,8 @@
 
 #include "sillage/engine.h"
 #include "sillage/indexer.h"
+#include "sillage/scanner.h"
+#include "sillage/text.h"
 #include "sillage/version.h"
 
 namespace {
@@ -29,7 +31,7 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
   sillage-cli --version
   sillage-cli serve --stdio [--dataset FILE]     one JSON request per line in, one response per line out
   sillage-cli call [--dataset FILE] [REQUEST]    one JSON request (argument or standard input)
-  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--full] [--exiftool FILE]
+  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--full] [--exiftool FILE]
                                                   index photo folders into a catalog (SQLite file)
   sillage-cli describe
   sillage-cli count|summary|profile|quality --dataset FILE|--catalog FILE [filters]
@@ -37,7 +39,7 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
   sillage-cli matrix --dataset FILE --rows NAME --cols NAME [--measure NAME] [filters]
 
 --catalog reads the photos straight from a catalog made by sillage or morfPhoto (no JSON in between).
-Providers of `index` (best first, repeatable): darktable, xmp, dxo, lightcraft, rawtherapee; none switches the library off.
+Providers of `index` (best first, repeatable): darktable, xmp, dxo, lightcraft, rawtherapee, art; none switches the library off.
 `index` prints its counts as JSON; progress goes to the error output.
 
 Filters (repeatable): --filter NAME=a,b   --filter focal_length=33:60   --from YEAR   --to YEAR
@@ -54,11 +56,10 @@ std::string readFile(const std::string& path, bool& ok) {
     return s.str();
 }
 
+// "a,b,c" as a list; nothing after the last separator, and an empty text is an empty list.
 std::vector<std::string> split(const std::string& s, char sep) {
-    std::vector<std::string> out;
-    std::string cur;
-    std::istringstream in(s);
-    while (std::getline(in, cur, sep)) out.push_back(cur);
+    std::vector<std::string> out = sillage::text::split(s, sep);
+    if (!out.empty() && out.back().empty()) out.pop_back();
     return out;
 }
 
@@ -92,9 +93,10 @@ int runIndexCommand(const std::vector<std::string>& args) {
     for (std::size_t i = 2; i < args.size(); ++i) {
         const std::string& a = args[i];
         const auto value = [&]() -> std::string { return i + 1 < args.size() ? args[++i] : std::string(); };
-        if (a == "--root") options.roots.push_back(value());
-        else if (a == "--folder") folders.push_back(value());
+        if (a == "--root") options.roots.push_back(sillage::normalizedPath(value()));
+        else if (a == "--folder") folders.push_back(sillage::normalizedPath(value()));
         else if (a == "--provider") options.providers.push_back(value());
+        else if (a == "--prefer") options.preferredSidecar = value();
         else if (a == "--full") options.full = true;
         else if (a == "--exiftool") options.exif.binary = value();
         else return usageError("unknown option: " + a);

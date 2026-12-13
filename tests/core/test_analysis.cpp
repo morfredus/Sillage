@@ -208,6 +208,8 @@ int main() {
         CHECK_EQ(q.fields[0].known, 1u);
         CHECK_EQ(q.fields[0].unusable, 1u);
         CHECK_EQ(q.fields[0].absent, 1u);
+        CHECK(q.fields[0].knownRate > 0.333 && q.fields[0].knownRate < 0.334);   // 1 of 3
+        CHECK(q.fields[3].knownRate > 0.666 && q.fields[3].knownRate < 0.667);   // 2 of 3
         CHECK_EQ(q.fields[3].field, std::string("focal_length"));
         CHECK_EQ(q.fields[3].known, 2u);
         for (const FieldQuality& fq : q.fields) CHECK_EQ(fq.known + fq.absent + fq.unusable, 3u);

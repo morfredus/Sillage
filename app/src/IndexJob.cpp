@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "IndexJob.h"
 
-#include <QDir>
 #include <algorithm>
 
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 #include "sillage/indexer.h"
+#include "PathText.h"
 
 namespace sillage::app {
 
-namespace {
-// The engine compares paths with forward slashes, whatever the system writes.
-std::string generic(const QString& path) { return QDir::cleanPath(path).toStdString(); }
-}  // namespace
 
 IndexJob::IndexJob(IndexRequest request, QObject* parent) : QObject(parent), request_(std::move(request)) {
     qRegisterMetaType<sillage::app::IndexSummary>();
@@ -29,13 +25,13 @@ void IndexJob::run() {
     };
 
     std::string error;
-    auto db = Database::open(generic(request_.catalog), Database::Mode::ReadWrite, &error);
+    auto db = Database::open(enginePath(request_.catalog), Database::Mode::ReadWrite, &error);
     if (!db || !db->migrate(&error)) return fail(QString::fromStdString(error));
     Catalog catalog(*db);
 
     IndexOptions options;
     for (const QString& folder : request_.folders) {
-        const std::string path = generic(folder);
+        const std::string path = enginePath(folder);
         options.roots.push_back(path);
         if (catalog.addFolder(path, path, std::string(), true, std::string()) == 0) {
             return fail(QStringLiteral("%1: %2").arg(folder, QString::fromStdString(catalog.error())));
@@ -46,6 +42,7 @@ void IndexJob::run() {
         if (std::find(options.roots.begin(), options.roots.end(), f.rootPath) == options.roots.end()) options.roots.push_back(f.rootPath);
     }
     for (const QString& provider : request_.providers) options.providers.push_back(provider.toStdString());
+    options.preferredSidecar = request_.preferredSidecar.toStdString();
     options.full = request_.full;
     options.trigger = "app";
     if (!request_.exiftool.isEmpty()) options.exif.binary = request_.exiftool.toStdString();

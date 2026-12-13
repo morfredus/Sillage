@@ -14,10 +14,10 @@ sous forme ISO (`2024-06-15 14:23:01`), ce qui change le format, pas l'instant. 
 forme lisible (`1/250`) et numérique. L'ISO est demandé comme tag EXIF explicite : un ISO nu laisse ExifTool
 choisir parmi les doublons, et sur certains boîtiers Ricoh et Pentax il renvoie l'index de la note
 constructeur au lieu de la valeur. Quand la bibliothèque est activée, les tags XMP de la bibliothèque sont
-ajoutés (étiquette, mots-clés, titre, description, auteur, droits), avec leur groupe nommé pour qu'ExifTool
+ajoutés (label, mots-clés, titre, description, auteur, droits), avec leur groupe nommé pour qu'ExifTool
 ne choisisse pas entre XMP, IPTC et EXIF.
 
-Les habitudes de prise de vue sont demandées aussi : le mode d'exposition en nombre EXIF (`ExposureProgram#`), et le style d'image sous le nom que chaque marque lui donne (simulation de film Fujifilm, Picture Control Nikon, style créatif Sony, style photo Panasonic, mode d'image Olympus, ton d'image Pentax et Ricoh, `PictureStyle`), avec des groupes explicites pour qu'une balise du même nom, utilisée pour autre chose par une autre marque, ne soit pas lue comme un style. Elles sont lues ensuite dans les balises brutes gardées dans le catalogue (`applyShootingExtras`) : une photo indexée avant qu'elles soient demandées n'en a aucune tant qu'elle n'est pas relue en entier.
+Les habitudes de prise de vue sont demandées aussi : le mode d'exposition en nombre EXIF (`ExposureProgram#`), et le style d'image sous le nom que chaque marque lui donne (simulation de film Fujifilm, Picture Control Nikon, style créatif Sony, style photo Panasonic, mode d'image Olympus, ton d'image Pentax et Ricoh, `PictureStyle`), avec des groupes explicites pour qu'une balise du même nom, utilisée pour autre chose par une autre marque, ne soit pas lue comme un style. Un texte comme `Unknown (47385)` n'est pas un style non plus : c'est ce qu'ExifTool écrit pour un code qu'il ne sait pas nommer (un Ricoh GR III en écrit un dans `ImageTone`), donc le style reste absent. Elles sont lues ensuite dans les balises brutes gardées dans le catalogue (`applyShootingExtras`) : une photo indexée avant qu'elles soient demandées n'en a aucune tant qu'elle n'est pas relue en entier.
 
 ## Ce qui est renvoyé
 

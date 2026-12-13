@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QGroupBox>
 #include <QLineEdit>
 #include <QSettings>
 #include <QStatusBar>
@@ -53,6 +54,16 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             for (int i = 0; tabs && i < tabs->count() && i < 5; ++i) {
                 tabs->setCurrentIndex(i);
                 save(window, QDir(dir).filePath(QStringLiteral("%1.png").arg(QLatin1String(names[i]))), written);
+            }
+            // The profile with the two periods compared: the box at the top ticked.
+            if (tabs && tabs->count() > 2) {
+                tabs->setCurrentIndex(2);
+                if (auto* box = tabs->widget(2)->findChild<QGroupBox*>()) {
+                    box->setChecked(true);
+                    QApplication::processEvents();   // the page is rebuilt: let it be laid out before the picture
+                    save(window, QDir(dir).filePath(QStringLiteral("periods.png")), written);
+                    box->setChecked(false);
+                }
             }
             // The band under every tab, with a pass in progress: the whole pass and, below, the folder in hand.
             if (auto* strip = window.findChild<IndexStrip*>()) {

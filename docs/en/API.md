@@ -46,6 +46,11 @@ A request is one JSON object, a response is one JSON object, on one line when st
 | `excluded_cameras`, `owned_cameras` | cameras left out of the practice, cameras the photographer owns; a photo without a known camera is never removed by either |
 | `drop_unknown_camera` | `true` with `owned_cameras`: the photos without a known camera are removed too, so only photos of an owned camera stay (default `false`) |
 
+A filter on a dimension keeps only the photos whose value is known: a photo without a known camera never passes
+`filters.camera`, whatever the choices. That is how "my cameras" is written in the window (the cameras are ticked, and the
+filter is saved). `owned_cameras` is another mechanism, kept for the results of morfAnalytics: it removes the photos of other
+cameras but keeps those without a known camera, unless `drop_unknown_camera` says otherwise.
+
 Choices are labels (text, whole numbers, `true` or `false`), so a query written for one dataset reads
 the same on another. A misspelled filter is an error, never an empty filter.
 
@@ -69,7 +74,8 @@ comes back is the same, and selects the same photos.
 | `summary` | `query` | medians, rates, average rating, and the most frequent focal lengths, lenses, keywords, sources, labels |
 | `compare` | `query_a`, `query_b` | `a` and `b`, two summaries calculated the same way |
 | `profile` | `query` | the practice of the photographer, see below |
-| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`) and `groups` (`group`, `fields`, `complete`, `empty`) |
+| `profile_changes` | `query_a`, `query_b` | `changes`: what moved in the practice from `query_a` to `query_b`, see below |
+| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`) and `groups` (`group`, `fields`, `complete`, `empty`) |
 
 Measures: `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
 `median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
@@ -98,6 +104,27 @@ stands on (`known`, `total`); a value nobody has is `null`, never 0.
   `23`), with their empty buckets kept so that a quiet month reads as a gap; `active_days` and
   `shots_per_active_day` (the median).
 - **Equipment**: `cameras` and `lenses`, the eight most used, each with `shots`, `first_year` and `last_year`.
+- **Subjects and contexts**: `subjects` and `contexts`, counted like any category, over the shots.
+- **Observations**: `observations`, a list of figures the practice shows, each with `kind`, `subject`, `value`, `share`
+  (0 to 1), `expected` (the share if the shots were spread evenly, 0 when there is no such reference) and `shots` (what the
+  share is counted on). The list is empty below 30 shots for a figure; a kind is left out when its data is missing. The kinds:
+  `aperture` (`value` is the f-number used most, to the tenth), `zoom_ends` (`subject` is the zoom with most shots, `share`
+  the part made in the outer 15% of the range of focal lengths it was used at, at each end; 30% if the use were even),
+  `season` (`value` is the first of the three consecutive months with most shots, 1 to 12, December wraps; `expected`
+  25%), `weekend` (the part made on a Saturday or a Sunday; `expected` 2/7) and `main_camera` (`subject` is the camera with
+  most shots, `value` how many cameras hold at least 5% of the shots). The engine returns figures, never sentences: the
+  words belong to the program that shows them.
+
+### Profile changes
+
+`profile_changes` compares the practice in two sets of shots, usually two periods (`query_a` is the earlier, `query_b` the
+later; each is a `query` with its own filters, for instance two `year` ranges). It returns `changes`, a list in a fixed order
+of what moved, each with `kind`, `before`, `after`, `subject_before`, `subject_after`, `shots_before` and `shots_after` (what
+the figure is counted on). A change is listed only when both sides stand on at least 30 shots and the figure moved. The
+kinds: `focal_length` (35 mm equivalent), `aperture` and `iso` (the median, in `before` and `after`, when it differs),
+`main_camera`, `main_lens` and `exposure_mode` (the most used one, in `subject_before` and `subject_after`, when it changed;
+`shots_*` are its shots) and `edited` (the share of edited shots, 0 to 1, when it moved by five points or more). The list is
+empty when nothing moved enough, or when a side has too few shots. Every other number is the `profile` of each query.
 
 The engine never names a temperament: it reports what the metadata shows and leaves the reading to the person. The
 exposure mode, the picture style and the compensation come from the shooting data of the files; a catalog indexed
@@ -107,7 +134,8 @@ before they were asked must be indexed again in full to fill them.
 
 `quality` says, for the selected photos, how much of each field is really there, in the three states of
 a value: `known`, `absent` (nobody gave it) and `unusable` (given but unreadable). For every field the
-three numbers add up to `photos`. The fields come in a fixed order, in three groups:
+three numbers add up to `photos`, and `known_rate` is `known` over `photos` (0 to 1, 0 when there is no photo): the share is
+the engine's, a window only writes it. The fields come in a fixed order, in three groups:
 
 - `shooting`: `taken_at`, `camera`, `lens`, `focal_length`, `aperture`, `iso`, `shutter_speed_s`;
 - `place`: `latitude`, `longitude`;

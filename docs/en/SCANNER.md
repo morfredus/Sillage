@@ -10,13 +10,18 @@ Windows and Linux.
   explicit types JPEG (`.jpg`, `.jpeg`, `.jpe`), TIFF, HEIC, PNG and WebP. The extension is read after the last
   dot and compared in lowercase, so `IMG.NEF` and `IMG.nef` are the same type. The file type is `raw`, `jpeg`,
   `tiff`, `heic`, `png`, `webp` or `other`.
-- **Sidecar files**: `.xmp`, `.dop` and `.pp3` by default, a list the caller can change. A name that is only an extension (`.xmp`) is a sidecar. Reading their content is another provider's
+- **Sidecar files**: `.xmp`, `.dop`, `.pp3` and `.arp` by default, a list the caller can change. A name that is only an extension (`.xmp`) is a sidecar. Reading their content is another provider's
   work.
 - **Links**: a link to a file counts as a file (and says so); a link to nothing, and a link to a folder, are not
   followed.
 - **Dates**: seconds since 1970, truncated, whatever clock the file system keeps (Windows counts from 1601, the
   difference is measured once).
-- **Paths**: UTF-8 with forward slashes everywhere.
+- **Paths**: UTF-8 with forward slashes everywhere. `normalizedPath` gives a path the way the catalog keeps it (forward
+  slashes, one slash between two names, none at the end, a network path keeping its two leading slashes, a relative path made
+  whole from the folder the program runs in, a Windows drive letter in capitals; on Linux a backslash is a letter of a name and
+  is kept): the program, the command line and any program that uses the engine write the same text for the same folder, so a
+  folder is never watched twice. On Windows a folder is also found whatever the case of its name (`Photos` is `photos`), on
+  Linux the case is a difference.
 
 ## Interruption
 

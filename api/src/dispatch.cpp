@@ -49,7 +49,7 @@ constexpr MeasureName kMeasures[] = {
     {"picked_rate", Measure::PickedRate},
     {"keyword_rate", Measure::KeywordRate}};
 
-constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "quality"};
+constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "profile_changes", "quality"};
 
 const Dim* dimByName(const std::string& n) {
     for (const DimName& e : kDims) if (n == e.name) return &e.dim;
@@ -203,6 +203,21 @@ json gearJson(const std::vector<GearSpan>& gear) {
     return a;
 }
 
+json observationsJson(const std::vector<Observation>& observations) {
+    json a = json::array();
+    for (const Observation& o : observations)
+        a.push_back({{"kind", o.kind}, {"subject", o.subject}, {"value", o.value}, {"share", o.share}, {"expected", o.expected}, {"shots", o.shots}});
+    return a;
+}
+
+json profileChangesJson(const std::vector<ProfileChange>& changes) {
+    json a = json::array();
+    for (const ProfileChange& c : changes)
+        a.push_back({{"kind", c.kind}, {"before", c.before}, {"after", c.after}, {"subject_before", c.subjectBefore},
+                     {"subject_after", c.subjectAfter}, {"shots_before", c.shotsBefore}, {"shots_after", c.shotsAfter}});
+    return a;
+}
+
 json profileJson(const Profile& p) {
     json styles = json::array();
     for (const CameraStyles& c : p.stylesByCamera) styles.push_back({{"camera", c.camera}, {"shots", c.shots}, {"styles", rowsJson(c.styles)}});
@@ -223,13 +238,15 @@ json profileJson(const Profile& p) {
             {"by_weekday", countsJson(p.byWeekday)}, {"by_hour", countsJson(p.byHour)},
             {"active_days", p.activeDays}, {"shots_per_active_day", statJson(p.shotsPerActiveDay)},
             {"top_focal_share", statJson(p.topFocalShare)}, {"focal_lengths_used", p.focalLengthsUsed},
-            {"cameras", gearJson(p.cameras)}, {"lenses", gearJson(p.lenses)}};
+            {"cameras", gearJson(p.cameras)}, {"lenses", gearJson(p.lenses)},
+            {"observations", observationsJson(p.observations)},
+            {"contexts", countsJson(p.contexts)}, {"subjects", countsJson(p.subjects)}};
 }
 
 json qualityJson(const Quality& q) {
     json fields = json::array(), groups = json::array();
     for (const FieldQuality& f : q.fields)
-        fields.push_back({{"field", f.field}, {"group", f.group}, {"known", f.known}, {"absent", f.absent}, {"unusable", f.unusable}});
+        fields.push_back({{"field", f.field}, {"group", f.group}, {"known", f.known}, {"absent", f.absent}, {"unusable", f.unusable}, {"known_rate", f.knownRate}});
     for (const GroupQuality& g : q.groups)
         groups.push_back({{"group", g.group}, {"fields", g.fields}, {"complete", g.complete}, {"empty", g.empty}});
     return {{"photos", q.photos}, {"fields", fields}, {"groups", groups}};
@@ -327,6 +344,7 @@ std::string Engine::call(std::string_view text) {
         }
         if (op == "summary") return reply(true, summaryJson(summary(query("query"))));
         if (op == "profile") return reply(true, profileJson(profile(query("query"))));
+        if (op == "profile_changes") return reply(true, {{"changes", profileChangesJson(profileChanges(query("query_a"), query("query_b")))}});
         if (op == "quality") return reply(true, qualityJson(quality(query("query"))));
         if (op == "compare")
             return reply(true, {{"a", summaryJson(summary(query("query_a")))}, {"b", summaryJson(summary(query("query_b")))}});

@@ -101,6 +101,12 @@ int main() {
         CHECK_EQ(r.sidecars.size(), 4u);
     }
 
+    // ART's profile is a sidecar by default.
+    {
+        touch(root / "art" / "IMG_1.DNG.arp");
+        CHECK(sidecarNames(scanFolder((root / "art").generic_u8string(), ScanOptions{})) == (std::set<std::string>{"IMG_1.DNG.arp"}));
+    }
+
     // Without sidecars, and with another set of sidecar extensions
     {
         ScanOptions o;
@@ -159,6 +165,29 @@ int main() {
         CHECK(!isWithinRoots(base + "2/x.jpg", {base}));                      // a sibling with the same start
         CHECK(isWithinRoots(base + "/not/yet/there.jpg", {"/nowhere", base}));  // a file that is not there yet
         CHECK(!isWithinRoots(base, {}));
+
+        // The catalog's own spelling of a path, whoever gives it.
+        const std::string here = fs::current_path().generic_u8string() + "/";
+        CHECK_EQ(normalizedPath("photos/2024/"), normalizedPath(here + "photos/2024"));
+        CHECK_EQ(normalizedPath("photos//2024///x"), normalizedPath(here + "photos/2024/x"));
+#ifndef _WIN32
+        CHECK_EQ(normalizedPath("/"), std::string("/"));
+        CHECK_EQ(normalizedPath("/photos//2024/"), std::string("/photos/2024"));
+#endif
+        CHECK_EQ(normalizedPath(""), std::string());
+        // A relative path is the folder the program runs in, made whole, the same on every interface.
+        CHECK_EQ(normalizedPath("rel/photos/"), normalizedPath(fs::current_path().generic_u8string() + "/rel/photos"));
+        CHECK(fs::path(normalizedPath("rel")).is_absolute());
+#ifndef _WIN32
+        CHECK_EQ(normalizedPath("/photos/a\\b/"), std::string("/photos/a\\b"));   // a backslash is a letter of a name here
+#endif
+#ifdef _WIN32
+        CHECK_EQ(normalizedPath("c:\\Photos\\2024"), std::string("C:/Photos/2024"));   // a drive letter has no case
+        CHECK_EQ(normalizedPath("C:\\Photos\\2024\\"), std::string("C:/Photos/2024"));
+        CHECK_EQ(normalizedPath("C:\\"), std::string("C:/"));
+        CHECK_EQ(normalizedPath("\\\\nas\\share\\x"), std::string("//nas/share/x"));
+        CHECK_EQ(normalizedPath("//nas//share/x/"), std::string("//nas/share/x"));
+#endif
     }
 
     // Reachability

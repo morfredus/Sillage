@@ -4,6 +4,11 @@ What is planned, in no fixed order. French version: [TODO.fr.md](TODO.fr.md).
 
 ## Vocabulary of the cataloguers
 
+Started in 0.12.0-beta.1: the glossary ([docs/en/GLOSSARY.md](docs/en/GLOSSARY.md)) lists every label with what the darktable French
+manual and the search results for Lightroom and digiKam say, and the six words where the programs disagree are settled. Left:
+check the labels of the profile page and the charts against Capture One and Photo Mechanic, which were not checked, and say
+"Boîtier" on the morfredus.fr pages.
+
 The words of the program should be the ones photographers already know from Lightroom, darktable, digiKam, Capture One and
 Photo Mechanic, not words of the engine: "Flag", "Rating", "Color label", "Keywords", "Edited", "File type", "Camera",
 "Lens". An audit of every label (filters, charts, tables, the profile page, the help, the French translations) against
@@ -12,13 +17,13 @@ disagree, the most common word wins; the French words follow the French interfac
 
 ## Saved filters: what is left
 
-The filters are saved by name from the filter panel (0.11.0-beta.4). Still to do:
+Saved filters are in the panel and in the View menu, and a filter that names values the catalog lacks says so (0.12.0-beta.1).
+Still to do:
 
-- An entry in the View menu to apply a saved filter, and a way to keep a filter with its period on purpose.
-- A saved filter does not yet say "my cameras only": the option `drop_unknown_camera` is in the engine and the JSON, but the
-  panel has no box for it, so a saved gear filter still keeps the photos without a known camera.
-- A value that is no longer in the catalog (a camera that is gone) is ignored when the filter is applied; it should be shown
-  so that the person knows the filter is not whole.
+- A way to keep a filter with its period on purpose (today the two year lists are part of the saved filter whenever they are set).
+- "My cameras" has no option of its own and needs none: a filter on a category already removes the photos without a known value.
+  If one day "my cameras" must serve something else than a filter (which cameras count in the Profile tab), the list belongs in
+  the settings, filled by ticking cameras of the catalog.
 - Where the filters live is settled for now (the settings of the program, one list for every catalog). Open: a way to share
   them between two computers.
 
@@ -39,11 +44,22 @@ Contexts are shown today (the `context` dimension, read from the folder context 
 
 ## The Profile tab
 
-- Neutral, figured observations ("this zoom is mostly used at its two ends"), never a judgement on the person: a few that
-  really tell something, not many anecdotal ones.
-- A profile by period, and the comparison of two periods on the page.
-- The subjects and the contexts on the page.
+- More neutral observations only if they really tell something (five are there since 0.12.0-beta.1: aperture, zoom ends,
+  season, weekend, main camera), never a judgement on the person.
+- Two periods are compared on the page since 0.12.0-beta.1. Still open: more changes between periods only if they really tell
+  something (shutter speed, picture style, the files of the shot), and a period that is not whole years (a season, a trip).
 - The picture style tag of Canon is not checked yet.
+
+## Sidecars: collisions and the DxO edited state
+
+A photo can have a `.xmp` and a `.dop` side by side, and they may disagree. Today the merge takes a field from the best
+ranked provider that states it, and it has no notion of a conflict: the loser is silent.
+
+- **Collisions between the `.xmp` and the `.dop`** are settled since 0.12.0-beta.1: the most recently written sidecar wins, or the
+  one program the person trusts (Settings, Indexing). Open: count the disagreements and show them in the quality report instead of
+  settling them without a trace; it needs the catalog to keep the information, so a change of format to weigh.
+- **The edited state of a `.dop`** is read since 0.12.0-beta.1 (`Settings.Overrides` not empty), and a DxO rating of 0 no longer
+  hides another sidecar's stars. What is left is the rule for a real disagreement (a rating of 4 in one, 2 in the other).
 
 ## Left from a code review
 
@@ -77,5 +93,5 @@ SSDs (WD Black SN750 SE 1 TB and SN770 2 TB), Windows 11. A baseline to compare 
 
 ## Other
 
-- The month names and the numbers follow the language of the system, not the one chosen in the program. Three things to tell
-  apart: the language of the interface, the locale of the numbers and the locale of the dates and month names.
+- Month names, weekdays and numbers now follow the language of the program (0.12.0-beta.1). Left: a separate choice of the
+  number format for a person who wants English texts with French numbers, if anyone asks.

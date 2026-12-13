@@ -28,7 +28,7 @@ et hors d'un dossier sorti des analyses, par ordre chronologique, dates inconnue
 par la même requête que l'export de jeu de données de morfPhoto, donc les deux donnent le même jeu.
 
 - Un NULL est **absent**, jamais un zéro. Une date incompréhensible est **inexploitable**.
-- Les étiquettes et les mots-clés ne sont connus que si le sidecar de la version principale les porte : une liste
+- Les labels et les mots-clés ne sont connus que si le sidecar de la version principale les porte : une liste
   vide est un « aucun » connu, pas un inconnu.
 - La position de l'EXIF de l'image l'emporte ; celle d'un sidecar ne comble qu'un manque, et `gps_source` dit
   laquelle.

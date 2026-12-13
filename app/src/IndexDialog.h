@@ -52,6 +52,7 @@ private:
     QCheckBox* dxo_ = nullptr;
     QCheckBox* lightcraft_ = nullptr;
     QCheckBox* rawtherapee_ = nullptr;
+    QCheckBox* art_ = nullptr;
     QLineEdit* exiftool_ = nullptr;
     QPushButton* exiftoolButton_ = nullptr;
     QLabel* exiftoolState_ = nullptr;
@@ -68,6 +69,18 @@ private:
 
 // The sidecar readers the person left ticked (all of them the first time).
 QStringList savedProviders();
+
+// Every sidecar reader the program knows, by id, in the default order of priority.
+QStringList allSidecarProviders();
+// What settles a disagreement between two sidecars of a photo (a rating of 4 in one, 2 in the other): empty, the default, means
+// the most recently written sidecar wins; otherwise the id of the one reader to trust, for a person whose main cataloguer it is.
+QString preferredSidecar();
+void setPreferredSidecar(const QString& id);
+
+// Whether the watched folders of the open catalog are read again, in the background, each time the program starts.
+// Off by default: reading the library is something the person asks for.
+bool autoIndexUpdate();
+void setAutoIndexUpdate(bool on);
 // The choices saved by the last window, for a pass that opens none ("Update the index"): `catalog` is where it writes.
 IndexRequest savedIndexRequest(const QString& catalog);
 

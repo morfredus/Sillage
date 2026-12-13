@@ -2,6 +2,7 @@
 // Qt's own texts (the file dialogs, Yes, No, Cancel...) come from the translation Qt ships, found next to the program,
 // in the share folder of the packages or in the Qt install. Skipped (success) when this machine has none.
 #include <QCoreApplication>
+#include <QLocale>
 #include <QTranslator>
 #include <iostream>
 
@@ -12,6 +13,19 @@ using namespace sillage::app;
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("sillage-test"));
+    QCoreApplication::setApplicationName(QStringLiteral("test-languages"));
+
+    // Months and numbers follow the language of the program, whatever the system says.
+    applyLocale(QStringLiteral("fr"));
+    CHECK_EQ(QLocale().monthName(8, QLocale::ShortFormat).toStdString(), std::string("ao\u00fbt"));
+    CHECK_EQ(QLocale().toString(3.25, 'f', 1).toStdString(), std::string("3,3"));
+    CHECK(QLocale().toString(1240).size() > 4);  // a group separator (a narrow space in French)
+    CHECK(applyLanguage(QStringLiteral("en")));  // English has no file to load: only the locale changes
+    CHECK_EQ(QLocale().monthName(8, QLocale::ShortFormat).toStdString(), std::string("Aug"));
+    CHECK_EQ(QLocale().toString(3.25, 'f', 1).toStdString(), std::string("3.3"));
+    CHECK_EQ(QLocale().toString(1240).toStdString(), std::string("1,240"));
+
     CHECK(qtTranslationFile(QStringLiteral("xx")).isEmpty());  // no such language: nothing found, no failure
 
     const QString file = qtTranslationFile(QStringLiteral("fr"));

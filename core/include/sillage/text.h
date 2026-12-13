@@ -12,6 +12,8 @@ namespace sillage::text {
 // Removes white space at both ends, like a person would: ASCII white space plus the Unicode space
 // separators (no-break space, ideographic space, ...), so " Paris " becomes "Paris".
 std::string trim(std::string_view s);
+// The trimmed text, or nothing when only white space is left.
+std::optional<std::string> nonEmpty(std::string_view s);
 // Lower-cases or upper-cases ASCII letters only (file names, extensions, vocabulary). Other characters are kept as they are.
 std::string lowerAscii(std::string_view s);
 std::string upperAscii(std::string_view s);

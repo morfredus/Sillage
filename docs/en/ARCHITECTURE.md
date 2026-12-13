@@ -53,7 +53,7 @@ The engine is not tied to one software. A sidecar reader is a provider that turn
 common fields (rating, rejected, edited, picked, color labels, keywords, the software that wrote it), and
 the engine merges the providers field by field, in the order the user chooses. The readers planned first
 are the ones morfPhoto already has, so the results stay comparable: darktable, generic XMP (the format
-used by most catalogs and RAW developers), DxO PhotoLab, Lightcraft, and XMP embedded in the image file; RawTherapee (`.pp3`) was added after them.
+used by most catalogs and RAW developers), DxO PhotoLab, Lightcraft, and XMP embedded in the image file; RawTherapee (`.pp3`) and ART (`.arp`) were added after them.
 Another format is added as one more provider, without touching the calculations, once a real file exists to
 read it from. Nothing in the engine names a particular software outside its provider.
 

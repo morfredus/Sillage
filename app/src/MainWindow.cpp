@@ -155,6 +155,15 @@ void MainWindow::buildMenus() {
         updateView();
     });
     resetFiltersAction_ = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_R), filters_, &FilterPanel::reset);
+    // The filters kept by name, listed when the menu opens so that one saved a moment ago is there.
+    savedFiltersMenu_ = viewMenu_->addMenu(QString());
+    connect(savedFiltersMenu_, &QMenu::aboutToShow, this, [this] {
+        savedFiltersMenu_->clear();
+        const QStringList names = FilterPanel::savedNames();
+        for (const QString& name : names)
+            savedFiltersMenu_->addAction(name, this, [this, name] { filters_->applySavedByName(name); });
+        if (names.isEmpty()) savedFiltersMenu_->addAction(tr("No saved filter"))->setEnabled(false);
+    });
 
     settingsMenu_ = menuBar()->addMenu(QString());
     preferencesAction_ = settingsMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, &MainWindow::preferences);
@@ -207,6 +216,7 @@ void MainWindow::retranslate() {
     tabActions_[4]->setText(tr("Co&mparison"));
     filtersAction_->setText(tr("&Filters panel"));
     resetFiltersAction_->setText(tr("Reset the f&ilters"));
+    savedFiltersMenu_->setTitle(tr("Sa&ved filters"));
     settingsMenu_->setTitle(tr("&Settings"));
     preferencesAction_->setText(tr("&Settings..."));
     helpMenu_->setTitle(tr("&Help"));
@@ -338,6 +348,7 @@ void MainWindow::updateEnabled() {
     foldersAction_->setEnabled(open && idle);
     showFolderAction_->setEnabled(open);
     resetFiltersAction_->setEnabled(open);
+    savedFiltersMenu_->setEnabled(open);
 }
 
 // The menu View follows the tab shown; the comparison has its own conditions for each group, so the panel of the
@@ -370,6 +381,11 @@ void MainWindow::preferences() {
     PreferencesDialog dialog(this);
     connect(&dialog, &PreferencesDialog::checkNowRequested, this, [this] { checkUpdates(true); });
     dialog.exec();
+}
+
+void MainWindow::startAutoIndexUpdate() {
+    if (!autoIndexUpdate() || strip_->running() || catalog_.isEmpty() || !hasWatchedFolders(catalog_)) return;
+    strip_->start(savedIndexRequest(catalog_));
 }
 
 void MainWindow::startUpdateCheck() {

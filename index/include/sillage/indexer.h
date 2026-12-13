@@ -34,6 +34,8 @@ struct IndexProgress {
 struct IndexOptions {
     std::vector<std::string> roots;      // the allowed roots: a file outside them is ignored
     std::vector<std::string> providers;  // sidecar providers, best first; empty switches the library off
+    // When two sidecars state the same field: empty = the most recently written wins; a provider id = that provider wins.
+    std::string preferredSidecar;
     bool full = false;                   // false: read again only what changed (size or date)
     std::string trigger = "cli";
     int probeTimeoutMs = 5000;
@@ -57,8 +59,10 @@ struct IndexResult {
 // Indexes the active folders, or only `folderIds` when given.
 IndexResult runIndex(Catalog& catalog, const IndexOptions& options, const std::vector<int>& folderIds = {});
 
-// Digest of what decides whether a photo's library must be read again: the providers in use and each matched
-// sidecar's name, size and date. SHA-1 of morfPhoto's own string, so a base written by either is understood.
-std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::vector<std::string>& providers);
+// Digest of what decides whether a photo's library must be read again: the providers in use, the rule that settles a
+// disagreement between sidecars, and each matched sidecar's name, size and date. Changing the rule changes the digest, so the
+// next pass reads the sidecars again (the image files are not opened).
+std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::vector<std::string>& providers,
+                               const std::string& preferred = std::string());
 
 }  // namespace sillage

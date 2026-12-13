@@ -17,6 +17,7 @@
 #include <QVBoxLayout>
 
 #include "FolderPicker.h"
+#include "PathText.h"
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 #include "sillage/exiftool_session.h"
@@ -27,15 +28,41 @@ namespace {
 constexpr int kPendingRole = Qt::UserRole + 1;  // a folder the person added, not yet in the catalog
 }
 
-QStringList savedProviders() {
-    return QSettings().value(QStringLiteral("indexProviders"), QStringList{QStringLiteral("darktable"), QStringLiteral("xmp"), QStringLiteral("dxo"),
-                                                                           QStringLiteral("lightcraft"), QStringLiteral("rawtherapee")}).toStringList();
+QStringList allSidecarProviders() {
+    return {QStringLiteral("darktable"), QStringLiteral("xmp"), QStringLiteral("dxo"), QStringLiteral("lightcraft"), QStringLiteral("rawtherapee"), QStringLiteral("art")};
 }
+
+QString preferredSidecar() {
+    const QString id = QSettings().value(QStringLiteral("sidecarPrefer")).toString();
+    return allSidecarProviders().contains(id) ? id : QString();
+}
+
+void setPreferredSidecar(const QString& id) { QSettings().setValue(QStringLiteral("sidecarPrefer"), allSidecarProviders().contains(id) ? id : QString()); }
+
+QStringList savedProviders() {
+    QSettings settings;
+    QStringList list = settings.value(QStringLiteral("indexProviders"), allSidecarProviders()).toStringList();
+    // ART came after the other readers: a list saved before it existed gets it once, so the sidecars of ART are read without
+    // a visit to the settings. Unticking it afterwards sticks. An empty list (the library switched off) stays empty.
+    if (!settings.value(QStringLiteral("indexProvidersArtOffered"), false).toBool()) {
+        if (!list.isEmpty() && !list.contains(QStringLiteral("art"))) {
+            list << QStringLiteral("art");
+            settings.setValue(QStringLiteral("indexProviders"), list);
+        }
+        settings.setValue(QStringLiteral("indexProvidersArtOffered"), true);
+    }
+    return list;
+}
+
+bool autoIndexUpdate() { return QSettings().value(QStringLiteral("indexAutoUpdate"), false).toBool(); }
+
+void setAutoIndexUpdate(bool on) { QSettings().setValue(QStringLiteral("indexAutoUpdate"), on); }
 
 IndexRequest savedIndexRequest(const QString& catalog) {
     IndexRequest request;
     request.catalog = catalog;
     request.providers = savedProviders();
+    request.preferredSidecar = preferredSidecar();
     const QString binary = QSettings().value(QStringLiteral("exiftool"), QStringLiteral("exiftool")).toString().trimmed();
     request.exiftool = binary == QStringLiteral("exiftool") ? QString() : binary;
     return request;
@@ -62,6 +89,7 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     dxo_ = box(QStringLiteral("dxo"));
     lightcraft_ = box(QStringLiteral("lightcraft"));
     rawtherapee_ = box(QStringLiteral("rawtherapee"));
+    art_ = box(QStringLiteral("art"));
     exiftool_ = new QLineEdit(settings.value(QStringLiteral("exiftool"), QStringLiteral("exiftool")).toString());
     exiftoolButton_ = new QPushButton;
     exiftoolState_ = new QLabel;
@@ -84,7 +112,7 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     grid->addWidget(addButton_, 1, 2, Qt::AlignTop);
     grid->addWidget(removeButton_, 2, 2, Qt::AlignTop);
     auto* providerRow = new QHBoxLayout;
-    for (QCheckBox* b : {darktable_, xmp_, dxo_, lightcraft_, rawtherapee_}) providerRow->addWidget(b);
+    for (QCheckBox* b : {darktable_, xmp_, dxo_, lightcraft_, rawtherapee_, art_}) providerRow->addWidget(b);
     providerRow->addStretch(1);
     grid->addWidget(providersLabel_, 3, 0);
     grid->addLayout(providerRow, 3, 1, 1, 2);
@@ -136,6 +164,7 @@ void IndexDialog::retranslate() {
     dxo_->setText(QStringLiteral("DxO PhotoLab"));
     lightcraft_->setText(QStringLiteral("Lightcraft"));
     rawtherapee_->setText(QStringLiteral("RawTherapee"));
+    art_->setText(QStringLiteral("ART"));
     exiftoolLabel_->setText(tr("ExifTool:"));
     exiftoolButton_->setText(tr("Choose..."));
     startButton_->setText(tr("Start"));
@@ -165,7 +194,7 @@ void IndexDialog::addFolders(const QStringList& folders) {
     for (const QString& dir : folders) {
         if (dir.isEmpty() || !QFileInfo(dir).isDir()) continue;
         bool known = false;
-        for (int i = 0; i < folders_->count(); ++i) known = known || QDir::cleanPath(QDir::fromNativeSeparators(folders_->item(i)->text())) == QDir::cleanPath(dir);
+        for (int i = 0; i < folders_->count(); ++i) known = known || samePath(folders_->item(i)->text(), dir);
         if (known) continue;
         auto* item = new QListWidgetItem(QDir::toNativeSeparators(dir));
         item->setData(kPendingRole, true);
@@ -196,10 +225,10 @@ void IndexDialog::refreshWatched() {
             Catalog catalog(*db);
             for (const FolderRow& f : catalog.activeFolders()) {
                 const QString folder = QString::fromStdString(f.path);
-                auto* item = new QListWidgetItem(QDir::toNativeSeparators(folder));
+                auto* item = new QListWidgetItem(shownPath(f.path));
                 item->setData(kPendingRole, false);
                 folders_->addItem(item);
-                pending.removeAll(QDir::toNativeSeparators(folder));
+                pending.removeIf([&](const QString& p) { return samePath(p, folder); });
             }
         }
     }
@@ -228,6 +257,7 @@ QStringList IndexDialog::providers() const {
     if (dxo_->isChecked()) list << QStringLiteral("dxo");
     if (lightcraft_->isChecked()) list << QStringLiteral("lightcraft");
     if (rawtherapee_->isChecked()) list << QStringLiteral("rawtherapee");
+    if (art_->isChecked()) list << QStringLiteral("art");
     return list;
 }
 
@@ -253,6 +283,7 @@ void IndexDialog::start() {
     request_.catalog = catalog;
     for (const QString& folder : pendingFolders()) request_.folders << QDir::cleanPath(folder);
     request_.providers = providers();
+    request_.preferredSidecar = preferredSidecar();
     const QString binary = exiftool_->text().trimmed();
     request_.exiftool = binary == QStringLiteral("exiftool") ? QString() : binary;
 

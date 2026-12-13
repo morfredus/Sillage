@@ -29,7 +29,7 @@ une valeur impossible à lire.
 Indexation, Ajouter et indexer des dossiers (Ctrl+I) ouvre la fenêtre qui choisit ce qui est lu dans un catalogue, pour
 la même passe que `sillage-cli index`. Elle propose le catalogue en cours (ou n'importe quel fichier, créé s'il manque),
 liste les dossiers que le catalogue surveille déjà, permet d'en ajouter, et propose les sources de sidecars
-(darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee) et le programme ExifTool (la fenêtre dit s'il est trouvé). Elle ne
+(darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee, ART) et le programme ExifTool (la fenêtre dit s'il est trouvé). Elle ne
 lance rien elle-même : Démarrer la ferme et confie la demande au bandeau du bas de la fenêtre principale.
 
 Ce bandeau est sous tous les onglets, donc une passe est toujours en vue quel que soit l'onglet affiché. Il lance la
@@ -46,6 +46,15 @@ les sources de sidecars et le programme ExifTool retenus par la dernière fenêt
 
 - Mettre à jour l'index (Ctrl+U) lit seulement ce qui est nouveau ou modifié.
 - Tout réindexer (Ctrl+Maj+U) relit toutes les photos, après confirmation.
+
+Une photo compte comme « mise à jour » quand son fichier a changé, ou quand l'un de ses sidecars a changé, ou la liste des
+sources de sidecars : la passe relit le sidecar et le dit, donc une retouche faite dans un logiciel de développement se voit
+dans le bandeau (« 1 mise à jour »). Préférences, Indexation, « Mettre à jour l'index au démarrage du programme » (décochée
+par défaut) lance la même passe en tâche de fond une seconde après l'ouverture de la fenêtre, sur le catalogue ouvert quand il
+a des dossiers surveillés : rien ne s'ouvre, rien n'est demandé, le bandeau montre la progression, et les onglets restent
+utilisables. La même section choisit quel sidecar compte quand deux d'une photo se contredisent : le plus récemment écrit (par
+défaut), ou un programme cru dès qu'il énonce le champ (un catalogueur principal). Cela s'applique à la prochaine mise à jour
+de l'index.
 
 Sans catalogue ouvert, ou sans dossier surveillé, les deux ouvrent la fenêtre qui choisit les dossiers.
 
@@ -74,12 +83,12 @@ quand aucun n'est ouvert.
   Dossiers surveillés.
 - **Affichage** : les cinq onglets (Ctrl+1 à Ctrl+5, l'entrée de l'onglet affiché est cochée), Panneau des filtres
   (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
-  Réinitialiser les filtres (Ctrl+R).
+  Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).
 - **Réglages** : Préférences (Ctrl+,).
 - **Aide** : Aide (F1), Rechercher des mises à jour, À propos.
 
 Une entrée qui ne peut pas encore agir est grisée : Dossiers surveillés, Afficher le catalogue dans son dossier et
-Réinitialiser les filtres demandent un catalogue ouvert, et les entrées d'Indexation attendent la fin d'une passe en cours.
+Réinitialiser les filtres et Filtres enregistrés demandent un catalogue ouvert, et les entrées d'Indexation attendent la fin d'une passe en cours.
 
 ## Nouvelles versions
 
@@ -130,7 +139,9 @@ dans le contexte `Languages`). Pour en ajouter une, copier `sillage_fr.ts`, trad
 Le moteur ne renvoie jamais une phrase, seulement des clés neutres (`true`, `8`, `xmp`), et la fenêtre les
 transforme en mots : aucune traduction ne peut changer un résultat.
 
-La langue est enregistrée avec les autres réglages du programme et suit celle du système par défaut.
+La langue est enregistrée avec les autres réglages du programme et suit celle du système par défaut. Les noms de mois, les jours de
+la semaine et les nombres (séparateur de milliers, virgule décimale, signe pourcent) suivent la langue du programme, pas celle du
+système, et changent avec elle sans redémarrage : l'anglais sur un système français donne « Aug » et « 1,240 ».
 
 Les textes de Qt lui-même (le choix d'un dossier, Oui, Non, Annuler, Enregistrer...) utilisent la traduction que Qt fournit
 pour la même langue, `qtbase_<code>.qm`. Chaque paquet l'embarque pour chaque langue du programme : à côté du programme
@@ -174,20 +185,29 @@ par une zone de recherche. Taper une partie d'un nom (les majuscules ne comptent
 qui restent se cochent comme d'habitude. Une valeur cochée puis cachée par la recherche reste cochée, et le titre de la
 catégorie la compte toujours. Ce qui a été tapé survit à un changement de langue, et Effacer les filtres vide aussi les
 zones. Sélectionnée et Rejetée forment une seule catégorie, « Drapeau », avec une case chacune, comme dans les
-catalogueurs. Les deux cases sont toujours là, même quand aucune photo du catalogue ne porte encore le drapeau.
+catalogueurs. Les deux cases sont toujours là, même quand aucune photo du catalogue ne porte encore le drapeau. Les catégories que la personne a
+ouvertes restent ouvertes quand la liste est reconstruite, après une passe d'indexation par exemple.
 
 La liste en haut du panneau garde les filtres qu'une personne conserve sous un nom (« Mes boîtiers », « Boîtiers prêtés »,
 « Mes boîtiers en 2015 et 2018 »). **Enregistrer...** garde le filtre tel qu'il est sous un nom (avec une question avant de
 remplacer un filtre du même nom), choisir un nom l'applique, **Renommer...** et **Supprimer** modifient celui qui est choisi.
 Un filtre enregistré est le JSON du moteur (`filterToJson` et `filterFromJson`, la même `query` que dans l'[API](API.md)),
-gardé dans les réglages du programme, donc le même pour tous les catalogues. Une valeur que le catalogue ouvert ne contient
-pas est ignorée à l'application du filtre.
+gardé dans les réglages du programme, donc le même pour tous les catalogues. Un filtre enregistré est aussi listé dans **Affichage, Filtres enregistrés**, qui l'applique depuis n'importe quel onglet.
+
+Une valeur que le catalogue ouvert ne contient pas (un boîtier vendu dont les photos ont été retirées, une année sans photo) est
+laissée de côté à l'application du filtre, et un message la nomme, pour que la personne sache que le filtre n'est pas entier. Le
+reste du filtre est appliqué.
+
+« Mes boîtiers » n'a pas besoin d'option à part : un filtre sur une catégorie ne garde que les photos dont la valeur est
+connue, donc cocher les boîtiers qu'on possède et enregistrer le filtre écarte déjà les photos des boîtiers prêtés et les
+photos sans boîtier dans leurs métadonnées. Quand un boîtier est acheté, le cocher aussi et enregistrer de nouveau sous le même
+nom (Enregistrer... demande avant de remplacer l'ancien).
 
 ## Tableau croisé
 
 Choisir les lignes, les colonnes et ce que montre chaque case : le nombre de photos, la médiane d'une focale,
 d'une ouverture, d'un ISO ou d'une vitesse, la note moyenne, ou la part de photos retouchées, rejetées, sélectionnées
-ou avec mots-clés. Les mots-clés et les étiquettes de couleur ne peuvent pas servir d'axe, car une photo peut en
+ou avec mots-clés. Les mots-clés et les labels couleur ne peuvent pas servir d'axe, car une photo peut en
 porter plusieurs. La couleur d'une case suit sa valeur par rapport à la plus grande du tableau. Une case hachurée
 veut dire qu'aucune de ses photos n'a l'information, ce qui n'est pas la même chose que zéro ; la légende donne
 combien de photos n'ont pas pu être placées parce qu'une valeur d'axe manquait ou était illisible. Survoler
@@ -202,22 +222,36 @@ vitesse, des ISO et de la correction), habitudes (mode d'exposition, focale fixe
 d'image boîtier par boîtier), matériel avec ses années d'utilisation, et développement. Chaque chiffre vient de
 l'opération `profile` du moteur (`ProfileView` ne fait que le disposer en texte et en graphiques à barres), et chaque
 répartition dit sur combien de prises de vue elle repose. La page ne qualifie jamais la personne : une courte note le dit,
-et le moteur rend des chiffres, pas des adjectifs. Le mode d'exposition, le style d'image et la correction sont lus dans
+et le moteur rend des chiffres, pas des adjectifs. « Ce que disent les chiffres » liste jusqu'à cinq observations, chacune
+avec le nombre de prises de vue sur lequel elle repose et aucune sur moins de 30 : l'ouverture la plus utilisée, la part des
+prises de vue d'un zoom aux deux bouts de sa plage, les trois mois consécutifs les plus chargés, la part de prises de vue le
+week-end et le boîtier principal. Ce sont les `observations` de l'opération `profile` (un genre et des chiffres ; la fenêtre
+écrit la phrase). Les sujets et les contextes des dossiers ont leurs propres graphiques quand le catalogue en contient.
+
+« Comparer deux périodes » (une case en haut, décochée par défaut) montre la page pour deux plages d'années côte à côte :
+les listes contiennent les années du catalogue, la période A commence à l'année la plus ancienne et la période B à la plus
+récente, et l'ordre dans lequel les deux années d'une plage sont choisies n'a pas d'importance. Un tableau met côte à côte
+les chiffres qui s'y prêtent (prises de vue, médianes, boîtier, objectif et mode d'exposition les plus utilisés, parts
+retouchée et rejetée, note moyenne), et dessous les changements que le moteur énonce entre elles (l'opération
+`profile_changes`) : une médiane qui diffère, un élément le plus utilisé qui a changé, une part retouchée qui a bougé de
+cinq points ou plus, chacun seulement quand les deux périodes reposent sur au moins 30 prises de vue. Les autres filtres du
+panneau (boîtier, objectif, drapeau...) s'appliquent aux deux périodes ; la page dessous reste le profil de la sélection du
+panneau. Le mode d'exposition, le style d'image et la correction sont lus dans
 les balises brutes d'ExifTool gardées dans le catalogue, donc un catalogue indexé avec une version plus ancienne doit être
 réindexé en entier pour les remplir. Les fichiers d'une prise de vue (RAW, JPEG ou les deux) se déterminent au chargement
 du jeu de données, d'après les noms de chaque dossier.
 
 ## Qualité des données
 
-Une ligne par champ du rapport du moteur (date de prise de vue, boîtier, objectif, focale, ouverture, ISO, vitesse,
-latitude, longitude, note, rejetée, retouchée, sélectionnée, mots-clés, étiquettes de couleur, source des
+Une ligne par champ du rapport du moteur (date de capture, boîtier, objectif, focale, ouverture, ISO, vitesse,
+latitude, longitude, note, rejetée, retouchée, sélectionnée, mots-clés, labels couleur, source des
 métadonnées) : combien de photos sélectionnées ont l'information, combien ne l'ont pas et combien portent une
 valeur impossible à lire, avec la part connue. Manquante et illisible restent séparées volontairement : une
 valeur manquante est une information qu'aucun fichier ne donne (ni la photo, ni un sidecar), une valeur illisible est
 là mais son fichier ne se lit pas ou n'est pas conforme, ce qui est un défaut à regarder (elle est écrite en rouge). Le
 moteur les nomme `absent` et `unusable`. Sous le tableau, chaque groupe de champs (prise de vue, lieu, développement)
 dit combien de photos ont tous leurs champs connus et combien n'en ont aucun. « Développement » est le groupe de ce qu'une personne a fait
-ensuite : note, rejet, retouche, sélection, mots-clés, étiquettes de couleur et source des métadonnées. « Retouchée » est vrai
+ensuite : note, rejet, retouche, sélection, mots-clés, labels couleur et source des métadonnées. « Retouchée » est vrai
 dès qu'un sidecar d'un programme connu dit que la photo a été retouchée, et sa part (aussi sur les onglets Comptages et
 Comparaison) est calculée sur les photos où elle est connue ; un programme qui ne le dit pas (DxO PhotoLab) la laisse inconnue
 plutôt que fausse. L'onglet suit les filtres du panneau de gauche.

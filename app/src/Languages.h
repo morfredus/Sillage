@@ -23,6 +23,10 @@ QString initialLanguage();
 // texts then stay in English.
 QString qtTranslationFile(const QString& code);
 
+// The months, the weekdays and the numbers follow the language of the program, not the one of the system: a person who
+// chose English on a French system reads "Aug" and "1,240". Every default-built QLocale of the program reads this.
+void applyLocale(const QString& code);
+
 // Installs the translation for `code`, and the one of Qt's own texts when it can be found; English removes both. False
 // when the code is unknown.
 bool applyLanguage(const QString& code);

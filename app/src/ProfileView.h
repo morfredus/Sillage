@@ -5,6 +5,9 @@
 
 #include "sillage/engine.h"
 
+class QComboBox;
+class QGroupBox;
+class QLabel;
 class QVBoxLayout;
 
 namespace sillage::app {
@@ -22,9 +25,21 @@ protected:
 
 private:
     void refresh();
+    void retranslate();
+    void fillYears();
+    Filter periodFilter(const QComboBox* from, const QComboBox* to) const;
 
     const Engine* engine_ = nullptr;
     Filter filter_;
+    QGroupBox* periods_ = nullptr;  // two periods compared on the page: a year range each, the other filters shared
+    QComboBox* aFrom_ = nullptr;
+    QComboBox* aTo_ = nullptr;
+    QComboBox* bFrom_ = nullptr;
+    QComboBox* bTo_ = nullptr;
+    QLabel* aLabel_ = nullptr;
+    QLabel* bLabel_ = nullptr;
+    QLabel* toA_ = nullptr;
+    QLabel* toB_ = nullptr;
     QWidget* content_ = nullptr;
     QVBoxLayout* contentLayout_ = nullptr;
 };

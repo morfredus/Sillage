@@ -34,11 +34,15 @@ public:
 
     // Typed operations. Without a dataset they answer as if it were empty.
     Counts count(const Filter& filter, Dim dim) const;
+    // The years the loaded photos were taken in, oldest first (empty when none has a date).
+    std::vector<int> years() const;
     Counts histogram(const Filter& filter, NumDim dim, const std::vector<Range>& ranges = {}) const;
     Matrix matrix(const Filter& filter, const Axis& rows, const Axis& cols, Measure what) const;
     Summary summary(const Filter& filter) const;
     Quality quality(const Filter& filter) const;
     Profile profile(const Filter& filter) const;
+    // What moved in the practice between two sets of shots (see `ProfileChange`).
+    std::vector<ProfileChange> profileChanges(const Filter& before, const Filter& after) const;
 
     // JSON operations: one request in, one response out, never an exception. See docs/en/API.md.
     std::string call(std::string_view requestJson);

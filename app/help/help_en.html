@@ -11,7 +11,7 @@
 <ul>
 <li><b>File</b>: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Show the catalog in its folder, Quit (Ctrl+Q). The exit button at the top right does the same.</li>
 <li><b>Index</b>: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched folders. The first two are also the buttons of the band at the bottom.</li>
-<li><b>View</b>: the five tabs (Ctrl+1 to Ctrl+5), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R).</li>
+<li><b>View</b>: the five tabs (Ctrl+1 to Ctrl+5), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).</li>
 <li><b>Settings</b>: Settings (Ctrl+,).</li>
 <li><b>Help</b>: Help (F1), Check for updates, About Sillage.</li>
 </ul>
@@ -32,12 +32,12 @@
 <p><a href="zoom:img/en/index.png"><img src="img/en/index.png" width="460"></a></p>
 <ul>
 <li><b>Add folders</b> puts one or several folders in the list: Ctrl or Shift selects more than one in the dialog (their sub-folders are read too). Folders already known are listed with a first pass done.</li>
-<li><b>Sidecars</b>: the files that sit next to a photo and hold its development (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee). Untick a source to ignore it.</li>
+<li><b>Sidecars</b>: the files that sit next to a photo and hold its development (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee, ART). Untick a source to ignore it.</li>
 <li><b>Start</b> closes the window and the pass runs in the band at the bottom of the main window, so the tabs stay usable.</li>
 </ul>
 <p>Once the folders are known, two buttons of that band run the pass again without any window:</p>
 <ul>
-<li><b>Update the index</b> (Ctrl+U) reads only the photos that are new or changed in the watched folders. This is the everyday choice.</li>
+<li><b>Update the index</b> (Ctrl+U) reads only the photos that are new or changed in the watched folders, a change of sidecar included (an edit made in a development program counts as "updated"). This is the everyday choice. <b>Settings, Indexing</b> can run it for you, in the background, each time the program starts.</li>
 <li><b>Reindex everything</b> (Ctrl+Shift+U) reads every photo of the watched folders again, after asking. It is slower, and useful after a change of sidecar sources or of ExifTool.</li>
 </ul>
 <p>With no watched folder yet, both open the window above.</p>
@@ -54,7 +54,7 @@
 </ul>
 
 <h2 id="filters"><a name="filters"></a>Filters</h2>
-<p>The panel on the left narrows what the Counts, Cross table, Profile and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Camera, Lens and File type start with a search box: typing part of a name narrows the list, and a value ticked then hidden stays ticked. Picked and Rejected are one category, <b>Flag</b>. Both boxes are always there, even when no photo carries the flag yet. Two lists bound the years: each offers the years the catalog holds, and "any" means no limit. The list <b>Saved filters</b> at the top of the panel keeps a filter under a name ("My cameras", "Borrowed cameras", "My cameras in 2015 and 2018"): <b>Save...</b> stores the filter as it is now, choosing a name applies it, <b>Rename...</b> and <b>Delete</b> change the chosen one. They are the same for every catalog. <b>Clear filters</b> (or <b>View, Reset the filters</b>, Ctrl+R) starts over, and <b>View, Filters panel</b> (Ctrl+F) hides the panel to give the tabs the whole width. The status bar says how many photos are selected out of how many.</p>
+<p>The panel on the left narrows what the Counts, Cross table, Profile and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Camera, Lens and File type start with a search box: typing part of a name narrows the list, and a value ticked then hidden stays ticked. Picked and Rejected are one category, <b>Flag</b>. Both boxes are always there, even when no photo carries the flag yet. Two lists bound the years: each offers the years the catalog holds, and "any" means no limit. The list <b>Saved filters</b> at the top of the panel keeps a filter under a name ("My cameras", "Borrowed cameras", "My cameras in 2015 and 2018"): <b>Save...</b> stores the filter as it is now, choosing a name applies it, <b>Rename...</b> and <b>Delete</b> change the chosen one. They are the same for every catalog, and also listed in <b>View, Saved filters</b>. "My cameras" needs no option of its own: a filter on a category keeps only the photos whose value is known, so ticking the cameras you own and saving the filter leaves out the photos of borrowed cameras and the photos with no camera in their metadata. A value the open catalog no longer holds is left out when a filter is applied, and a message names it. <b>Clear filters</b> (or <b>View, Reset the filters</b>, Ctrl+R) starts over, and <b>View, Filters panel</b> (Ctrl+F) hides the panel to give the tabs the whole width. The status bar says how many photos are selected out of how many.</p>
 
 <h2 id="counts"><a name="counts"></a>Counts</h2>
 <p>Groups the selected photos by any field (camera, lens, year, month, rating, edited, keyword, focal length, ISO...) and draws one bar per value. Numeric fields are cut into the usual ranges. Below the chart, a line gives how many photos have the information (<i>known</i>), how many do not (<i>missing</i>: no file, photo or sidecar, gives it) and how many have it in a form that cannot be read (<i>unreadable</i>: a file has it, but it is damaged or does not follow the format).</p>
@@ -67,6 +67,8 @@
 <h2 id="profile"><a name="profile"></a>Profile</h2>
 <p>The practice of the photographer, drawn from the metadata of the selected photos: <b>rhythm</b> (shots by year, by month of the year, by day of the week and by hour, the number of days with a shot), <b>technique</b> (median focal length, aperture, shutter speed, ISO and exposure compensation, the focal lengths used most, and how concentrated they are), <b>habits</b> (exposure mode, prime or zoom, RAW, JPEG or both, picture style camera by camera), <b>equipment</b> (cameras and lenses with the years they were used in) and <b>development</b> (shares edited, rejected and picked, average rating).</p>
 <p><a href="zoom:img/en/profile.png"><img src="img/en/profile.png" width="560"></a></p>
+<p><b>Compare two periods</b> (the box at the top, unticked at first) sets two year ranges side by side, A and B, and says what moved between them: the median focal length, aperture or ISO, the camera, lens or exposure mode used most, the share of edited shots. A change is stated only when both periods stand on at least 30 shots. The other filters of the panel apply to both periods.</p>
+<p><a href="zoom:img/en/periods.png"><img src="img/en/periods.png" width="560"></a></p>
 <p>A RAW and its JPEG count as one shot. Every distribution says on how many shots it stands: the exposure mode, the picture style and the compensation come from the shooting data of the files, so a catalog indexed with an older version must be indexed again in full (<b>Reindex everything</b>) to fill them. A lens is called a prime or a zoom from the focal lengths it was used at, and only once it has been used for at least three shots. The page describes a practice and never what a person is like: it shows what is there, and leaves the reading to the photographer.</p>
 
 <h2 id="quality"><a name="quality"></a>Data quality</h2>
@@ -78,7 +80,7 @@
 <p><a href="zoom:img/en/compare.png"><img src="img/en/compare.png" width="560"></a></p>
 
 <h2 id="settings"><a name="settings"></a>Settings</h2>
-<p><b>Settings, Settings</b> (Ctrl+,) holds the language, the appearance (follow the system, light or dark), the font, the place of new catalogs, the new-version check and the right-click menu entry. Every choice is a box or a field and takes effect with <b>OK</b>.</p>
+<p><b>Settings, Settings</b> (Ctrl+,) holds the language, the appearance (follow the system, light or dark), the font, the place of new catalogs, the update of the index at start-up, which sidecar counts when two of a photo disagree (the most recently written one, or the one of your main cataloguer), the new-version check and the right-click menu entry. Every choice is a box or a field and takes effect with <b>OK</b>.</p>
 <p><a href="zoom:img/en/settings.png"><img src="img/en/settings.png" width="460"></a></p>
 <ul>
 <li><b>Language</b>: English or French. More languages can be added by dropping a translation file into the program.</li>

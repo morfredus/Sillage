@@ -10,13 +10,18 @@ même sous Windows et sous Linux.
   et les types explicites JPEG (`.jpg`, `.jpeg`, `.jpe`), TIFF, HEIC, PNG et WebP. L'extension se lit après le
   dernier point et se compare en minuscules : `IMG.NEF` et `IMG.nef` sont du même type. Le type de fichier est
   `raw`, `jpeg`, `tiff`, `heic`, `png`, `webp` ou `other`.
-- **Fichiers sidecar** : `.xmp`, `.dop` et `.pp3` par défaut, liste que l'appelant peut changer. Un nom qui n'est qu'une extension (`.xmp`) est un sidecar. La lecture de leur contenu
+- **Fichiers sidecar** : `.xmp`, `.dop`, `.pp3` et `.arp` par défaut, liste que l'appelant peut changer. Un nom qui n'est qu'une extension (`.xmp`) est un sidecar. La lecture de leur contenu
   est le travail d'un autre fournisseur.
 - **Liens** : un lien vers un fichier compte comme un fichier (et le dit) ; un lien vers rien, et un lien vers un
   dossier, ne sont pas suivis.
 - **Dates** : secondes depuis 1970, tronquées, quelle que soit l'horloge du système de fichiers (Windows compte
   depuis 1601, l'écart est mesuré une fois).
-- **Chemins** : UTF-8 avec des barres obliques partout.
+- **Chemins** : UTF-8 avec des barres obliques partout. `normalizedPath` donne un chemin comme le catalogue le garde (barres
+  obliques, une seule entre deux noms, aucune à la fin, un chemin réseau gardant ses deux barres du début, un chemin relatif
+  rendu complet depuis le dossier où tourne le programme, une lettre de lecteur Windows en capitale ; sous Linux une barre
+  oblique inverse est une lettre d'un nom et reste) : le programme, la ligne de commande et tout programme qui utilise le
+  moteur écrivent le même texte pour le même dossier, donc un dossier n'est jamais surveillé deux fois. Sous Windows un dossier
+  est aussi retrouvé quelle que soit la casse de son nom (`Photos` est `photos`), sous Linux la casse est une différence.
 
 ## L'interruption
 

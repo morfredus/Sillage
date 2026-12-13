@@ -29,7 +29,13 @@ STYLES = {"Alpha 1": ["Standard", "Neutral", "Vivid"], "Beta Mark II": ["Natural
 PROGRAMS = [3, 3, 3, 3, 3, 1, 1, 4, 2]
 KEYWORDS = ["street", "portrait", "landscape", "family", "travel", "night", "macro"]
 SOURCES = ["xmp", "darktable", "dop"]
+# The practice drifts over the years, so the page that compares two periods has something to say: the first years favour the
+# Alpha 1 and its prime, the last ones the Beta Mark II and its longer lenses, and more photos are edited.
+WEIGHTS_BY_YEAR = {2022: [6, 1, 1, 0, 2], 2023: [5, 3, 2, 1, 3], 2024: [3, 3, 4, 2, 4], 2025: [1, 1, 6, 5, 4]}
 FOLDERS = ["Photos/2022", "Photos/2023", "Photos/2024", "Photos/2025"]
+# The context file of each year folder, as morfPhoto writes it: the key of the context, the subject and a motif.
+CONTEXTS = {2022: ("VOYAGE", "PAYSAGE", "Coast"), 2023: ("FAMILLE", "PORTRAIT", "Garden"),
+            2024: ("QUOTIDIEN", "RUE", "Market"), 2025: ("DECOUVERTE", "NATURE", "Forest")}
 
 
 def main():
@@ -52,11 +58,13 @@ def main():
     for i, name in enumerate(FOLDERS, 1):
         db.execute("INSERT INTO folders (id, path, root_path, label, recursive, enabled, added_at, last_scan_at)"
                    " VALUES (?,?,?,?,1,1,?,?)", (i, "D:/Photos/" + name.split("/")[1], "D:/Photos", name.split("/")[1], now, now))
-    weights = [c[4] for c in CAMERAS]
+    for year, (context, subject, motif) in CONTEXTS.items():
+        db.execute("INSERT INTO folder_contexts (directory, schema, context, subject, motif, status, indexed_at) VALUES (?,2,?,?,?,'ok',?)",
+                   ("D:/Photos/%d" % year, context, subject, motif, now))
     for n in range(args.photos):
         folder = rnd.randint(1, len(FOLDERS))
         year = 2021 + folder
-        make, model, lens, (f0, f1), _ = rnd.choices(CAMERAS, weights)[0]
+        make, model, lens, (f0, f1), _ = rnd.choices(CAMERAS, WEIGHTS_BY_YEAR[year])[0]
         focal = float(rnd.choice([f0, f1, (f0 + f1) // 2]) if f0 != f1 else f0)
         taken = "%d-%02d-%02d %02d:%02d:%02d" % (year, rnd.randint(1, 12), rnd.randint(1, 28), rnd.randint(7, 21), rnd.randint(0, 59), rnd.randint(0, 59))
         iso = rnd.choice([100, 200, 400, 800, 1600, 3200])
@@ -79,7 +87,7 @@ def main():
         fid = insert_file("arw", "raw")
         if rnd.random() < 0.4:  # a JPEG shot with the RAW: the same name in the same folder
             insert_file("jpg", "jpeg")
-        edited = rnd.random() < 0.35
+        edited = rnd.random() < 0.2 + 0.1 * (folder - 1)
         rejected = rnd.random() < 0.08
         src = rnd.choice(SOURCES) if (edited or rejected or rnd.random() < 0.3) else None
         vid = db.execute(

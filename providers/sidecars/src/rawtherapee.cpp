@@ -89,4 +89,11 @@ ProviderRead readSidecarRawTherapee(std::string_view bytes, int version) {
     return r;
 }
 
+// ART writes the same INI (checked on real files of ART 1.26): only the source differs.
+ProviderRead readSidecarArt(std::string_view bytes, int version) {
+    ProviderRead r = readSidecarRawTherapee(bytes, version);
+    if (!r.source.empty()) r.source = "art";
+    return r;
+}
+
 }  // namespace sillage
