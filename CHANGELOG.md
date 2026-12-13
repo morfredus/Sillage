@@ -3,6 +3,43 @@
 All notable changes to the project are recorded in this file.
 The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
 
+## [0.13.0-beta.1] - 2026-12-13
+
+### Fixed
+
+- **The help screenshots no longer show stretched letters.** They are taken on a platform with no screen, whose default
+  "Sans Serif" resolved to a condensed face (Agency FB on Windows). The tool now names a common family (Segoe UI, Noto Sans,
+  DejaVu Sans...), and every screenshot was taken again from the same made-up catalog.
+
+### Added
+
+- **Contexts from keywords, in the engine** (no window yet). The `context` dimension can follow the keywords the photos already
+  carry, through ordered rules the host gives to the engine: "these keywords give this context", the first rule that matches
+  wins, so a photo has one context and nothing is counted twice. Keywords are matched without regard to case, accents or
+  spacing (`text::fold`), and their spelling is never changed. A setting says whether the keyword rules or the folder context
+  file (`.morfphoto.json`) come first; the other fills the gaps. New operations `set_context_rules`, `context_rules` and
+  `keyword_usage` (JSON, `Engine::setContextRules`, `Engine::keywordUsage`), `contextRulesToJson` and `contextRulesFromJson`
+  for the host's configuration, and `--context-rules FILE` and `keyword-usage` on the command line. The rules stay in the
+  engine across loads.
+- **Profile by context**: the new `profile_by_context` operation (`Engine::profilesByContext`, `sillage-cli profile-by-context`) gives
+  the profile of the whole selection and one per context, the three cases of a context kept apart (a context, none, one that
+  could not be read), the files that match more than one keyword rule, and for each context what sets it apart from the rest of
+  the shots, stated like the changes between two periods (both sides on at least 30 shots). The Profile tab has a second box,
+  **Compare the contexts**: a table with one column for the whole selection and one per context, and the changes under it. The
+  table of two periods and the one of the contexts are now one function. The engine never says what a context is.
+- **The settings window is in tabs by theme**: Language and appearance, Indexing, Sidecars, Contexts, Updates, File manager.
+  The keyword rules are the Contexts tab (`ContextRulesEditor`, a page of the window rather than a window of its own), and
+  **Settings, Contexts from keywords** opens the settings on it. Cancel keeps nothing, OK keeps the rules that changed, and a
+  context without a name is refused before anything is kept.
+- **The rules editor**: rules in order (add, remove, up, down,
+  rename), the keywords of each chosen in a drop-down list with a search box and a box "only the keywords no rule lists yet",
+  most used first, each saying which other context already has it. What the engine answers for the draft is shown at once: the
+  contexts and their photos, the photos with no context, with keywords no rule lists, and matching more than one rule. A choice
+  says whether the rules or the folder context file come first. The rules are kept in the settings and read at every start.
+  Help page, two screenshots and French translations included.
+- **The quality report counts what the rules leave out**: `keyword_rules` gives the photos that carry keywords, how many have
+  none that a rule lists (no error: they keep their keywords), and how many match more than one rule (the first rule decided).
+
 ## [0.12.0-beta.1] - 2026-12-13
 
 ### Added

@@ -18,6 +18,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QVBoxLayout>
 
 #include "CatalogLocation.h"
@@ -28,7 +29,7 @@
 
 namespace sillage::app {
 
-PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places) : QDialog(parent), places_(places) {
+PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places, const Engine* engine) : QDialog(parent), places_(places) {
     languageBox_ = new QGroupBox;
     language_ = new QComboBox;
     const QString current = initialLanguage();
@@ -96,14 +97,16 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     autoIndex_->setChecked(autoIndexUpdate());
     auto* indexLayout = new QVBoxLayout(indexBox_);
     indexLayout->addWidget(autoIndex_);
+    sidecarsBox_ = new QGroupBox;
     preferLabel_ = new QLabel;
     preferLabel_->setWordWrap(true);
     prefer_ = new QComboBox;
     prefer_->addItem(QString(), QString());   // the most recently written sidecar wins
     for (const QString& id : allSidecarProviders()) prefer_->addItem(QString(), id);
     prefer_->setCurrentIndex(std::max(0, prefer_->findData(preferredSidecar())));
-    indexLayout->addWidget(preferLabel_);
-    indexLayout->addWidget(prefer_);
+    auto* sidecarsLayout = new QVBoxLayout(sidecarsBox_);
+    sidecarsLayout->addWidget(preferLabel_);
+    sidecarsLayout->addWidget(prefer_);
 
     updatesBox_ = new QGroupBox;
     const UpdateSettings updates = updateSettings();
@@ -123,7 +126,8 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     shell_->setChecked(shellIntegrationInstalled(places_));
     auto* shellLayout = new QVBoxLayout(shellBox_);
     shellLayout->addWidget(shell_);
-    shellBox_->setVisible(shellIntegrationSupported());
+    contexts_ = new ContextRulesEditor(engine, engine ? engine->contextRules() : savedContextRules());
+    rulesAtOpening_ = contextRulesToJson(contexts_->rules());
 
     ok_ = new QPushButton;
     ok_->setDefault(true);
@@ -132,16 +136,29 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places)
     buttons->addStretch(1);
     buttons->addWidget(ok_);
     buttons->addWidget(cancel_);
+    // One page per theme; a page is its boxes from the top, the rest left empty.
+    const auto page = [](std::initializer_list<QWidget*> boxes) {
+        auto* w = new QWidget;
+        auto* column = new QVBoxLayout(w);
+        for (QWidget* box : boxes) column->addWidget(box);
+        column->addStretch(1);
+        return w;
+    };
+    tabs_ = new QTabWidget;
+    tabs_->addTab(page({languageBox_, appearanceBox_, fontBox_}), QString());
+    tabs_->addTab(page({catalogBox_, indexBox_}), QString());
+    tabs_->addTab(page({sidecarsBox_}), QString());
+    contextsPage_ = new QWidget;
+    auto* contextsLayout = new QVBoxLayout(contextsPage_);
+    contextsLayout->addWidget(contexts_);
+    tabs_->addTab(contextsPage_, QString());
+    tabs_->addTab(page({updatesBox_}), QString());
+    tabs_->addTab(page({shellBox_}), QString());
+    tabs_->setTabVisible(5, shellIntegrationSupported());
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(languageBox_);
-    layout->addWidget(appearanceBox_);
-    layout->addWidget(fontBox_);
-    layout->addWidget(catalogBox_);
-    layout->addWidget(indexBox_);
-    layout->addWidget(updatesBox_);
-    layout->addWidget(shellBox_);
+    layout->addWidget(tabs_, 1);
     layout->addLayout(buttons);
-    resize(620, 0);
+    resize(860, 580);
 
     connect(fontFamily_, qOverload<int>(&QComboBox::currentIndexChanged), this, &PreferencesDialog::previewFont);
     connect(fontSize_, qOverload<int>(&QSpinBox::valueChanged), this, &PreferencesDialog::previewFont);
@@ -162,6 +179,13 @@ void PreferencesDialog::changeEvent(QEvent* event) {
 
 void PreferencesDialog::retranslate() {
     setWindowTitle(tr("Settings"));
+    tabs_->setTabText(0, tr("Language and appearance"));
+    tabs_->setTabText(1, tr("Indexing"));
+    tabs_->setTabText(2, tr("Sidecars"));
+    tabs_->setTabText(3, tr("Contexts"));
+    tabs_->setTabText(4, tr("Updates"));
+    tabs_->setTabText(5, tr("File manager"));
+    sidecarsBox_->setTitle(tr("Which sidecar counts"));
     languageBox_->setTitle(tr("Language"));
     appearanceBox_->setTitle(tr("Appearance"));
     theme_->setItemText(0, tr("Follow the system"));
@@ -225,7 +249,7 @@ void PreferencesDialog::chooseDirectory() {
 
 // The entry follows the box: written when ticked, removed when unticked. Nothing is touched when the box was left as it was.
 void PreferencesDialog::applyShellChoice() {
-    if (!shellBox_->isVisibleTo(this) || shell_->isChecked() == shellIntegrationInstalled(places_)) return;
+    if (!shellIntegrationSupported() || shell_->isChecked() == shellIntegrationInstalled(places_)) return;
     QString error;
     if (shell_->isChecked()) {
         // The entry is written in the language of the window at this moment.
@@ -242,7 +266,14 @@ void PreferencesDialog::reject() {
     QDialog::reject();
 }
 
+void PreferencesDialog::showContexts() { tabs_->setCurrentWidget(contextsPage_); }
+
 void PreferencesDialog::accept() {
+    // A context without a name is refused before anything is kept, and the person is brought to the page that says so.
+    if (!contexts_->validate()) {
+        showContexts();
+        return;
+    }
     saveFont(fontChoice());
     applyFont(fontChoice());
     const QString code = language_->currentData().toString();
@@ -253,6 +284,8 @@ void PreferencesDialog::accept() {
     setCatalogDirectory(chosen == QDir::cleanPath(defaultCatalogDirectory()) ? QString() : chosen);
     setAutoIndexUpdate(autoIndex_->isChecked());
     setPreferredSidecar(prefer_->currentData().toString());
+    changedRules_ = contextRulesToJson(contexts_->rules()) != rulesAtOpening_;
+    if (changedRules_) saveContextRules(contexts_->rules());
     UpdateSettings updates = updateSettings();
     updates.check = check_->isChecked();
     updates.prereleases = prereleases_->isChecked();

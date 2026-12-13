@@ -111,6 +111,12 @@ struct Dataset {
     // Derived from takenAt when the builder adds a photo: same state, never set by a host.
     Column<std::int32_t> year, month;
     DictColumn camera, lens, fileType, context, subject, source, gpsSource;
+    // `context` is the one every calculation reads. It starts as what the folder context files say (`folderContext`) and
+    // changes when keyword rules are applied (`applyContextRules`): `keywordContext` is what the rules alone give, and
+    // `context` is the one of the two the rules' priority puts first, the other filling the gaps.
+    DictColumn folderContext, keywordContext;
+    bool keywordRules = false;  // keyword rules were applied: `keywordContext` means something
+    Column<bool> keywordAmbiguous;  // with rules: the keywords of the photo match more than one rule (the first one won)
     DictColumn exposureProgram, pictureStyle, fileKind;
     // Derived by build(), never set by a host: "prime" or "zoom", told from the focal lengths the lens was used at.
     DictColumn lensKind;

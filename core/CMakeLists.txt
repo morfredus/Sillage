@@ -1,6 +1,7 @@
 # The engine core: standard C++17, no dependency (never a Qt include).
 add_library(sillage_core STATIC
     src/analysis.cpp
+    src/context_rules.cpp
     src/dataset.cpp
     src/datetime.cpp
     src/text.cpp

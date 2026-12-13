@@ -84,11 +84,41 @@ quand aucun n'est ouvert.
 - **Affichage** : les cinq onglets (Ctrl+1 à Ctrl+5, l'entrée de l'onglet affiché est cochée), Panneau des filtres
   (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
   Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).
-- **Réglages** : Préférences (Ctrl+,).
+- **Réglages** : Préférences (Ctrl+,), et Contextes depuis les mots-clés (la même fenêtre, ouverte sur son onglet Contextes ; un catalogue doit être ouvert).
 - **Aide** : Aide (F1), Rechercher des mises à jour, À propos.
 
 Une entrée qui ne peut pas encore agir est grisée : Dossiers surveillés, Afficher le catalogue dans son dossier et
 Réinitialiser les filtres et Filtres enregistrés demandent un catalogue ouvert, et les entrées d'Indexation attendent la fin d'une passe en cours.
+
+## La fenêtre des préférences
+
+`PreferencesDialog` est une fenêtre à onglets par thème, dans cet ordre : Langue et apparence (langue, apparence, police),
+Indexation (l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage), Sidecars (le sidecar qui compte),
+Contextes (les règles de mots-clés), Mises à jour (la recherche de nouvelle version) et Gestionnaire de fichiers (l'entrée du
+clic droit, masqué là où elle n'est pas gérée). Chaque choix est un contrôle simple gardé avec OK ; Annuler ne garde rien et
+rend la police précédente.
+
+## Contextes depuis les mots-clés
+
+L'onglet **Contextes** des préférences (`ContextRulesEditor`) édite les règles de mots-clés. Il édite un `ContextRules` (voir
+`API.md`) et montre ce que le moteur répond : aucun chiffre n'est calculé dans la fenêtre. **Réglages, Contextes depuis les
+mots-clés** ouvre les préférences sur cet onglet.
+
+- La liste de gauche est celle des règles, dans l'ordre (une photo reçoit le contexte de la première règle que l'un de ses
+  mots-clés satisfait). Ajouter, Retirer, Monter et Descendre la modifient ; un double clic renomme un contexte.
+- Les mots-clés de la règle sélectionnée se choisissent dans une liste déroulante (une fenêtre volante avec une zone de recherche,
+  une case « seulement les mots-clés qu'aucune règle ne liste encore » et une case par mot-clé, du plus utilisé au moins utilisé avec
+  le nombre de photos). Elle reste ouverte pendant qu'on coche et se ferme quand le pointeur va ailleurs. La liste vient de
+  `Engine::keywordUsage`, et chaque ligne dit quel autre contexte a déjà le mot-clé.
+- Le panneau de droite montre les contextes trouvés avec leurs photos, les photos sans contexte, les photos aux mots-clés
+  qu'aucune règle ne liste et celles qui correspondent à plusieurs règles : `count` sur le contexte et le `keyword_rules` de
+  `quality`. La fenêtre essaie les règles en cours d'écriture sur un moteur à elle, donc le catalogue ouvert n'est pas touché avant OK.
+- Un choix en haut dit quelle source passe en premier quand un fichier de contexte de dossier (`.morfphoto.json`) et les règles
+  donnent chacun un contexte.
+- OK de la fenêtre des préférences garde les règles dans les réglages (la clé `contexts/rules`, le texte JSON de
+  `contextRulesToJson`) quand elles ont changé, et la fenêtre principale les donne au moteur, puis les filtres et chaque onglet
+  sont affichés de nouveau. Un contexte sans nom est refusé avant que rien soit gardé. Les règles sont lues à chaque démarrage : elles valent
+  pour chaque catalogue ouvert.
 
 ## Nouvelles versions
 
@@ -240,6 +270,13 @@ panneau. Le mode d'exposition, le style d'image et la correction sont lus dans
 les balises brutes d'ExifTool gardées dans le catalogue, donc un catalogue indexé avec une version plus ancienne doit être
 réindexé en entier pour les remplir. Les fichiers d'une prise de vue (RAW, JPEG ou les deux) se déterminent au chargement
 du jeu de données, d'après les noms de chaque dossier.
+
+« Comparer les contextes » (une seconde case sous la première, décochée au départ, active quand le catalogue contient des
+contextes) montre l'opération `profile_by_context` : d'abord une phrase avec les trois cas (fichiers avec un contexte, sans
+contexte, avec un contexte illisible) et les fichiers qui correspondent à plus d'une règle de mots-clés, puis un tableau avec
+une colonne pour toute la sélection et une par contexte (les cinq qui ont le plus de prises de vue ; une note dit combien sont
+laissés de côté), et dessous, pour chaque contexte, les changements que le moteur énonce par rapport au reste des prises de
+vue. La fenêtre met les chiffres en mots et ne décide rien : elle ne dit jamais ce qu'est un contexte.
 
 ## Qualité des données
 

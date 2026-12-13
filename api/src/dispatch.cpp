@@ -49,7 +49,7 @@ constexpr MeasureName kMeasures[] = {
     {"picked_rate", Measure::PickedRate},
     {"keyword_rate", Measure::KeywordRate}};
 
-constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "profile_changes", "quality"};
+constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "profile_changes", "profile_by_context", "quality", "set_context_rules", "context_rules", "keyword_usage"};
 
 const Dim* dimByName(const std::string& n) {
     for (const DimName& e : kDims) if (n == e.name) return &e.dim;
@@ -155,6 +155,37 @@ json writeQuery(const Filter& f) {
     return q;
 }
 
+ContextRules readContextRules(const json& v) {
+    if (!v.is_object()) fail("bad_request", "rules must be an object");
+    ContextRules out;
+    if (v.contains("version")) {
+        if (!v["version"].is_number_integer() || v["version"].get<int>() < 1) fail("bad_request", "rules.version must be a whole number from 1");
+        out.version = v["version"].get<int>();  // a newer one is read as well as possible: unknown fields are ignored
+    }
+    if (v.contains("priority")) {
+        const std::string p = v["priority"].is_string() ? v["priority"].get<std::string>() : std::string();
+        if (p != "keywords" && p != "folder") fail("bad_request", "rules.priority must be \"keywords\" or \"folder\"");
+        out.keywordsFirst = p == "keywords";
+    }
+    if (!v.contains("rules")) return out;
+    if (!v["rules"].is_array()) fail("bad_request", "rules.rules must be an array");
+    for (const json& r : v["rules"]) {
+        if (!r.is_object() || !r.contains("context") || !r["context"].is_string() || r["context"].get<std::string>().empty())
+            fail("bad_request", "a rule needs a non-empty context");
+        ContextRule rule;
+        rule.context = r["context"].get<std::string>();
+        if (r.contains("keywords")) rule.keywords = readStrings(r["keywords"], "rules.rules[].keywords");
+        out.rules.push_back(std::move(rule));
+    }
+    return out;
+}
+
+json writeContextRules(const ContextRules& rules) {
+    json list = json::array();
+    for (const ContextRule& r : rules.rules) list.push_back({{"context", r.context}, {"keywords", r.keywords}});
+    return {{"version", rules.version}, {"priority", rules.keywordsFirst ? "keywords" : "folder"}, {"rules", list}};
+}
+
 Axis readAxis(const json& req, const char* field) {
     if (!req.contains(field) || !req[field].is_string()) fail("bad_request", std::string(field) + " is required (a dimension name)");
     const std::string name = req[field].get<std::string>();
@@ -243,13 +274,23 @@ json profileJson(const Profile& p) {
             {"contexts", countsJson(p.contexts)}, {"subjects", countsJson(p.subjects)}};
 }
 
+json profilesByContextJson(const ProfilesByContext& r) {
+    json contexts = json::array();
+    for (const ContextProfile& c : r.contexts)
+        contexts.push_back({{"context", c.context}, {"profile", profileJson(c.profile)}, {"against_rest", profileChangesJson(c.againstRest)}});
+    return {{"all", profileJson(r.all)}, {"with_context", r.withContext}, {"without_context", r.withoutContext},
+            {"unreadable_context", r.unreadableContext}, {"ambiguous", r.ambiguous}, {"contexts", contexts}};
+}
+
 json qualityJson(const Quality& q) {
     json fields = json::array(), groups = json::array();
     for (const FieldQuality& f : q.fields)
         fields.push_back({{"field", f.field}, {"group", f.group}, {"known", f.known}, {"absent", f.absent}, {"unusable", f.unusable}, {"known_rate", f.knownRate}});
     for (const GroupQuality& g : q.groups)
         groups.push_back({{"group", g.group}, {"fields", g.fields}, {"complete", g.complete}, {"empty", g.empty}});
-    return {{"photos", q.photos}, {"fields", fields}, {"groups", groups}};
+    return {{"photos", q.photos}, {"fields", fields}, {"groups", groups},
+            {"keyword_rules", {{"active", q.keywordRules}, {"with_keywords", q.photosWithKeywords}, {"unassociated", q.keywordsUnassociated},
+                              {"ambiguous", q.keywordsAmbiguous}}}};
 }
 
 json matrixJson(const Matrix& m) {
@@ -307,6 +348,12 @@ std::string Engine::call(std::string_view text) {
             if (!rep.ok) fail("bad_dataset", rep.error);
             return reply(true, {{"rows", rep.rows}, {"warnings", rep.warnings}});
         }
+        if (op == "set_context_rules") {
+            if (!req.contains("rules")) fail("bad_request", "rules is required");
+            setContextRules(readContextRules(req["rules"]));
+            return reply(true, {{"rules", rules_.rules.size()}});
+        }
+        if (op == "context_rules") return reply(true, writeContextRules(rules_));
         if (!data_) fail("no_dataset", "load a dataset first");
 
         if (op == "count") {
@@ -342,9 +389,15 @@ std::string Engine::call(std::string_view text) {
             if (!m.error.empty()) fail("bad_request", m.error);
             return reply(true, matrixJson(m));
         }
+        if (op == "keyword_usage") {
+            json rows = json::array();
+            for (const KeywordUse& k : keywordUsage(query("query"))) rows.push_back({{"keyword", k.keyword}, {"photos", k.photos}, {"context", k.context}});
+            return reply(true, {{"rows", rows}});
+        }
         if (op == "summary") return reply(true, summaryJson(summary(query("query"))));
         if (op == "profile") return reply(true, profileJson(profile(query("query"))));
         if (op == "profile_changes") return reply(true, {{"changes", profileChangesJson(profileChanges(query("query_a"), query("query_b")))}});
+        if (op == "profile_by_context") return reply(true, profilesByContextJson(profilesByContext(query("query"))));
         if (op == "quality") return reply(true, qualityJson(quality(query("query"))));
         if (op == "compare")
             return reply(true, {{"a", summaryJson(summary(query("query_a")))}, {"b", summaryJson(summary(query("query_b")))}});
@@ -354,6 +407,20 @@ std::string Engine::call(std::string_view text) {
     } catch (const std::exception& e) {  // for instance a number of the wrong type inside a valid request
         return reply(false, {{"code", "bad_request"}, {"message", e.what()}});
     }
+}
+
+std::string contextRulesToJson(const ContextRules& rules) { return writeContextRules(rules).dump(); }
+
+bool contextRulesFromJson(const std::string& text, ContextRules& out, std::string* error) {
+    try {
+        out = readContextRules(json::parse(text));
+        return true;
+    } catch (const RequestError& e) {
+        if (error) *error = e.message;
+    } catch (const std::exception& e) {
+        if (error) *error = e.what();
+    }
+    return false;
 }
 
 std::string filterToJson(const Filter& filter) { return writeQuery(filter).dump(); }

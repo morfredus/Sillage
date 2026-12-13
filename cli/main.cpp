@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 // sillage-cli: a client of the engine like any other. Every command builds one JSON request and
 // hands it to the same dispatcher a host would call (Engine::call); no calculation lives here.
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -34,11 +35,12 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
   sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--full] [--exiftool FILE]
                                                   index photo folders into a catalog (SQLite file)
   sillage-cli describe
-  sillage-cli count|summary|profile|quality --dataset FILE|--catalog FILE [filters]
+  sillage-cli count|summary|profile|profile-by-context|quality|keyword-usage --dataset FILE|--catalog FILE [--context-rules FILE] [filters]
   sillage-cli histogram --dataset FILE --dim NAME [filters]
   sillage-cli matrix --dataset FILE --rows NAME --cols NAME [--measure NAME] [filters]
 
 --catalog reads the photos straight from a catalog made by sillage or morfPhoto (no JSON in between).
+--context-rules reads a JSON file of keyword rules (see docs/en/API.md): the context of every photo then follows them.
 Providers of `index` (best first, repeatable): darktable, xmp, dxo, lightcraft, rawtherapee, art; none switches the library off.
 `index` prints its counts as JSON; progress goes to the error output.
 
@@ -180,9 +182,11 @@ int main(int argc, char** argv) {
 
     if (args[0] == "index") return runIndexCommand(args);
     const std::string command = args[0];
-    std::string datasetPath, catalogPath, rawRequest;
+    std::string datasetPath, catalogPath, rulesPath, rawRequest;
     json query = json::object();
-    json request = {{"v", sillage::Engine::kApiVersion}, {"op", command}};
+    std::string op = command;   // "keyword-usage" is the operation "keyword_usage"
+    std::replace(op.begin(), op.end(), '-', '_');
+    json request = {{"v", sillage::Engine::kApiVersion}, {"op", op}};
     bool raw = false, stdio = false;
     for (std::size_t i = 1; i < args.size(); ++i) {
         const std::string& a = args[i];
@@ -192,6 +196,7 @@ int main(int argc, char** argv) {
         };
         if (a == "--dataset") datasetPath = value();
         else if (a == "--catalog") catalogPath = value();
+        else if (a == "--context-rules") rulesPath = value();
         else if (a == "--raw") raw = true;
         else if (a == "--stdio") stdio = true;
         else if (a == "--dim") request["dim"] = value();
@@ -219,6 +224,21 @@ int main(int argc, char** argv) {
     }
 
     sillage::Engine engine;
+    if (!rulesPath.empty()) {
+        bool ok = false;
+        const std::string text = readFile(rulesPath, ok);
+        sillage::ContextRules rules;
+        std::string why;
+        if (!ok) {
+            std::cerr << "sillage-cli: cannot read " << rulesPath << "\n";
+            return 1;
+        }
+        if (!sillage::contextRulesFromJson(text, rules, &why)) {
+            std::cerr << "sillage-cli: " << rulesPath << ": " << why << "\n";
+            return 1;
+        }
+        engine.setContextRules(std::move(rules));
+    }
     if (!datasetPath.empty() && !loadDataset(engine, datasetPath)) return 1;
     if (!catalogPath.empty() && !loadCatalog(engine, catalogPath)) return 1;
 
@@ -237,7 +257,7 @@ int main(int argc, char** argv) {
         std::cout << answer << "\n";
         return json::parse(answer, nullptr, false).value("ok", false) ? 0 : 1;
     }
-    if (command != "describe" && command != "count" && command != "summary" && command != "profile" && command != "quality" && command != "histogram" && command != "matrix")
+    if (command != "describe" && command != "count" && command != "summary" && command != "profile" && command != "profile-by-context" && command != "quality" && command != "keyword-usage" && command != "histogram" && command != "matrix")
         return usageError("unknown command: " + command);
     if (!query.empty()) request["query"] = query;
 

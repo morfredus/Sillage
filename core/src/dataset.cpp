@@ -75,6 +75,7 @@ void DatasetBuilder::add(const Photo& p) {
     d.lens.push(p.lens);
     d.fileType.push(p.fileType);
     d.context.push(p.context);
+    d.folderContext.push(p.context);
     d.subject.push(p.subject);
     d.source.push(p.source);
     d.gpsSource.push(p.gpsSource);

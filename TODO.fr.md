@@ -29,22 +29,26 @@ n'a pas le dit (0.12.0-beta.1). Reste à faire :
 - Où vivent les filtres est réglé pour l'instant (les réglages du programme, une liste pour tous les catalogues). Ouvert : un
   moyen de les partager entre deux ordinateurs.
 
-## Gestion des contextes
+## Les contextes depuis les mots-clés
 
-Les contextes sont affichés aujourd'hui (la dimension `context`, lue dans les fichiers de contexte des dossiers) mais ne se
-gèrent pas.
+Fait depuis la 0.13.0-beta.1 : la dimension `context` suit des règles de mots-clés ordonnées (la première qui correspond
+l'emporte, un contexte par photo, casse et accents ignorés, le fichier de contexte du dossier ou les règles en premier selon un
+réglage), le moteur et toutes les interfaces donnent la même réponse, le rapport de qualité compte ce que les règles laissent
+de côté, et l'écran **Réglages, Contextes depuis les mots-clés** édite les règles (liste déroulante des mots-clés du catalogue
+avec recherche, triée par fréquence, une case « seulement les mots-clés qu'aucune règle ne liste », le résultat du moteur affiché
+au fil des changements), désormais l'onglet Contextes de la fenêtre des préférences (à onglets par thème depuis la
+0.13.0-beta.1). Les règles vivent dans la configuration de l'utilisateur, jamais à côté des photos.
 
-- Un onglet dédié pour les lister, les modifier et les créer, avec quelques vignettes des photos pour choisir le bon, comme
-  dans PhotoHub.
-- Dans les préférences, la liste des contextes disponibles, que la personne crée et modifie librement, avec une hiérarchie
-  (parent et enfant).
-- Le moteur apprend la hiérarchie : un filtre sur un parent inclut ses enfants.
-- Deux choses restent séparées : la définition des contextes (nom, parent, hiérarchie) et l'affectation d'un contexte à un
-  dossier. Les contextes reçoivent des identifiants stables si le format de morfPhoto le permet, pour que renommer l'un
-  ne réaffecte rien.
-- L'écriture se fait avec soin : le programme ne modifie jamais photos ni sidecars sans demande, et les fichiers de contexte
-  des dossiers gardent le format de morfPhoto pour que les deux programmes se lisent.
-- Les vignettes sont en lecture seule et gardées en cache, jamais à côté des photos ; un RAW utilise son aperçu embarqué.
+Reste à faire :
+
+- **Des vignettes pour vérifier une règle** : quelques photos du contexte qu'elle donne, en lecture seule, gardées dans un cache
+  et jamais à côté des photos ; un RAW utilise son aperçu intégré.
+- **Le nom de la nouvelle dimension** : à décider, pour ne pas la confondre avec le contexte de morfPhoto (7 valeurs) tant que
+  les deux existent. La compatibilité avec morfPhoto reste à valider ; quelqu'un qui utilise Sillage a peu de chances d'utiliser
+  aussi morfPhoto et morfAnalytics, ce n'est donc pas une contrainte de conception.
+- **Une hiérarchie** (un contexte parent) seulement si l'usage la justifie : le fichier de règles porte un numéro de version pour cela.
+- **Import et export des règles** en fichier JSON, pour les déplacer sur une autre machine.
+- Regrouper `Street Photography` et `Street` reste la décision de la personne (une règle liste les deux) ; pas de regroupement automatique.
 
 ## L'onglet Profil
 
@@ -54,6 +58,28 @@ gèrent pas.
   s'ils disent vraiment quelque chose (vitesse, style d'image, fichiers de la prise de vue), et une période qui n'est pas faite
   d'années entières (une saison, un voyage).
 - La balise du style d'image chez Canon n'est pas encore vérifiée.
+
+## Plusieurs pratiques dans une photothèque
+
+Un photographe n'a peut-être pas une pratique mais plusieurs qui cohabitent (une professionnelle et une personnelle, par
+exemple), et un profil global les moyenne en un profil qui ne correspond à aucune. Les contextes deviennent un outil de l'onglet
+Profil, pas une façon de classer les photos.
+
+- Fait depuis la 0.13.0-beta.1 : les trois niveaux. L'opération `profile_by_context` donne le profil global, un profil par
+  contexte et ce qui distingue chaque contexte du reste des prises de vue (les médianes de focale, d'ouverture et d'ISO, le
+  boîtier, l'objectif et le mode d'exposition les plus utilisés, la part retouchée), et l'onglet Profil a la case **Comparer
+  les contextes** (un tableau, une colonne par contexte, et les changements dessous). Reste : les vitesses et les styles d'image
+  dans la comparaison, un contexte comparé à un autre choisi et pas seulement au reste, et une page qui distingue les contextes
+  sans le tableau.
+- Le moteur ne décide jamais qu'un contexte est « professionnel » ou « personnel » à partir des seuls mots-clés : la personne
+  écrit les règles.
+- Trois cas se distinguent, pour que les chiffres ne paraissent pas plus précis que les données : les photos explicitement
+  contextualisées, les photos sans contexte identifiable (aucun mot-clé, ou aucun qu'une règle liste), et les photos au contexte
+  ambigu (mots-clés de plusieurs règles : comptées par le rapport de qualité depuis la 0.13.0-beta.1). Un profil dit sur
+  combien de photos il repose et combien sont laissées de côté.
+- Une découverte possible : une pratique que la personne ne soupçonnait pas (quelqu'un qui se pense photographe de paysage peut
+  trouver une grande pratique de rue dans ses données). Des observations neutres seulement, comme partout dans l'onglet Profil.
+- À explorer avant de figer l'architecture de l'onglet Profil.
 
 ## Sidecars : collisions et état retouché de DxO
 
@@ -66,6 +92,17 @@ chez le fournisseur le mieux classé qui le donne, et elle ne connaît pas la no
   format à peser.
 - **L'état retouché d'un `.dop`** est lu depuis la 0.12.0-beta.1 (`Settings.Overrides` non vide), et une note DxO de 0 ne
   cache plus les étoiles d'un autre sidecar. Reste la règle pour un vrai désaccord (4 étoiles dans l'un, 2 dans l'autre).
+- **L'état retouché d'un `.arp` d'ART** reste inconnu, et l'essai du 2026-12-13 dit pourquoi. Le forum d'ART (en français) a répondu
+  qu'un `.arp` existe dès que la photo a été ouverte, donc sa présence ne dit rien. Sur une photo raw (ART 1.26.12), le fichier juste
+  après l'ouverture, après une compensation d'exposition de +1, puis après son retour à 0 se compare ainsi : ouvert contre modifié
+  diffère de 20 clés, dont une est la modification (`Exposure.Compensation`) et 19 sont des valeurs qu'ART calcule lui-même une fois
+  l'image traitée (le recadrage, la balance des blancs, le débruitage de chrominance, la courbe de tons calée sur l'histogramme, le mode
+  du profil d'objectif) ; modifié contre remis à zéro diffère d'une seule clé. Aucun drapeau, compteur ni version ne marque donc une
+  retouche, et une remise à zéro ne laisse aucune trace.
+  Décision du 2026-12-13 : « retouchée » reste inconnue pour ART. Une règle « un réglage que la personne ajuste s'écarte de sa valeur
+  par défaut » demanderait une table des valeurs par défaut pour chaque version d'ART et des essais avec de nombreuses retouches, et
+  elle se tromperait avec le profil par défaut propre à une personne : elle ne vaut pas d'être devinée. À rouvrir seulement si ART
+  écrit un jour une marque explicite.
 
 ## Reste d'une relecture du code
 

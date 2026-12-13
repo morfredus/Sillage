@@ -27,20 +27,25 @@ Still to do:
 - Where the filters live is settled for now (the settings of the program, one list for every catalog). Open: a way to share
   them between two computers.
 
-## Managing contexts
+## Contexts from keywords
 
-Contexts are shown today (the `context` dimension, read from the folder context files) but cannot be managed.
+Done since 0.13.0-beta.1: the `context` dimension follows ordered keyword rules (first match wins, one context per photo,
+case and accents ignored, the folder context file or the rules first as a setting), the engine and every interface give the
+same answer, the quality report counts what the rules leave out, and the screen **Settings, Contexts from keywords** edits the
+rules (drop-down list of the catalog's keywords with search, sorted by frequency, an "only the keywords no rule lists" box, the
+result of the engine shown as the rules change), now the Contexts tab of the settings window (in tabs by theme since
+0.13.0-beta.1). The rules live in the user configuration, never next to the photos.
 
-- A tab of their own to list, change and create them, with a few thumbnails of the photos to help choose the right one, as in
-  PhotoHub.
-- In the settings, the list of available contexts, which a person can create and change freely, with a hierarchy (parent and
-  child).
-- The engine learns the hierarchy: a filter on a parent includes its children.
-- Two things stay apart: the definition of the contexts (name, parent, hierarchy) and the assignment of a context to a
-  folder. Contexts get stable identifiers if the morfPhoto format allows it, so that renaming one reassigns nothing.
-- Writing is handled with care: the program never changes photos or sidecars without being asked, and the folder context files
-  keep the format of morfPhoto so that both programs read each other.
-- Thumbnails are read-only and kept in a cache, never next to the photos; a RAW uses its embedded preview.
+Still open:
+
+- **Thumbnails to check a rule**: a few photos of the context it gives, read-only, kept in a cache and never next to the
+  photos; a RAW uses its embedded preview.
+- **Name of the new dimension**: to decide, to avoid confusing it with the morfPhoto context (7 values) while both exist.
+  Compatibility with morfPhoto still has to be validated; someone who uses Sillage is unlikely to use morfPhoto and
+  morfAnalytics as well, so it is not a constraint on the design.
+- **A hierarchy** (a parent context) only if the use justifies it: the rules file carries a version number for that.
+- **Import and export of the rules** as a JSON file, to move them to another machine.
+- Grouping `Street Photography` and `Street` stays the person's decision (a rule lists both); no automatic grouping.
 
 ## The Profile tab
 
@@ -49,6 +54,25 @@ Contexts are shown today (the `context` dimension, read from the folder context 
 - Two periods are compared on the page since 0.12.0-beta.1. Still open: more changes between periods only if they really tell
   something (shutter speed, picture style, the files of the shot), and a period that is not whole years (a season, a trip).
 - The picture style tag of Canon is not checked yet.
+
+## Several practices in one library
+
+A photographer may not have one practice but several that live together (a professional one and a personal one, say), and a
+global profile averages them into one that fits neither. Contexts become a tool of the Profile tab, not a way to file photos.
+
+- Done since 0.13.0-beta.1: the three levels. The `profile_by_context` operation gives the global profile, one profile per context
+  and what sets each context apart from the rest of the shots (the focal length, aperture and ISO medians, the camera, lens and
+  exposure mode used most, the share edited), and the Profile tab has the box **Compare the contexts** (a table, one column
+  per context, and the changes under it). Left: the shutter speeds and the picture styles in the comparison, a context set
+  against another chosen context and not only against the rest, and a page that tells the contexts apart without the table.
+- The engine never decides that a context is "professional" or "personal" from keywords alone: the person writes the rules.
+- Three cases are told apart, so that the figures do not look more precise than the data: photos explicitly given a context,
+  photos with no identifiable context (no keyword, or none a rule lists), and photos whose context is ambiguous (keywords of
+  more than one rule: counted by the quality report since 0.13.0-beta.1). A profile says how many photos it stands on and how
+  many are left out.
+- A possible discovery: a practice the person did not suspect (someone who thinks of themselves as a landscape photographer may
+  find a large street practice in the data). Neutral observations only, as everywhere in the Profile tab.
+- To explore before the architecture of the Profile tab is frozen.
 
 ## Sidecars: collisions and the DxO edited state
 
@@ -60,6 +84,15 @@ ranked provider that states it, and it has no notion of a conflict: the loser is
   settling them without a trace; it needs the catalog to keep the information, so a change of format to weigh.
 - **The edited state of a `.dop`** is read since 0.12.0-beta.1 (`Settings.Overrides` not empty), and a DxO rating of 0 no longer
   hides another sidecar's stars. What is left is the rule for a real disagreement (a rating of 4 in one, 2 in the other).
+- **The edited state of an ART `.arp`** is still unknown, and the test of 2026-12-13 says why. The ART forum (French) answered that a
+  `.arp` exists as soon as the photo has been opened, so its presence says nothing. On one raw photo (ART 1.26.12), the file right
+  after opening, after an exposure compensation of +1, and after putting it back to 0 compare as follows: opened to modified differs in
+  20 keys, of which one is the change (`Exposure.Compensation`) and 19 are values ART computes itself once it has processed the image
+  (the crop, the white balance, the chrominance denoising, the tone curve fitted to the histogram, the lens profile mode); modified
+  to reset differs in exactly one key. So no flag, counter or version marks an edit, and a reset leaves no trace.
+  Decision of 2026-12-13: "edited" stays unknown for ART. A rule "a setting the person adjusts differs from its default" would
+  need a table of defaults per ART version and tests with many kinds of edits, and it would break with a person's own default
+  profile, so it is not worth guessing. To reopen only if ART starts writing an explicit mark.
 
 ## Left from a code review
 

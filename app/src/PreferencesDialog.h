@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
-// The settings: language, appearance, font, where new catalogs go, the new-version check, and the entry in the file manager's menu.
-// Every choice is a plain control applied with OK, the right-click entry included: ticked = present, unticked = removed.
+// The settings, in tabs by theme: language and appearance, indexing (and where catalogs go), sidecars, contexts (the keyword
+// rules), updates, and the entry in the file manager's menu. Every choice is a plain control applied with OK, the right-click
+// entry included: ticked = present, unticked = removed.
 #pragma once
 
 #include <QDialog>
 
+#include "ContextRulesEditor.h"
 #include "Fonts.h"
 #include "ShellIntegration.h"
 
@@ -15,14 +17,23 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
+class QTabWidget;
 
 namespace sillage::app {
 
 class PreferencesDialog : public QDialog {
     Q_OBJECT
 public:
-    // `places`: where the file manager entry is written (a test points it elsewhere).
-    explicit PreferencesDialog(QWidget* parent = nullptr, const ShellPlaces& places = {});
+    // `places`: where the file manager entry is written (a test points it elsewhere). `engine`: the one that holds the open
+    // catalog, whose keywords the contexts tab offers (none: the rules can still be edited, only no keyword is listed); the
+    // rules start as that engine holds them, or as the settings keep them.
+    explicit PreferencesDialog(QWidget* parent = nullptr, const ShellPlaces& places = {}, const Engine* engine = nullptr);
+
+    // The window opens on the contexts tab (the menu entry "Contexts from keywords").
+    void showContexts();
+    // The rules as they stand, and whether OK changed them: the window that owns the engine hands them over when it did.
+    ContextRules contextRules() const { return contexts_->rules(); }
+    bool contextRulesChanged() const { return changedRules_; }
 
     // Cancel (or closing the window) gives the font that was there before back.
     void reject() override;
@@ -44,6 +55,12 @@ private:
     void resetFont();
 
     ShellPlaces places_;
+    QTabWidget* tabs_ = nullptr;
+    QWidget* contextsPage_ = nullptr;
+    ContextRulesEditor* contexts_ = nullptr;
+    std::string rulesAtOpening_;
+    bool changedRules_ = false;
+    QGroupBox* sidecarsBox_ = nullptr;
     QGroupBox* languageBox_ = nullptr;
     QComboBox* language_ = nullptr;
     QGroupBox* appearanceBox_ = nullptr;

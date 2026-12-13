@@ -12,7 +12,7 @@
 <li><b>File</b>: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Show the catalog in its folder, Quit (Ctrl+Q). The exit button at the top right does the same.</li>
 <li><b>Index</b>: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched folders. The first two are also the buttons of the band at the bottom.</li>
 <li><b>View</b>: the five tabs (Ctrl+1 to Ctrl+5), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).</li>
-<li><b>Settings</b>: Settings (Ctrl+,).</li>
+<li><b>Settings</b>: Settings (Ctrl+,), and Contexts from keywords, which opens the same window on its Contexts tab.</li>
 <li><b>Help</b>: Help (F1), Check for updates, About Sillage.</li>
 </ul>
 <p>An entry that cannot work yet is greyed out: the watched folders and the catalog folder need a catalog, and the indexing entries wait for a pass in progress to end.</p>
@@ -69,6 +69,8 @@
 <p><a href="zoom:img/en/profile.png"><img src="img/en/profile.png" width="560"></a></p>
 <p><b>Compare two periods</b> (the box at the top, unticked at first) sets two year ranges side by side, A and B, and says what moved between them: the median focal length, aperture or ISO, the camera, lens or exposure mode used most, the share of edited shots. A change is stated only when both periods stand on at least 30 shots. The other filters of the panel apply to both periods.</p>
 <p><a href="zoom:img/en/periods.png"><img src="img/en/periods.png" width="560"></a></p>
+<p><b>Compare the contexts</b> (the second box, unticked at first, available when the catalog holds contexts) puts the practice of each context next to the others: a table of the usual figures, one column per context, and under it what sets each context apart from the rest of the shots (the median focal length, aperture or ISO, the camera, lens or exposure mode used most, the share edited). A figure is stated only when the context and the rest each stand on at least 30 shots. The page first says how many files have a context, how many have none, how many have one that could not be read, and how many match the keywords of more than one rule, so that no figure looks more exact than the data. Sillage never says what a context is: the names are yours.</p>
+<p><a href="zoom:img/en/profile-contexts.png"><img src="img/en/profile-contexts.png" width="560"></a></p>
 <p>A RAW and its JPEG count as one shot. Every distribution says on how many shots it stands: the exposure mode, the picture style and the compensation come from the shooting data of the files, so a catalog indexed with an older version must be indexed again in full (<b>Reindex everything</b>) to fill them. A lens is called a prime or a zoom from the focal lengths it was used at, and only once it has been used for at least three shots. The page describes a practice and never what a person is like: it shows what is there, and leaves the reading to the photographer.</p>
 
 <h2 id="quality"><a name="quality"></a>Data quality</h2>
@@ -79,8 +81,31 @@
 <p>Two groups of photos, each with its own conditions, side by side: number of photos, medians, rating, shares of edited and rejected, and the most used focal lengths, lenses, keywords and sources. Typical uses: one year against another, one camera against another, edited against not edited. The filters of the other tabs do not apply here.</p>
 <p><a href="zoom:img/en/compare.png"><img src="img/en/compare.png" width="560"></a></p>
 
+<h2 id="contexts"><a name="contexts"></a>Contexts from keywords</h2>
+<p>A context says what kind of photography a shot belongs to: travel, family, street, work. Sillage reads it from the keywords the photos already carry, through rules written once. It is the <b>Contexts</b> tab of the settings; <b>Settings, Contexts from keywords</b> opens it directly (a catalog must be open: the keywords on offer are its own).</p>
+<p><a href="zoom:img/en/contexts.png"><img src="img/en/contexts.png" width="560"></a></p>
+<ul>
+<li><b>One rule, one context</b>: <b>Add</b> a context, type its name, then <b>Choose keywords</b>. A photo gets the context of the first rule, from top to bottom, that one of its keywords matches, so a photo has one context and nothing is counted twice. <b>Up</b> and <b>Down</b> set the order.</li>
+<li><b>The list of keywords</b> is the catalog's own, most used first, with how many photos carry each. A search box narrows it, and a box keeps only the keywords no rule lists yet. A keyword already given to another context says which one.</li>
+</ul>
+<p><a href="zoom:img/en/keywords.png"><img src="img/en/keywords.png" width="360"></a></p>
+<ul>
+<li><b>What the rules give</b> is shown at once, as the engine answers: the contexts found and their photos, how many photos have none, how many carry keywords that no rule lists (they keep their keywords: it is not an error), and how many match more than one rule (the first decided).</li>
+<li><b>Case, accents and spaces do not matter</b> when keywords are compared (<i>Street</i>, <i>street</i> and <i>STREET</i> are one keyword, and so are <i>Cafe</i> and <i>Caf&eacute;</i>), and the keywords of the photos are never changed.</li>
+<li><b>Folder files</b>: a folder can also carry its own context (<i>.morfphoto.json</i>). The choice at the top says which one comes first when both give a context; the other fills the photos the first says nothing about.</li>
+</ul>
+<p>The rules are kept in the settings of the program, not in the catalog: they apply to every catalog opened. <b>OK</b> of the settings window applies them to every tab and to the filters at once; <b>Cancel</b> keeps nothing.</p>
+
 <h2 id="settings"><a name="settings"></a>Settings</h2>
-<p><b>Settings, Settings</b> (Ctrl+,) holds the language, the appearance (follow the system, light or dark), the font, the place of new catalogs, the update of the index at start-up, which sidecar counts when two of a photo disagree (the most recently written one, or the one of your main cataloguer), the new-version check and the right-click menu entry. Every choice is a box or a field and takes effect with <b>OK</b>.</p>
+<p><b>Settings, Settings</b> (Ctrl+,) is a window in tabs, one per theme. Every choice is a box or a field and takes effect with <b>OK</b>; <b>Cancel</b> keeps nothing.</p>
+<ul>
+<li><b>Language and appearance</b>: the language, the appearance (follow the system, light or dark) and the font.</li>
+<li><b>Indexing</b>: the place of new catalogs and the update of the index at start-up.</li>
+<li><b>Sidecars</b>: which sidecar counts when two of a photo disagree (the most recently written one, or the one of your main cataloguer).</li>
+<li><b>Contexts</b>: the keyword rules, described above.</li>
+<li><b>Updates</b>: the new-version check.</li>
+<li><b>File manager</b>: the right-click menu entry.</li>
+</ul>
 <p><a href="zoom:img/en/settings.png"><img src="img/en/settings.png" width="460"></a></p>
 <ul>
 <li><b>Language</b>: English or French. More languages can be added by dropping a translation file into the program.</li>

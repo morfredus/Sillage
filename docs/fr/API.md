@@ -71,7 +71,11 @@ Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `yea
 | `compare` | `query_a`, `query_b` | `a` et `b`, deux résumés calculés de la même façon |
 | `profile` | `query` | la pratique du photographe, voir plus bas |
 | `profile_changes` | `query_a`, `query_b` | `changes` : ce qui a bougé dans la pratique de `query_a` à `query_b`, voir plus bas |
-| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`) et `groups` (`group`, `fields`, `complete`, `empty`) |
+| `profile_by_context` | `query` | le profil de la sélection et un par contexte, avec ce qui distingue chacun du reste, voir plus bas |
+| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`), `groups` (`group`, `fields`, `complete`, `empty`) et `keyword_rules` (voir plus bas) |
+| `set_context_rules` | `rules` | `rules` : combien ; les règles de mots-clés du moteur sont remplacées (marche sans jeu de données), un texte refusé ne change rien |
+| `context_rules` | - | les règles que le moteur détient, sous la forme que prend `set_context_rules` |
+| `keyword_usage` | `query` | `rows` de `{keyword, photos, context}` : les mots-clés des photos tels qu'écrits, du plus utilisé au moins utilisé, avec le contexte que les règles donnent à chacun (vide quand aucune règle ne le liste) |
 
 Mesures : `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
 `median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Les taux vont de 0 à 1.
@@ -130,6 +134,26 @@ Le moteur ne qualifie jamais un tempérament : il rapporte ce que montrent les m
 personne. Le mode d'exposition, le style d'image et la correction viennent des données de prise de vue des fichiers ;
 un catalogue indexé avant qu'elles soient demandées doit être réindexé en entier pour les remplir.
 
+### Profil par contexte
+
+Une photothèque peut contenir plusieurs pratiques côte à côte, et un seul profil pour toutes n'en décrit aucune.
+`profile_by_context` (`Engine::profilesByContext` en C++, `sillage-cli profile-by-context`) rend, pour la sélection de
+`query` :
+
+- `all` : le `profile` de toute la sélection ;
+- `with_context`, `without_context` et `unreadable_context` : combien de fichiers de la sélection ont un contexte, n'en ont
+  pas (absent) et en ont un qui n'a pas pu être lu (inexploitable), pour qu'aucun chiffre ne paraisse plus exact que les
+  données ;
+- `ambiguous` : combien de fichiers correspondent aux mots-clés de plus d'une règle (ils portent le contexte de la
+  première) ; 0 quand aucune règle n'a été appliquée ;
+- `contexts` : une entrée par contexte, celui qui a le plus de prises de vue en premier et les égalités dans l'ordre des
+  noms, chacune avec `context` (le nom), `profile` (le `profile` de ses fichiers) et `against_rest` : ce qui a bougé du reste
+  de la sélection (`before`) à ce contexte (`after`), sous la forme de `profile_changes` et avec la même règle (énoncé
+  seulement quand les deux côtés reposent sur au moins 30 prises de vue).
+
+Le moteur ne dit jamais ce qu'est un contexte, professionnel ou personnel par exemple : les noms viennent des fichiers de
+dossier ou des règles de mots-clés écrites par la personne. Les autres filtres de la requête s'appliquent à chaque profil.
+
 ### Qualité
 
 `quality` dit, pour les photos retenues, ce que chaque champ contient vraiment, dans les trois états
@@ -146,6 +170,33 @@ qui n'en ont aucun. Dans `development`, une photo vide est une photo dont aucun 
 dit rien ; une note de 0 veut dire « non noté » et se lit comme absente, jamais comme une note de zéro. Cela sert à dire sur combien de
 photos repose une statistique avant de l'afficher.
 
+### Les contextes depuis les mots-clés
+
+La dimension `context` peut suivre les mots-clés que les photos portent déjà, par des règles que l'hôte donne au moteur. Une
+règle dit « ces mots-clés donnent ce contexte » ; une photo reçoit le contexte de la première règle (dans l'ordre de la
+liste) que l'un de ses mots-clés satisfait, donc une photo a un seul contexte et rien n'est compté deux fois. Les mots-clés
+restent une dimension à part. Un mot-clé se compare sans tenir compte de la casse, des accents ni des espaces (`Street`,
+`street`, `Rue`/`rue`), et son orthographe n'est jamais changée.
+
+```
+{"version": 1, "priority": "keywords",
+ "rules": [{"context": "Déplacements", "keywords": ["Voyage", "Vacances", "Week-end"]},
+           {"context": "Rue", "keywords": ["street photography", "rue"]}]}
+```
+
+- `priority` dit quelle source donne le contexte quand les deux en ont un : `keywords` (par défaut) ou `folder`, le fichier de
+  contexte du dossier (`.morfphoto.json`). L'autre source remplit les photos dont la première ne dit rien. Sans règle, le
+  contexte est celui des fichiers de dossier.
+- Les règles sont gardées par le moteur d'un chargement à l'autre et remplacées en bloc. L'hôte les range dans sa
+  configuration ; `contextRulesToJson` et `contextRulesFromJson` écrivent et lisent ce texte en C++.
+- Une photo aux mots-clés inconnus (ou dont un sidecar était illisible) n'a pas de contexte venant des mots-clés, et une photo
+  dont aucun mot-clé n'est listé par une règle non plus : ce n'est pas une erreur, elle garde ses mots-clés. `quality` dit
+  combien il y en a, dans `keyword_rules` : `active`, `with_keywords` (photos qui portent des mots-clés), `unassociated` (parmi
+  elles, combien n'ont aucun mot-clé qu'une règle liste) et `ambiguous` (combien ont des mots-clés de plusieurs règles : la
+  première règle leur a donné leur contexte).
+- `keyword_usage` est ce qu'il faut à une fenêtre pour bâtir les règles : les mots-clés du catalogue, combien de photos portent
+  chacun, et le contexte que chacun donne.
+
 ## Ligne de commande
 
 ```
@@ -153,12 +204,14 @@ sillage-cli histogram --dataset photos.json --dim lens --filter rejected=false -
 sillage-cli matrix --dataset photos.json --rows year --cols file_type --measure median_iso
 sillage-cli summary --dataset photos.json --filter focal_length=33:60
 sillage-cli quality --dataset photos.json --from 2020
+sillage-cli keyword-usage --catalog catalogue.db --context-rules regles.json
 sillage-cli serve --stdio --dataset photos.json
 sillage-cli count --catalog catalogue.db
 sillage-cli index catalogue.db --root D:/Photos --folder D:/Photos/2024 --provider xmp
 ```
 
 `--catalog` lit les photos directement dans un catalogue (celui de Sillage ou de morfPhoto) au lieu d'un jeu de données JSON.
+`--context-rules FICHIER` donne les règles de mots-clés (un fichier JSON, voir plus haut) à toute commande d'analyse.
 `index` n'est pas une opération du moteur : il remplit un catalogue (voir `INDEXING.md`) et affiche ses compteurs.
 
 Chaque commande construit une requête et affiche le `result` ; `--raw` affiche la réponse entière.

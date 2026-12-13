@@ -5,10 +5,14 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QListWidget>
+#include <QPushButton>
 #include <QSettings>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QTemporaryDir>
 
+#include "ContextRulesEditor.h"
 #include "Fonts.h"
 #include "IndexDialog.h"
 #include "PreferencesDialog.h"
@@ -160,5 +164,56 @@ int main(int argc, char** argv) {
     QSettings("HKEY_CURRENT_USER\\Software", QSettings::NativeFormat).remove(QStringLiteral("sillage-test-prefs"));
 #endif
     QSettings().clear();
+
+    // The settings are tabs by theme, in a fixed order; the contexts tab can be opened on its own.
+    {
+        PreferencesDialog dialog(nullptr, places);
+        dialog.show();
+        auto* tabs = dialog.findChild<QTabWidget*>();
+        CHECK(tabs != nullptr);
+        if (tabs) {
+            CHECK_EQ(tabs->count(), 6);
+            CHECK(tabs->tabText(0) == QStringLiteral("Language and appearance") && tabs->tabText(1) == QStringLiteral("Indexing"));
+            CHECK(tabs->tabText(2) == QStringLiteral("Sidecars") && tabs->tabText(3) == QStringLiteral("Contexts"));
+            CHECK(tabs->tabText(4) == QStringLiteral("Updates") && tabs->tabText(5) == QStringLiteral("File manager"));
+            CHECK_EQ(tabs->currentIndex(), 0);
+            dialog.showContexts();
+            CHECK_EQ(tabs->currentIndex(), 3);
+        }
+    }
+
+    // The keyword rules are edited in their tab: nothing is kept on Cancel or when left alone, and OK keeps what was changed.
+    {
+        QSettings().remove(QStringLiteral("contexts/rules"));
+        sillage::Photo p;
+        p.keywords = sillage::Value<std::vector<std::string>>::known({"Voyage"});
+        sillage::DatasetBuilder builder;
+        builder.add(p);
+        sillage::Engine engine;
+        engine.load(builder.build());
+        {
+            PreferencesDialog dialog(nullptr, places, &engine);
+            static_cast<QDialog&>(dialog).accept();                       // left alone
+            CHECK(!dialog.contextRulesChanged() && savedContextRules().rules.empty());
+        }
+        {
+            PreferencesDialog dialog(nullptr, places, &engine);
+            dialog.show();
+            for (QPushButton* b : dialog.findChildren<QPushButton*>())
+                if (b->text() == QStringLiteral("Add")) b->click();
+            dialog.reject();                                             // cancelled
+            CHECK(!dialog.contextRulesChanged() && savedContextRules().rules.empty());
+        }
+        {
+            PreferencesDialog dialog(nullptr, places, &engine);
+            dialog.show();
+            for (QPushButton* b : dialog.findChildren<QPushButton*>())
+                if (b->text() == QStringLiteral("Add")) b->click();
+            static_cast<QDialog&>(dialog).accept();
+            CHECK(dialog.contextRulesChanged());
+            CHECK(dialog.contextRules().rules.size() == 1 && savedContextRules().rules.size() == 1);
+        }
+        QSettings().remove(QStringLiteral("contexts/rules"));
+    }
     return TEST_RESULT();
 }

@@ -17,6 +17,10 @@ std::optional<std::string> nonEmpty(std::string_view s);
 // Lower-cases or upper-cases ASCII letters only (file names, extensions, vocabulary). Other characters are kept as they are.
 std::string lowerAscii(std::string_view s);
 std::string upperAscii(std::string_view s);
+// A comparison key: lower case, accents removed (Latin letters of U+00C0 to U+017F: "Été" gives "ete"), white space runs
+// collapsed to one space and trimmed. Two spellings of a word that differ only by case, accents or spacing give the same
+// key; the original text is never changed, only compared through it.
+std::string fold(std::string_view s);
 // Replaces every byte sequence that is not valid UTF-8 by U+FFFD, so a damaged file can never put an
 // invalid string into a result that is later written as JSON.
 std::string validUtf8(std::string_view s);

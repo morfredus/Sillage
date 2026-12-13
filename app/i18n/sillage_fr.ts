@@ -36,6 +36,10 @@
         <translation>Dossiers &amp;surveillés...</translation>
     </message>
     <message>
+        <source>&amp;Contexts from keywords...</source>
+        <translation>&amp;Contextes depuis les mots-clés...</translation>
+    </message>
+    <message>
         <source>&amp;Settings...</source>
         <translation>&amp;Préférences...</translation>
     </message>
@@ -322,6 +326,26 @@
         <source>The whole program changes as soon as a family or a size is picked; Cancel gives the previous font back.</source>
         <translation>Tout le programme change dès qu'une famille ou une taille est choisie ; Annuler redonne la police précédente.</translation>
     </message>
+    <message>
+        <source>Language and appearance</source>
+        <translation>Langue et apparence</translation>
+    </message>
+    <message>
+        <source>Sidecars</source>
+        <translation>Sidecars</translation>
+    </message>
+    <message>
+        <source>Contexts</source>
+        <translation>Contextes</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Mises à jour</translation>
+    </message>
+    <message>
+        <source>Which sidecar counts</source>
+        <translation>Quel sidecar fait foi</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::AboutDialog</name>
@@ -398,6 +422,10 @@
     <message>
         <source>Comparison</source>
         <translation>Comparaison</translation>
+    </message>
+    <message>
+        <source>Contexts from keywords</source>
+        <translation>Contextes depuis les mots-clés</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -522,6 +550,101 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>What changes:</source>
         <translation>Ce qui change :</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::ContextRulesEditor</name>
+    <message>
+        <source>Contexts from keywords</source>
+        <translation>Contextes depuis les mots-clés</translation>
+    </message>
+    <message>
+        <source>A context is a reading of the keywords the photos already carry. Each rule below says "these keywords give this context"; a photo gets the context of the first rule, from top to bottom, that one of its keywords matches. Case and accents do not matter, and the keywords of the photos are never changed.</source>
+        <translation>Un contexte est une lecture des mots-clés que les photos portent déjà. Chaque règle ci-dessous dit « ces mots-clés donnent ce contexte » ; une photo reçoit le contexte de la première règle, de haut en bas, que l'un de ses mots-clés satisfait. La casse et les accents ne comptent pas, et les mots-clés des photos ne sont jamais modifiés.</translation>
+    </message>
+    <message>
+        <source>When a photo has a context in its folder (.morfphoto.json file) and the rules give another:</source>
+        <translation>Quand une photo a un contexte dans son dossier (fichier .morfphoto.json) et que les règles en donnent un autre :</translation>
+    </message>
+    <message>
+        <source>The rules come first</source>
+        <translation>Les règles passent en premier</translation>
+    </message>
+    <message>
+        <source>The folder file comes first</source>
+        <translation>Le fichier du dossier passe en premier</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Monter</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Descendre</translation>
+    </message>
+    <message>
+        <source>Keywords of the selected context:</source>
+        <translation>Mots-clés du contexte sélectionné :</translation>
+    </message>
+    <message>
+        <source>Choose keywords...</source>
+        <translation>Choisir des mots-clés...</translation>
+    </message>
+    <message>
+        <source>Search a keyword</source>
+        <translation>Chercher un mot-clé</translation>
+    </message>
+    <message>
+        <source>Only the keywords no rule lists yet</source>
+        <translation>Seulement les mots-clés qu'aucune règle ne liste encore</translation>
+    </message>
+    <message>
+        <source>What these rules give (photos of the catalog):</source>
+        <translation>Ce que donnent ces règles (photos du catalogue) :</translation>
+    </message>
+    <message>
+        <source>Add a context, then choose its keywords.</source>
+        <translation>Ajouter un contexte, puis choisir ses mots-clés.</translation>
+    </message>
+    <message>
+        <source>No keyword yet.</source>
+        <translation>Aucun mot-clé pour le moment.</translation>
+    </message>
+    <message>
+        <source>New context</source>
+        <translation>Nouveau contexte</translation>
+    </message>
+    <message>
+        <source>No photo has a context yet.</source>
+        <translation>Aucune photo n'a encore de contexte.</translation>
+    </message>
+    <message>
+        <source>Open a catalog to see what these rules give.</source>
+        <translation>Ouvrir un catalogue pour voir ce que donnent ces règles.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 photos have no context.</source>
+        <translation>%1 photos sur %2 n'ont pas de contexte.</translation>
+    </message>
+    <message>
+        <source>%1 photos carry keywords that no rule lists (they keep their keywords).</source>
+        <translation>%1 photos portent des mots-clés qu'aucune règle ne liste (elles gardent leurs mots-clés).</translation>
+    </message>
+    <message>
+        <source>%1 photos match more than one rule: the first one decided.</source>
+        <translation>%1 photos correspondent à plusieurs règles : la première a décidé.</translation>
+    </message>
+    <message>
+        <source>Every context needs a name.</source>
+        <translation>Chaque contexte a besoin d'un nom.</translation>
     </message>
 </context>
 <context>
@@ -1099,6 +1222,42 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>A figure is stated only when both periods stand on at least 30 shots: a median that differs, a most used item that changed, or a share that moved by five points or more. The other filters of the panel apply to both periods.</source>
         <translation>Un chiffre n'est énoncé que si les deux périodes reposent sur au moins 30 prises de vue : une médiane qui diffère, un élément le plus utilisé qui a changé, ou une part qui a bougé de cinq points ou plus. Les autres filtres du panneau s'appliquent aux deux périodes.</translation>
+    </message>
+    <message>
+        <source>Compare the contexts</source>
+        <translation>Comparer les contextes</translation>
+    </message>
+    <message>
+        <source>The practice of each context next to the others, and what sets each one apart from the rest of the shots. Contexts come from the folder files or from the keyword rules (Settings, Contexts).</source>
+        <translation>La pratique de chaque contexte à côté des autres, et ce qui distingue chacun du reste des prises de vue. Les contextes viennent des fichiers de dossier ou des règles de mots-clés (Réglages, Contextes).</translation>
+    </message>
+    <message>
+        <source>Contexts side by side</source>
+        <translation>Contextes côte à côte</translation>
+    </message>
+    <message>
+        <source>Of the %1 files, %2 have a context, %3 have none and %4 have one that could not be read. %5 files match the keywords of more than one rule: the first rule decided.</source>
+        <translation>Sur %1 fichiers, %2 ont un contexte, %3 n'en ont pas et %4 en ont un qui n'a pas pu être lu. %5 fichiers correspondent aux mots-clés de plus d'une règle : la première règle a décidé.</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Ensemble</translation>
+    </message>
+    <message>
+        <source>The %1 contexts with the fewest shots are not in the table.</source>
+        <translation>Les %1 contextes qui ont le moins de prises de vue ne sont pas dans le tableau.</translation>
+    </message>
+    <message>
+        <source>compared with the other shots:</source>
+        <translation>comparé aux autres prises de vue :</translation>
+    </message>
+    <message>
+        <source>No figure moves enough between a context and the rest of the shots to be stated.</source>
+        <translation>Aucun chiffre ne bouge assez entre un contexte et le reste des prises de vue pour être énoncé.</translation>
+    </message>
+    <message>
+        <source>A figure is stated only when the context and the rest each stand on at least 30 shots: a median that differs, a most used item that changed, or a share that moved by five points or more. The other filters of the panel apply to every column. The engine never says what a context is: the names are yours.</source>
+        <translation>Un chiffre n'est énoncé que lorsque le contexte et le reste reposent chacun sur au moins 30 prises de vue : une médiane qui diffère, un élément le plus utilisé qui a changé, ou une part qui a bougé de cinq points ou plus. Les autres filtres du panneau s'appliquent à chaque colonne. Le moteur ne dit jamais ce qu'est un contexte : les noms sont les vôtres.</translation>
     </message>
 </context>
 <context>

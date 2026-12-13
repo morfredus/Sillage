@@ -15,7 +15,22 @@ const Dataset& emptyDataset() {
 }
 }  // namespace
 
-void Engine::load(DatasetPtr data) { data_ = std::move(data); }
+void Engine::derive() { data_ = rules_.rules.empty() ? source_ : applyContextRules(source_, rules_); }
+
+void Engine::load(DatasetPtr data) {
+    source_ = std::move(data);
+    derive();
+}
+
+void Engine::setContextRules(ContextRules rules) {
+    rules_ = std::move(rules);
+    derive();
+}
+
+std::vector<KeywordUse> Engine::keywordUsage(const Filter& f) const {
+    const Dataset& d = data_ ? *data_ : emptyDataset();
+    return sillage::keywordUsage(d, select(d, f), rules_);
+}
 
 LoadReport Engine::loadDatasetJson(std::string_view text) {
     LoadReport report;
@@ -27,7 +42,7 @@ LoadReport Engine::loadDatasetJson(std::string_view text) {
     }
     report.ok = true;
     report.rows = r.dataset->rows();
-    data_ = std::move(r.dataset);
+    load(std::move(r.dataset));
     return report;
 }
 
@@ -59,6 +74,11 @@ Quality Engine::quality(const Filter& f) const {
 Profile Engine::profile(const Filter& f) const {
     const Dataset& d = data_ ? *data_ : emptyDataset();
     return sillage::profile(d, select(d, f));
+}
+
+ProfilesByContext Engine::profilesByContext(const Filter& f) const {
+    const Dataset& d = data_ ? *data_ : emptyDataset();
+    return sillage::profilesByContext(d, select(d, f));
 }
 
 std::vector<int> Engine::years() const {

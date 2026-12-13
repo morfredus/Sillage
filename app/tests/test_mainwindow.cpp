@@ -80,6 +80,7 @@ int main(int argc, char** argv) {
     CHECK(update && reindex && update->isEnabled() && reindex->isEnabled());
     // Nothing needing a catalog is on offer before one is open.
     CHECK(!action(QStringLiteral("&Watched folders..."))->isEnabled());
+    CHECK(!action(QStringLiteral("&Contexts from keywords..."))->isEnabled());
     CHECK(!action(QStringLiteral("Show the catalog in its &folder"))->isEnabled());
 
     // A new catalog holds no photo: it opens all the same, and counts nothing.
@@ -93,6 +94,7 @@ int main(int argc, char** argv) {
     CHECK(window.openCatalog(path));
     CHECK_EQ(recentCatalogs().size(), 1);
     CHECK(action(QStringLiteral("&Watched folders..."))->isEnabled());
+    CHECK(action(QStringLiteral("&Contexts from keywords..."))->isEnabled());
     CHECK(action(QStringLiteral("Show the catalog in its &folder"))->isEnabled());
 
     // The menu View moves between the tabs and follows them; the filters panel goes with its menu entry, and is off on

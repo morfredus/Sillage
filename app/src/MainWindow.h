@@ -55,6 +55,8 @@ private:
     void updateView();
     void watchedFolders();
     void preferences();
+    void contextRules();
+    void openPreferences(bool contexts);
     void checkUpdates(bool manual);
     void updateRecentMenu();
     QIcon exitIcon() const;
@@ -92,6 +94,7 @@ private:
     QAction* showFolderAction_ = nullptr;
     QAction* quitAction_ = nullptr;
     QAction* foldersAction_ = nullptr;
+    QAction* contextsAction_ = nullptr;
     QAction* preferencesAction_ = nullptr;
     QAction* helpAction_ = nullptr;
     QAction* updatesAction_ = nullptr;

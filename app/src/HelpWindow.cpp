@@ -37,6 +37,7 @@ const Topic kTopics[] = {
     {"profile", QT_TRANSLATE_NOOP("HelpWindow", "Profile")},
     {"quality", QT_TRANSLATE_NOOP("HelpWindow", "Data quality")},
     {"compare", QT_TRANSLATE_NOOP("HelpWindow", "Comparison")},
+    {"contexts", QT_TRANSLATE_NOOP("HelpWindow", "Contexts from keywords")},
     {"settings", QT_TRANSLATE_NOOP("HelpWindow", "Settings")},
     {"filemanager", QT_TRANSLATE_NOOP("HelpWindow", "Right-click menu")},
 };

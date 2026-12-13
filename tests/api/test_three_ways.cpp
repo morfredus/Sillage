@@ -34,7 +34,15 @@ int main() {
         R"({"v":1,"id":"7","op":"histogram","dim":"nope"})",
         R"({"v":1,"id":"8","op":"quality","query":{"filters":{"year":{"from":2021}}}})",
         R"({"v":1,"id":"9","op":"profile","query":{"excluded_cameras":["Cam B"]}})",
-        R"({"v":1,"id":"10","op":"profile_changes","query_a":{"filters":{"year":{"to":2020}}},"query_b":{"filters":{"year":{"from":2021}}}})"};  // an error must also be identical
+        R"({"v":1,"id":"10","op":"profile_changes","query_a":{"filters":{"year":{"to":2020}}},"query_b":{"filters":{"year":{"from":2021}}}})",
+        // Keyword rules: set, then read by the calculations, the keyword list and the quality report.
+        R"({"v":1,"id":"11","op":"set_context_rules","rules":{"priority":"keywords","rules":[{"context":"Dogs","keywords":["Dog"]},{"context":"Outings","keywords":["park"]}]}})",
+        R"({"v":1,"id":"12","op":"histogram","dim":"context"})",
+        R"({"v":1,"id":"13","op":"keyword_usage"})",
+        R"({"v":1,"id":"14","op":"quality"})",
+        R"({"v":1,"id":"15","op":"context_rules"})",
+        R"({"v":1,"id":"16","op":"set_context_rules","rules":{"priority":"both"}})",   // an error must also be identical
+        R"({"v":1,"id":"17","op":"profile_by_context"})"};
 
     // 1. C++.
     sillage::Engine engine;
@@ -80,6 +88,18 @@ int main() {
     for (std::size_t i = 0; i < requests.size() && i < viaCli.size(); ++i) {
         CHECK_EQ(viaC[i], viaCpp[i]);
         CHECK_EQ(viaCli[i], viaCpp[i]);
+    }
+    // The rules can also come from a file, with the command line's own option.
+    {
+        const std::string rulesFile = "three_ways_rules.json";
+        std::ofstream(rulesFile) << R"({"rules":[{"context":"Dogs","keywords":["dog"]}]})";
+        std::string byFile = std::string("\"") + SILLAGE_CLI_PATH + "\" histogram --dataset \"" + dataFile + "\" --dim context --context-rules \"" + rulesFile + "\" > \"" + outFile + "\"";
+#ifdef _WIN32
+        byFile = "\"" + byFile + "\"";
+#endif
+        CHECK_EQ(std::system(byFile.c_str()), 0);
+        CHECK(slurp(outFile).find("Dogs") != std::string::npos);
+        std::remove(rulesFile.c_str());
     }
     std::remove(dataFile.c_str());
     std::remove(reqFile.c_str());
