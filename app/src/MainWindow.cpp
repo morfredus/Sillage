@@ -28,6 +28,7 @@
 
 #include "AboutDialog.h"
 #include "CatalogLocation.h"
+#include "ContextRulesEditor.h"
 #include "ComparisonView.h"
 #include "CountsView.h"
 #include "FilterPanel.h"
@@ -48,6 +49,7 @@
 namespace sillage::app {
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
+    engine_.setContextRules(savedContextRules());  // the rules of the person apply to every catalog opened
     filters_ = new FilterPanel;
     counts_ = new CountsView;
     matrix_ = new MatrixView;
@@ -166,6 +168,7 @@ void MainWindow::buildMenus() {
     });
 
     settingsMenu_ = menuBar()->addMenu(QString());
+    contextsAction_ = settingsMenu_->addAction(QString(), this, &MainWindow::contextRules);
     preferencesAction_ = settingsMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, &MainWindow::preferences);
 
     helpMenu_ = menuBar()->addMenu(QString());
@@ -218,6 +221,7 @@ void MainWindow::retranslate() {
     resetFiltersAction_->setText(tr("Reset the f&ilters"));
     savedFiltersMenu_->setTitle(tr("Sa&ved filters"));
     settingsMenu_->setTitle(tr("&Settings"));
+    contextsAction_->setText(tr("&Contexts from keywords..."));
     preferencesAction_->setText(tr("&Settings..."));
     helpMenu_->setTitle(tr("&Help"));
     helpAction_->setText(tr("&Help"));
@@ -346,6 +350,7 @@ void MainWindow::updateEnabled() {
     reindexAction_->setEnabled(idle);
     indexAction_->setEnabled(idle);
     foldersAction_->setEnabled(open && idle);
+    contextsAction_->setEnabled(open);
     showFolderAction_->setEnabled(open);
     resetFiltersAction_->setEnabled(open);
     savedFiltersMenu_->setEnabled(open);
@@ -377,10 +382,22 @@ void MainWindow::watchedFolders() {
     if (addFolders) indexPhotos();  // after this window is gone, so two windows are never stacked
 }
 
-void MainWindow::preferences() {
-    PreferencesDialog dialog(this);
+void MainWindow::preferences() { openPreferences(false); }
+
+// "Contexts from keywords" is a page of the settings: the same window, opened on that tab.
+void MainWindow::contextRules() { openPreferences(true); }
+
+// The rules that give the context from the keywords are kept by the settings window; when they changed, they are handed to the
+// engine, which then answers every tab with the new contexts.
+void MainWindow::openPreferences(bool contexts) {
+    PreferencesDialog dialog(this, {}, &engine_);
+    if (contexts) dialog.showContexts();
     connect(&dialog, &PreferencesDialog::checkNowRequested, this, [this] { checkUpdates(true); });
-    dialog.exec();
+    if (dialog.exec() != QDialog::Accepted || !dialog.contextRulesChanged()) return;
+    engine_.setContextRules(dialog.contextRules());
+    filters_->setEngine(&engine_);
+    comparison_->show(&engine_);
+    refresh();
 }
 
 void MainWindow::startAutoIndexUpdate() {

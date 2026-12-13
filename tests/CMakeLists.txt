@@ -13,6 +13,7 @@ target_compile_definitions(test_version PRIVATE SILLAGE_EXPECTED_VERSION="${SILL
 sillage_add_test(test_datetime core/test_datetime.cpp sillage::core)
 sillage_add_test(test_dataset core/test_dataset.cpp sillage::core)
 sillage_add_test(test_text core/test_text.cpp sillage::core)
+sillage_add_test(test_context_rules core/test_context_rules.cpp sillage::core)
 sillage_add_test(test_json_dataset providers/test_json_dataset.cpp sillage::json_dataset)
 sillage_add_test(test_analysis core/test_analysis.cpp sillage::core)
 sillage_add_test(test_profile core/test_profile.cpp sillage::core sillage::exiftool)

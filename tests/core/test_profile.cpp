@@ -242,5 +242,56 @@ int main() {
         CHECK(compareProfiles(period(2022, 2022), period(2023, 2023)).empty());
         CHECK(compareProfiles(period(2022, 2022), period(2022, 2022)).empty());
     }
+
+    // One profile per context: "Work" is 40 shots on a 70 mm zoom at f/5.6, "Leisure" 40 on a 35 mm prime at f/2, and 10 shots
+    // have no context, so the rest of each is the other one and the ten.
+    {
+        DatasetBuilder builder;
+        for (int i = 0; i < 40; ++i) {
+            Photo w = shot("2024-05-04 10:00:00", "Cam A", "Zoom 24-70", 70);
+            w.aperture = Value<double>::known(5.6);
+            w.context = Value<std::string>::known("Work");
+            w.editedAny = Value<bool>::known(i < 30);   // 75%
+            builder.add(w);
+        }
+        for (int i = 0; i < 40; ++i) {
+            Photo l = shot("2024-06-04 10:00:00", "Cam A", "Prime 35", 35);
+            l.aperture = Value<double>::known(2.0);
+            l.context = Value<std::string>::known("Leisure");
+            l.editedAny = Value<bool>::known(i < 4);    // 10%
+            builder.add(l);
+        }
+        for (int i = 0; i < 10; ++i) builder.add(shot("2024-07-04 10:00:00", "Cam A", "Prime 35", 35));   // no context
+        Photo unread = shot("2024-07-05 10:00:00", "Cam A", "Prime 35", 35);
+        unread.context = Value<std::string>::unusable();
+        builder.add(unread);
+        const DatasetPtr d = builder.build();
+        const ProfilesByContext r = profilesByContext(*d, selectAll(*d));
+        CHECK_EQ(r.all.photos, std::size_t(91));
+        CHECK_EQ(r.withContext, std::size_t(80));
+        CHECK_EQ(r.withoutContext, std::size_t(10));
+        CHECK_EQ(r.unreadableContext, std::size_t(1));
+        CHECK_EQ(r.ambiguous, std::size_t(0));                      // no keyword rules were applied
+        CHECK_EQ(r.contexts.size(), std::size_t(2));
+        CHECK(r.contexts[0].context == "Leisure" && r.contexts[1].context == "Work");   // equal shots: name order
+        CHECK_EQ(r.contexts[1].profile.shots, std::size_t(40));
+        CHECK(r.contexts[1].profile.focalLength35.value && *r.contexts[1].profile.focalLength35.value == 70);
+        const auto change = [](const ContextProfile& context, const char* kind) -> const ProfileChange* {
+            for (const ProfileChange& x : context.againstRest)
+                if (x.kind == kind) return &x;
+            return nullptr;
+        };
+        // Work against everything else (the 40 leisure shots and the 11 without a readable context): the median focal length
+        // moves from 35 to 70, the aperture from 2.8 (the ten, the eleven, and the leisure 2.0 shots) to 5.6.
+        const ProfileChange* focal = change(r.contexts[1], "focal_length");
+        CHECK(focal && focal->before == 35 && focal->after == 70 && focal->shotsAfter == 40 && focal->shotsBefore == 51);
+        const ProfileChange* edited = change(r.contexts[1], "edited");
+        CHECK(edited && edited->after == 0.75);
+        // A selection with no context at all says so and gives no context profile.
+        Selection none;
+        for (std::uint32_t i = 80; i < 90; ++i) none.push_back(i);
+        const ProfilesByContext nothing = profilesByContext(*d, none);
+        CHECK(nothing.contexts.empty() && nothing.withContext == 0 && nothing.withoutContext == 10);
+    }
     return 0;
 }

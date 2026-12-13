@@ -31,7 +31,67 @@ std::size_t spaceAt(std::string_view s, std::size_t i) {
     return 0;
 }
 
+// The ASCII letters of U+00C0 to U+017F, one entry per code point, empty where there is no plain letter to give.
+const char* const kLatinFold[] = {
+    "a", "a", "a", "a", "a", "a", "ae", "c",
+    "e", "e", "e", "e", "i", "i", "i", "i",
+    "d", "n", "o", "o", "o", "o", "o", "",
+    "o", "u", "u", "u", "u", "y", "", "ss",
+    "a", "a", "a", "a", "a", "a", "ae", "c",
+    "e", "e", "e", "e", "i", "i", "i", "i",
+    "d", "n", "o", "o", "o", "o", "o", "",
+    "o", "u", "u", "u", "u", "y", "", "y",
+    "a", "a", "a", "a", "a", "a", "c", "c",
+    "c", "c", "c", "c", "c", "c", "d", "d",
+    "d", "d", "e", "e", "e", "e", "e", "e",
+    "e", "e", "e", "e", "g", "g", "g", "g",
+    "g", "g", "g", "g", "h", "h", "", "",
+    "i", "i", "i", "i", "i", "i", "i", "i",
+    "i", "i", "", "", "j", "j", "k", "k",
+    "", "l", "l", "l", "l", "l", "l", "",
+    "", "l", "l", "n", "n", "n", "n", "n",
+    "n", "", "", "", "o", "o", "o", "o",
+    "o", "o", "oe", "oe", "r", "r", "r", "r",
+    "r", "r", "s", "s", "s", "s", "s", "s",
+    "s", "s", "t", "t", "t", "t", "", "",
+    "u", "u", "u", "u", "u", "u", "u", "u",
+    "u", "u", "u", "u", "w", "w", "y", "y",
+    "y", "z", "z", "z", "z", "z", "z", "",
+};
+
 }  // namespace
+
+std::string fold(std::string_view s) {
+    constexpr std::size_t kEntries = sizeof(kLatinFold) / sizeof(kLatinFold[0]);
+    std::string out;
+    out.reserve(s.size());
+    bool pendingSpace = false;
+    for (std::size_t i = 0; i < s.size();) {
+        if (const std::size_t n = spaceAt(s, i)) {
+            pendingSpace = !out.empty();
+            i += n;
+            continue;
+        }
+        if (pendingSpace) {
+            out += ' ';
+            pendingSpace = false;
+        }
+        const auto c = static_cast<unsigned char>(s[i]);
+        if (c < 0x80) {
+            out += c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : static_cast<char>(c);
+            ++i;
+        } else if ((c == 0xC3 || c == 0xC4 || c == 0xC5) && i + 1 < s.size() && (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80) {
+            const std::size_t cp = ((c & 0x1Fu) << 6) | (static_cast<unsigned char>(s[i + 1]) & 0x3Fu);
+            if (cp >= 0xC0 && cp - 0xC0 < kEntries && *kLatinFold[cp - 0xC0]) out += kLatinFold[cp - 0xC0];
+            else out.append(s.substr(i, 2));
+            i += 2;
+        } else {
+            out += static_cast<char>(c);
+            ++i;
+        }
+    }
+    return out;
+}
 
 std::string trim(std::string_view s) {
     std::size_t begin = 0;

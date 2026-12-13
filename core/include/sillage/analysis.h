@@ -255,6 +255,28 @@ struct ProfileChange {
 
 std::vector<ProfileChange> compareProfiles(const Profile& before, const Profile& after);
 
+// One profile per context
+// A library may hold several practices side by side, and one profile for all of them describes none. This gives the profile of
+// the whole selection and one per context, with what sets each context apart from the rest of the selection. The engine
+// never says what a context is (professional, personal): the names are the person's, from folder files or keyword rules.
+// The three cases are kept apart so that no figure looks more exact than the data: shots with a context, shots with none
+// (absent), and shots whose context could not be read (unusable). `ambiguous` counts the photos whose keywords match more
+// than one rule (they carry the context of the first), and is 0 when no rules were applied.
+struct ContextProfile {
+    std::string context;
+    Profile profile;
+    // What moved from the rest of the selection (`before`) to this context (`after`), stated like `compareProfiles`.
+    std::vector<ProfileChange> againstRest;
+};
+
+struct ProfilesByContext {
+    Profile all;
+    std::size_t withContext = 0, withoutContext = 0, unreadableContext = 0, ambiguous = 0;  // photos
+    std::vector<ContextProfile> contexts;  // most shots first, equal counts in name order
+};
+
+ProfilesByContext profilesByContext(const Dataset& data, const Selection& selection);
+
 // Data quality
 // How much of each field a set of photos really has, told in the three states of a value: Known,
 // Absent (nobody gave it) and Unusable (given, but not readable). A statistic that uses a field
@@ -277,6 +299,12 @@ struct Quality {
     std::size_t photos = 0;
     std::vector<FieldQuality> fields;  // fixed order, so a report can be compared from a day to the next
     std::vector<GroupQuality> groups;
+    // Keyword rules (see context_rules.h): when they are applied, how many photos carry keywords and how many of those
+    // have none that a rule lists. Such a photo has no context from the keywords, and that is not an error: it keeps its
+    // keywords. Both are 0 while no rule is applied.
+    bool keywordRules = false;
+    // `keywordsAmbiguous`: photos whose keywords match more than one rule; the first rule gave them their context.
+    std::size_t photosWithKeywords = 0, keywordsUnassociated = 0, keywordsAmbiguous = 0;
 };
 Quality quality(const Dataset& data, const Selection& selection);
 

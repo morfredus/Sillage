@@ -77,11 +77,39 @@ the one a request from outside (see "Right-click menu") works on when none is op
   folders.
 - **View**: the five tabs (Ctrl+1 to Ctrl+5, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
   for the next start, off on the comparison tab, which has its own conditions), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).
-- **Settings**: Settings (Ctrl+,).
+- **Settings**: Settings (Ctrl+,), and Contexts from keywords (the same window, opened on its Contexts tab; a catalog must be open).
 - **Help**: Help (F1), Check for updates, About.
 
 An entry that cannot act yet is greyed out: Watched folders, Show the catalog in its folder, Reset the filters and Saved
 filters need a catalog open, and the Index entries wait for a pass in progress to end.
+
+## The settings window
+
+`PreferencesDialog` is a window in tabs by theme, in this order: Language and appearance (language, appearance, font),
+Indexing (the place of new catalogs, the update of the index at start-up), Sidecars (which sidecar counts), Contexts (the keyword
+rules), Updates (the new-version check) and File manager (the right-click entry, hidden where it is not supported). Every
+choice is a plain control kept with OK; Cancel keeps nothing and gives the previous font back.
+
+## Contexts from keywords
+
+The **Contexts** tab of the settings (`ContextRulesEditor`) edits the keyword rules. It edits a `ContextRules` (see `API.md`)
+and shows what the engine answers for it: no figure is worked out in the window. **Settings, Contexts from keywords** opens
+the settings on that tab.
+
+- The list on the left is the rules, in order (a photo gets the context of the first rule that one of its keywords
+  matches). Add, Remove, Up and Down edit it; a double click renames a context.
+- The keywords of the selected rule are chosen in a drop-down list (a pop-up window with a search box, a box "only the keywords
+  no rule lists yet", and one box per keyword, most used first with the number of photos). It stays open while boxes are ticked and
+  closes when the pointer goes elsewhere. The list comes from `Engine::keywordUsage`, and each row says which other context
+  already has the keyword.
+- The panel on the right shows the contexts found with their photos, the photos with no context, the photos with keywords no
+  rule lists and the photos that match more than one rule: `count` on the context and the `keyword_rules` of `quality`. The
+  dialog tries the draft rules on an engine of its own, so the open catalog is not touched until OK.
+- A choice at the top sets which source comes first when a folder context file (`.morfphoto.json`) and the rules both give a
+  context.
+- OK of the settings window keeps the rules in the settings (the `contexts/rules` key, the JSON text of `contextRulesToJson`)
+  when they changed, and the main window hands them to the engine, then the filters and every tab are shown again. A context
+  without a name is refused before anything is kept. The rules are read at every start, so they apply to each catalog opened.
 
 ## New versions
 
@@ -224,6 +252,12 @@ panel (camera, lens, flag...) apply to both periods; the page below is still the
 the picture style and the compensation are read from the raw ExifTool tags kept in the catalog, so a catalog indexed with
 an older version must be indexed again in full to fill them. The files of a shot (RAW, JPEG or both) are told when the
 dataset is loaded, from the names in each folder.
+
+"Compare the contexts" (a second box under the first, off by default, enabled when the catalog holds contexts) shows the
+`profile_by_context` operation: first a sentence with the three cases (files with a context, with none, with one that could not
+be read) and the files that match more than one keyword rule, then a table with one column for the whole selection and one
+per context (the five with most shots; a note says how many are left out), and under it, for each context, the changes the
+engine states against the rest of the shots. The window words the figures and decides nothing: it never says what a context is.
 
 ## Data quality
 

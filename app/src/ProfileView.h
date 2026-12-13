@@ -40,6 +40,8 @@ private:
     QLabel* bLabel_ = nullptr;
     QLabel* toA_ = nullptr;
     QLabel* toB_ = nullptr;
+    QGroupBox* contexts_ = nullptr;  // the contexts compared on the page, side by side
+    QLabel* contextsNote_ = nullptr;
     QWidget* content_ = nullptr;
     QVBoxLayout* contentLayout_ = nullptr;
 };

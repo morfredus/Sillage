@@ -118,6 +118,16 @@ int main() {
     CHECK(pc["ok"].get<bool>() && pc["result"]["changes"].is_array() && pc["result"]["changes"].empty());
     CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"profile_changes","query_a":{"filters":{"year":{"to":"x"}}}})")), std::string("bad_request"));
 
+    // One profile per context: the whole selection, the three cases of a context, and one entry per context.
+    const json pbc = run(e, R"({"v":1,"op":"profile_by_context"})");
+    CHECK(pbc["ok"].get<bool>());
+    const json& pbcr = pbc["result"];
+    CHECK_EQ(pbcr["all"]["photos"].get<int>(), 6);
+    CHECK_EQ(pbcr["with_context"].get<int>() + pbcr["without_context"].get<int>() + pbcr["unreadable_context"].get<int>(), 6);
+    CHECK(pbcr["ambiguous"].is_number() && pbcr["contexts"].is_array());
+    for (const json& entry : pbcr["contexts"]) CHECK(entry["context"].is_string() && entry["profile"]["shots"].is_number() && entry["against_rest"].is_array());
+    CHECK_EQ(run(e, R"({"v":1,"op":"profile_by_context","query":{"filters":{"year":{"from":2021}}}})")["result"]["all"]["photos"].get<int>(), 3);
+
     // Count: how many photos, and how many have each piece of information.
     const json n = run(e, R"({"v":1,"op":"count"})");
     CHECK_EQ(n["result"]["total"].get<int>(), 6);
@@ -146,6 +156,58 @@ int main() {
         CHECK(!sillage::filterFromJson("{\"filters\":{\"no_such\":[]}}", untouched, &why) && !why.empty());
         CHECK(!sillage::filterFromJson("not json", untouched, &why));
         CHECK(untouched.yearFrom && *untouched.yearFrom == 1999);   // a refused text leaves the filter as it was
+    }
+
+    // Keyword rules: given as data, kept by the engine, read by every calculation, through JSON and through C++.
+    {
+        const std::string rulesJson = R"({"version":1,"priority":"keywords","rules":[
+            {"context":"Dogs","keywords":["Dog"]},{"context":"Outings","keywords":["PARK","walk"]}]})";
+        const json set = run(e, std::string(R"({"v":1,"op":"set_context_rules","rules":)") + rulesJson + "}");
+        CHECK(set["ok"].get<bool>());
+        CHECK_EQ(set["result"]["rules"].get<int>(), 2);
+        const json ctx = run(e, R"({"v":1,"op":"histogram","dim":"context"})");   // the first rule wins: photo 0 has dog and park
+        CHECK_EQ(ctx["result"]["known"].get<int>(), 4);
+        CHECK_EQ(ctx["result"]["rows"][0]["key"].get<std::string>(), std::string("Dogs"));
+        CHECK_EQ(ctx["result"]["rows"][0]["count"].get<int>(), 3);
+        CHECK_EQ(ctx["result"]["rows"][1]["key"].get<std::string>(), std::string("Outings"));
+        const json filtered = run(e, R"({"v":1,"op":"histogram","dim":"camera","query":{"filters":{"context":["Outings"]}}})");
+        CHECK_EQ(filtered["result"]["known"].get<int>(), 0);                        // its only photo has no camera
+        // The same rules read back, and the keywords with the context each one gives.
+        CHECK_EQ(run(e, R"({"v":1,"op":"context_rules"})")["result"]["rules"].size(), std::size_t(2));
+        const json use = run(e, R"({"v":1,"op":"keyword_usage"})");
+        CHECK_EQ(use["result"]["rows"][0]["keyword"].get<std::string>(), std::string("dog"));
+        CHECK_EQ(use["result"]["rows"][0]["photos"].get<int>(), 3);
+        CHECK_EQ(use["result"]["rows"][0]["context"].get<std::string>(), std::string("Dogs"));
+        CHECK_EQ(use["result"]["rows"][1]["context"].get<std::string>(), std::string("Outings"));
+        // The quality report says how many photos with keywords no rule lists: none here, then one when "park" is dropped.
+        const json q1 = run(e, R"({"v":1,"op":"quality"})");
+        CHECK(q1["result"]["keyword_rules"]["active"].get<bool>());
+        CHECK_EQ(q1["result"]["keyword_rules"]["with_keywords"].get<int>(), 4);
+        CHECK_EQ(q1["result"]["keyword_rules"]["unassociated"].get<int>(), 0);
+        CHECK_EQ(q1["result"]["keyword_rules"]["ambiguous"].get<int>(), 1);      // photo 0 has "dog" and "park", two rules
+        CHECK(run(e, R"({"v":1,"op":"set_context_rules","rules":{"rules":[{"context":"Dogs","keywords":["dog"]}]}})")["ok"].get<bool>());
+        CHECK_EQ(run(e, R"({"v":1,"op":"quality"})")["result"]["keyword_rules"]["unassociated"].get<int>(), 1);
+        // Rules set before a load apply to it, and a load keeps them.
+        CHECK(load(e)["ok"].get<bool>());
+        CHECK_EQ(run(e, R"({"v":1,"op":"histogram","dim":"context"})")["result"]["known"].get<int>(), 3);
+        // Wrong rules are refused with a code and change nothing.
+        CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"set_context_rules"})")), std::string("bad_request"));
+        CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"set_context_rules","rules":{"rules":[{"keywords":["a"]}]}})")), std::string("bad_request"));
+        CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"set_context_rules","rules":{"priority":"both"}})")), std::string("bad_request"));
+        CHECK_EQ(run(e, R"({"v":1,"op":"context_rules"})")["result"]["rules"].size(), std::size_t(1));
+        // The fromText form and the text a program keeps in its configuration agree.
+        sillage::ContextRules fromText;
+        std::string why;
+        CHECK(sillage::contextRulesFromJson(rulesJson, fromText, &why) && why.empty());
+        CHECK(fromText.keywordsFirst && fromText.rules.size() == 2 && fromText.rules[1].keywords.size() == 2);
+        sillage::ContextRules again;
+        CHECK(sillage::contextRulesFromJson(sillage::contextRulesToJson(fromText), again));
+        CHECK_EQ(sillage::contextRulesToJson(again), sillage::contextRulesToJson(fromText));
+        CHECK(!sillage::contextRulesFromJson("{\"priority\":\"x\"}", fromText, &why) && !why.empty());
+        CHECK(fromText.rules.size() == 2);                       // a refused text leaves the rules as they were
+        e.setContextRules({});                                // no rule: the folder contexts again, none in this dataset
+        CHECK_EQ(run(e, R"({"v":1,"op":"histogram","dim":"context"})")["result"]["known"].get<int>(), 0);
+        CHECK(!run(e, R"({"v":1,"op":"quality"})")["result"]["keyword_rules"]["active"].get<bool>());
     }
     return TEST_RESULT();
 }

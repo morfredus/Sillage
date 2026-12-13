@@ -66,6 +66,7 @@ add_library(sillage_window STATIC
     src/FolderPicker.cpp
     src/FoldersDialog.cpp
     src/PreferencesDialog.cpp
+    src/ContextRulesEditor.cpp
     src/AboutDialog.cpp
     src/HelpWindow.cpp
     src/HelpShots.cpp

@@ -75,7 +75,11 @@ comes back is the same, and selects the same photos.
 | `compare` | `query_a`, `query_b` | `a` and `b`, two summaries calculated the same way |
 | `profile` | `query` | the practice of the photographer, see below |
 | `profile_changes` | `query_a`, `query_b` | `changes`: what moved in the practice from `query_a` to `query_b`, see below |
-| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`) and `groups` (`group`, `fields`, `complete`, `empty`) |
+| `profile_by_context` | `query` | the profile of the selection and one per context, with what sets each apart from the rest, see below |
+| `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`), `groups` (`group`, `fields`, `complete`, `empty`) and `keyword_rules` (see below) |
+| `set_context_rules` | `rules` | `rules`: how many; the keyword rules of the engine are replaced (works without a dataset), a refused text changes nothing |
+| `context_rules` | - | the rules the engine holds, in the form `set_context_rules` takes |
+| `keyword_usage` | `query` | `rows` of `{keyword, photos, context}`: the keywords of the photos as written, most used first, with the context the rules give each (empty when no rule lists it) |
 
 Measures: `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
 `median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
@@ -130,6 +134,24 @@ The engine never names a temperament: it reports what the metadata shows and lea
 exposure mode, the picture style and the compensation come from the shooting data of the files; a catalog indexed
 before they were asked must be indexed again in full to fill them.
 
+### Profile by context
+
+A library can hold several practices side by side, and one profile for all of them describes none. `profile_by_context`
+(`Engine::profilesByContext` in C++, `sillage-cli profile-by-context`) returns, for the selection of `query`:
+
+- `all`: the `profile` of the whole selection;
+- `with_context`, `without_context` and `unreadable_context`: how many files of the selection have a context, have none
+  (absent) and have one that could not be read (unusable), so that no figure looks more exact than the data;
+- `ambiguous`: how many files match the keywords of more than one rule (they carry the context of the first rule); 0 when
+  no rules were applied;
+- `contexts`: one entry per context, the one with most shots first and equal counts in name order, each with `context`
+  (the name), `profile` (the `profile` of its files) and `against_rest`: what moved from the rest of the selection
+  (`before`) to this context (`after`), in the form of `profile_changes` and under the same rule (stated only when both
+  sides stand on at least 30 shots).
+
+The engine never says what a context is, professional or personal for instance: the names come from the folder files or from
+the keyword rules the person wrote. The other filters of the query apply to every profile.
+
 ### Quality
 
 `quality` says, for the selected photos, how much of each field is really there, in the three states of
@@ -146,6 +168,32 @@ have none. In `development`, an empty photo is one that no sidecar or catalog sa
 rating of 0 means "not rated" and is read as absent, never as a rating of zero. Use it to say on how many photos a statistic stands
 before showing it.
 
+### Contexts from keywords
+
+The `context` dimension can follow the keywords the photos already carry, through rules the host gives to the engine. A rule
+says "these keywords give this context"; a photo gets the context of the first rule (in the order of the list) that one of
+its keywords matches, so a photo has one context and nothing is counted twice. Keywords stay a dimension of their own. A
+keyword is compared without regard to case, accents or spacing (`Street`, `street`, `Rue`/`rue`), and its spelling is never
+changed.
+
+```
+{"version": 1, "priority": "keywords",
+ "rules": [{"context": "Trips", "keywords": ["Voyage", "Vacances", "Week-end"]},
+           {"context": "Street", "keywords": ["street photography", "rue"]}]}
+```
+
+- `priority` says which source gives the context when both have one: `keywords` (the default) or `folder`, the context file
+  of the folder (`.morfphoto.json`). The other source fills the photos the first one says nothing about. With no rule, the
+  context is the one of the folder files.
+- The rules are kept by the engine across loads and replaced as a whole. The host stores them in its configuration;
+  `contextRulesToJson` and `contextRulesFromJson` write and read that text in C++.
+- A photo with unknown keywords (or a sidecar nobody could read) has no context from the keywords, and a photo whose keywords
+  no rule lists has none either: that is no error, it keeps its keywords. `quality` says how much of it there is, in
+  `keyword_rules`: `active`, `with_keywords` (photos that carry keywords), `unassociated` (of those, how many have no keyword
+  that a rule lists) and `ambiguous` (how many have keywords of more than one rule: the first rule gave them their context).
+- `keyword_usage` is what a window needs to build the rules: the keywords of the catalog, how many photos carry each, and
+  the context each gives.
+
 ## Command line
 
 ```
@@ -153,12 +201,14 @@ sillage-cli histogram --dataset photos.json --dim lens --filter rejected=false -
 sillage-cli matrix --dataset photos.json --rows year --cols file_type --measure median_iso
 sillage-cli summary --dataset photos.json --filter focal_length=33:60
 sillage-cli quality --dataset photos.json --from 2020
+sillage-cli keyword-usage --catalog catalog.db --context-rules rules.json
 sillage-cli serve --stdio --dataset photos.json
 sillage-cli count --catalog catalog.db
 sillage-cli index catalog.db --root D:/Photos --folder D:/Photos/2024 --provider xmp
 ```
 
-`--catalog` reads the photos straight from a catalog (Sillage's or morfPhoto's) instead of a JSON dataset. `index` is not an
+`--catalog` reads the photos straight from a catalog (Sillage's or morfPhoto's) instead of a JSON dataset. `--context-rules FILE` gives
+the keyword rules (a JSON file, see above) to every analysis command. `index` is not an
 engine operation: it fills a catalog (see `INDEXING.md`) and prints its counts.
 
 Each command builds one request and prints the `result`; `--raw` prints the whole response. Exit code

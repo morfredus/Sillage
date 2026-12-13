@@ -2,6 +2,7 @@
 #include "ProfileView.h"
 
 #include <algorithm>
+#include <functional>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
@@ -154,27 +155,32 @@ QString leaderOf(const std::vector<GearSpan>& gear) {
     return gear.empty() ? plain("no data") : QString::fromStdString(gear.front().label).toHtmlEscaped();
 }
 
-// The two periods side by side: the figures of the page that make sense to put next to each other.
-QString periodTable(const QString& nameA, const Profile& a, const QString& nameB, const Profile& b) {
-    const auto row = [](const QString& label, const QString& x, const QString& y) {
-        return QStringLiteral("<tr><td>%1</td><td align=right>&nbsp;%2</td><td align=right>&nbsp;&nbsp;%3</td></tr>").arg(label, x, y);
+// Profiles side by side (two periods, or the contexts): the figures of the page that make sense to put next to each other.
+using Column = std::pair<QString, const Profile*>;
+
+QString profileTable(const std::vector<Column>& columns) {
+    const auto row = [&columns](const QString& label, const std::function<QString(const Profile&)>& cell) {
+        QString html = QStringLiteral("<tr><td>%1</td>").arg(label);
+        for (const Column& c : columns) html += QStringLiteral("<td align=right>&nbsp;&nbsp;%1</td>").arg(cell(*c.second));
+        return html + QStringLiteral("</tr>");
     };
     const auto mode = [](const Profile& p) {
         return p.exposureProgram.rows.empty() ? plain("no data") : categoryLabel(Dim::ExposureProgram, p.exposureProgram.rows.front().label);
     };
-    QString html = QStringLiteral("<table cellspacing=2><tr><td></td><td align=right><b>&nbsp;%1</b></td><td align=right><b>&nbsp;&nbsp;%2</b></td></tr>")
-                       .arg(nameA.toHtmlEscaped(), nameB.toHtmlEscaped());
-    html += row(plain("Shots"), count(a.shots), count(b.shots));
-    html += row(plain("Focal length (35 mm equivalent)"), statLabel(Measure::MedianFocalLength35, a.focalLength35), statLabel(Measure::MedianFocalLength35, b.focalLength35));
-    html += row(plain("Aperture"), statLabel(Measure::MedianAperture, a.aperture), statLabel(Measure::MedianAperture, b.aperture));
-    html += row(plain("Shutter speed"), statLabel(Measure::MedianShutterSpeed, a.shutterSpeed), statLabel(Measure::MedianShutterSpeed, b.shutterSpeed));
-    html += row(plain("ISO"), statLabel(Measure::MedianIso, a.iso), statLabel(Measure::MedianIso, b.iso));
-    html += row(plain("Most used camera"), leaderOf(a.cameras), leaderOf(b.cameras));
-    html += row(plain("Most used lens"), leaderOf(a.lenses), leaderOf(b.lenses));
-    html += row(plain("Most used exposure mode"), mode(a), mode(b));
-    html += row(plain("Edited"), percent(a.edited), percent(b.edited));
-    html += row(plain("Rejected"), percent(a.rejected), percent(b.rejected));
-    html += row(plain("Average rating"), statLabel(Measure::AverageRating, a.rating), statLabel(Measure::AverageRating, b.rating));
+    QString html = QStringLiteral("<table cellspacing=2><tr><td></td>");
+    for (const Column& c : columns) html += QStringLiteral("<td align=right><b>&nbsp;&nbsp;%1</b></td>").arg(c.first.toHtmlEscaped());
+    html += QStringLiteral("</tr>");
+    html += row(plain("Shots"), [](const Profile& p) { return count(p.shots); });
+    html += row(plain("Focal length (35 mm equivalent)"), [](const Profile& p) { return statLabel(Measure::MedianFocalLength35, p.focalLength35); });
+    html += row(plain("Aperture"), [](const Profile& p) { return statLabel(Measure::MedianAperture, p.aperture); });
+    html += row(plain("Shutter speed"), [](const Profile& p) { return statLabel(Measure::MedianShutterSpeed, p.shutterSpeed); });
+    html += row(plain("ISO"), [](const Profile& p) { return statLabel(Measure::MedianIso, p.iso); });
+    html += row(plain("Most used camera"), [](const Profile& p) { return leaderOf(p.cameras); });
+    html += row(plain("Most used lens"), [](const Profile& p) { return leaderOf(p.lenses); });
+    html += row(plain("Most used exposure mode"), mode);
+    html += row(plain("Edited"), [](const Profile& p) { return percent(p.edited); });
+    html += row(plain("Rejected"), [](const Profile& p) { return percent(p.rejected); });
+    html += row(plain("Average rating"), [](const Profile& p) { return statLabel(Measure::AverageRating, p.rating); });
     return html + QStringLiteral("</table>");
 }
 
@@ -208,6 +214,17 @@ ProfileView::ProfileView(QWidget* parent) : QWidget(parent) {
     outer->addWidget(periods_);
     connect(periods_, &QGroupBox::toggled, this, [this] { refresh(); });
     for (QComboBox* box : {aFrom_, aTo_, bFrom_, bTo_}) connect(box, &QComboBox::activated, this, [this] { refresh(); });
+    // The contexts side by side: off until asked too. It needs contexts in the catalog.
+    contexts_ = new QGroupBox;
+    contexts_->setCheckable(true);
+    contexts_->setChecked(false);
+    contextsNote_ = new QLabel;
+    contextsNote_->setWordWrap(true);
+    contextsNote_->setForegroundRole(QPalette::PlaceholderText);
+    auto* contextsLayout = new QVBoxLayout(contexts_);
+    contextsLayout->addWidget(contextsNote_);
+    outer->addWidget(contexts_);
+    connect(contexts_, &QGroupBox::toggled, this, [this] { refresh(); });
     retranslate();
     auto* area = new QScrollArea;
     area->setWidgetResizable(true);
@@ -223,6 +240,7 @@ void ProfileView::show(const Engine* engine, const Filter& filter) {
     engine_ = engine;
     filter_ = filter;
     fillYears();   // the catalog may have changed under the same engine (an indexing pass ended): the years are read again
+    contexts_->setEnabled(engine_ && engine_->count(Filter{}, Dim::Context).known > 0);
     refresh();
 }
 
@@ -263,6 +281,9 @@ void ProfileView::retranslate() {
     bLabel_->setText(tr("Period B:"));
     toA_->setText(tr("to"));
     toB_->setText(tr("to"));
+    contexts_->setTitle(tr("Compare the contexts"));
+    contextsNote_->setText(tr("The practice of each context next to the others, and what sets each one apart from the rest of the shots. "
+                              "Contexts come from the folder files or from the keyword rules (Settings, Contexts)."));
 }
 
 void ProfileView::changeEvent(QEvent* event) {
@@ -299,12 +320,38 @@ void ProfileView::refresh() {
         const Filter fa = periodFilter(aFrom_, aTo_), fb = periodFilter(bFrom_, bTo_);
         const Profile pa = engine_->profile(fa), pb = engine_->profile(fb);
         add(heading(tr("Two periods")));
-        add(text(periodTable(rangeLabel(fa), pa, rangeLabel(fb), pb)));
+        add(text(profileTable({{rangeLabel(fa), &pa}, {rangeLabel(fb), &pb}})));
         QStringList lines;
         for (const ProfileChange& c : compareProfiles(pa, pb)) lines << QStringLiteral("&bull; ") + sentence(c);
         add(text(lines.isEmpty() ? tr("No figure moves enough between the two periods to be stated.") : lines.join(QStringLiteral("<br>"))));
         add(text(tr("A figure is stated only when both periods stand on at least 30 shots: a median that differs, a most used item that changed, "
                     "or a share that moved by five points or more. The other filters of the panel apply to both periods."), true));
+    }
+
+    // The contexts side by side, when asked: one profile each, and what sets each apart from the rest
+    if (contexts_->isChecked() && contexts_->isEnabled()) {
+        const ProfilesByContext r = engine_->profilesByContext(filter_);
+        add(heading(tr("Contexts side by side")));
+        add(text(tr("Of the %1 files, %2 have a context, %3 have none and %4 have one that could not be read. %5 files match the keywords of more than "
+                    "one rule: the first rule decided.")
+                     .arg(count(r.all.photos), count(r.withContext), count(r.withoutContext), count(r.unreadableContext), count(r.ambiguous))));
+        constexpr std::size_t kColumns = 5;   // a wider table does not fit the page
+        std::vector<Column> columns = {{tr("All"), &r.all}};
+        for (std::size_t i = 0; i < r.contexts.size() && i < kColumns; ++i) columns.push_back({QString::fromStdString(r.contexts[i].context), &r.contexts[i].profile});
+        add(text(profileTable(columns)));
+        if (r.contexts.size() > kColumns)
+            add(text(tr("The %1 contexts with the fewest shots are not in the table.").arg(count(r.contexts.size() - kColumns)), true));
+        QStringList blocks;
+        for (const ContextProfile& c : r.contexts) {
+            if (c.againstRest.empty()) continue;
+            QStringList lines;
+            for (const ProfileChange& change : c.againstRest) lines << QStringLiteral("&bull; ") + sentence(change);
+            blocks << QStringLiteral("<b>%1</b>, %2<br>%3").arg(QString::fromStdString(c.context).toHtmlEscaped(), tr("compared with the other shots:"), lines.join(QStringLiteral("<br>")));
+        }
+        add(text(blocks.isEmpty() ? tr("No figure moves enough between a context and the rest of the shots to be stated.") : blocks.join(QStringLiteral("<br><br>"))));
+        add(text(tr("A figure is stated only when the context and the rest each stand on at least 30 shots: a median that differs, a most used item "
+                    "that changed, or a share that moved by five points or more. The other filters of the panel apply to every column. "
+                    "The engine never says what a context is: the names are yours."), true));
     }
 
     // What the figures say

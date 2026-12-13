@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <functional>
+#include <iterator>
+#include <map>
 #include <set>
 #include <unordered_map>
 
@@ -977,6 +979,37 @@ std::vector<ProfileChange> compareProfiles(const Profile& before, const Profile&
     return out;
 }
 
+ProfilesByContext profilesByContext(const Dataset& data, const Selection& sel) {
+    ProfilesByContext out;
+    out.all = profile(data, sel);
+    std::map<int, Selection> rowsOf;
+    for (const std::uint32_t i : sel) {
+        switch (data.context.state(i)) {
+            case State::Known:
+                ++out.withContext;
+                rowsOf[data.context.code(i)].push_back(i);
+                break;
+            case State::Absent: ++out.withoutContext; break;
+            case State::Unusable: ++out.unreadableContext; break;
+        }
+        if (data.keywordRules && data.keywordAmbiguous.known(i) && data.keywordAmbiguous.value(i)) ++out.ambiguous;   // the column exists only with rules
+    }
+    for (const auto& [code, rows] : rowsOf) {
+        // A selection and its parts are both in dataset order, so the rest is what the two have not in common.
+        Selection rest;
+        std::set_difference(sel.begin(), sel.end(), rows.begin(), rows.end(), std::back_inserter(rest));
+        ContextProfile c;
+        c.context = data.context.dictionary()[static_cast<std::size_t>(code)];
+        c.profile = profile(data, rows);
+        c.againstRest = compareProfiles(profile(data, rest), c.profile);
+        out.contexts.push_back(std::move(c));
+    }
+    std::sort(out.contexts.begin(), out.contexts.end(), [](const ContextProfile& a, const ContextProfile& b) {
+        return a.profile.shots != b.profile.shots ? a.profile.shots > b.profile.shots : a.context < b.context;
+    });
+    return out;
+}
+
 Quality quality(const Dataset& data, const Selection& sel) {
     // One entry per field: its name, its group and how to read its state on a row. The order is part of
     // the contract (a report is compared from one day to the next).
@@ -1041,6 +1074,15 @@ Quality quality(const Dataset& data, const Selection& sel) {
         }
     }
     for (FieldQuality& f : q.fields) f.knownRate = q.photos > 0 ? static_cast<double>(f.known) / static_cast<double>(q.photos) : 0.0;
+    q.keywordRules = d.keywordRules;
+    if (d.keywordRules) {
+        for (const std::uint32_t row : sel) {
+            if (!d.keywords.known(row) || d.keywords.codes(row).empty()) continue;
+            ++q.photosWithKeywords;
+            if (!d.keywordContext.known(row)) ++q.keywordsUnassociated;
+            if (d.keywordAmbiguous.known(row) && d.keywordAmbiguous.value(row)) ++q.keywordsAmbiguous;
+        }
+    }
     return q;
 }
 

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "sillage/analysis.h"
+#include "sillage/context_rules.h"
 
 namespace sillage {
 
@@ -23,12 +24,23 @@ struct LoadReport {
 std::string filterToJson(const Filter& filter);
 bool filterFromJson(const std::string& text, Filter& out, std::string* error = nullptr);
 
+// The keyword rules as JSON (see docs/en/API.md): what a program keeps in its configuration. `contextRulesFromJson` returns
+// false and a message when the text is not valid; `out` is then untouched.
+std::string contextRulesToJson(const ContextRules& rules);
+bool contextRulesFromJson(const std::string& text, ContextRules& out, std::string* error = nullptr);
+
 class Engine {
 public:
     // Incremented only when the JSON contract breaks; additions keep the same version.
     static constexpr int kApiVersion = 1;
 
     void load(DatasetPtr data);
+    // The keyword rules that give the `context` dimension (see context_rules.h). They are kept across loads: set them
+    // before or after a dataset, every calculation reads the context they give.
+    void setContextRules(ContextRules rules);
+    const ContextRules& contextRules() const { return rules_; }
+    // The keywords of the photos, with the context each one gives, most used first.
+    std::vector<KeywordUse> keywordUsage(const Filter& filter) const;
     LoadReport loadDatasetJson(std::string_view text);
     DatasetPtr dataset() const { return data_; }
 
@@ -43,12 +55,17 @@ public:
     Profile profile(const Filter& filter) const;
     // What moved in the practice between two sets of shots (see `ProfileChange`).
     std::vector<ProfileChange> profileChanges(const Filter& before, const Filter& after) const;
+    // The profile of the selection and one per context, with what sets each apart from the rest (see `ProfilesByContext`).
+    ProfilesByContext profilesByContext(const Filter& filter) const;
 
     // JSON operations: one request in, one response out, never an exception. See docs/en/API.md.
     std::string call(std::string_view requestJson);
 
 private:
-    DatasetPtr data_;
+    void derive();
+    DatasetPtr source_;  // as loaded
+    DatasetPtr data_;    // source_ with the rules applied: what every calculation reads
+    ContextRules rules_;
 };
 
 }  // namespace sillage

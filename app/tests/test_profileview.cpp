@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
-// The profile page: the two periods are off until asked; once asked, the page shows both side by side and says what moved,
-// every figure coming from the engine.
+// The profile page: the two periods and the contexts are off until asked; once asked, the page shows them side by side and says
+// what moved, every figure coming from the engine.
 #include <QApplication>
 #include <QComboBox>
 #include <QGroupBox>
@@ -77,5 +77,36 @@ int main(int argc, char** argv) {
     boxes[0]->setCurrentIndex(1);
     boxes[0]->activated(1);
     CHECK(allText(view).contains("2022-2024") || allText(view).contains("2022"));
+
+    // The contexts: a catalog with none cannot compare them; with two, they are off until asked, then side by side, each set
+    // against the rest of the shots.
+    CHECK_EQ(view.findChildren<QGroupBox*>().size(), 2);
+    CHECK(!view.findChildren<QGroupBox*>()[1]->isEnabled());
+    DatasetBuilder withContexts;
+    for (int i = 0; i < 40; ++i) {
+        Photo w = shot("2024-05-04 10:00:00", "Cam A", 70, 5.6);
+        w.context = Value<std::string>::known("Work");
+        withContexts.add(w);
+    }
+    for (int i = 0; i < 40; ++i) {
+        Photo l = shot("2024-06-04 10:00:00", "Cam A", 35, 2.0);
+        l.context = Value<std::string>::known("Leisure");
+        withContexts.add(l);
+    }
+    for (int i = 0; i < 5; ++i) withContexts.add(shot("2024-07-04 10:00:00", "Cam A", 50, 2.8));   // no context
+    Engine two;
+    two.load(withContexts.build());
+    ProfileView sides;
+    sides.show(&two, Filter{});
+    QGroupBox* contexts = sides.findChildren<QGroupBox*>()[1];
+    CHECK(contexts->isCheckable() && contexts->isEnabled() && !contexts->isChecked());
+    CHECK(!allText(sides).contains("Contexts side by side"));   // off until asked
+    contexts->setChecked(true);
+    const QString side = allText(sides);
+    CHECK(side.contains("Contexts side by side"));
+    CHECK(side.contains("80 have a context, 5 have none"));
+    CHECK(side.contains("Work") && side.contains("Leisure"));
+    CHECK(side.contains("compared with the other shots"));
+    CHECK(side.contains("goes from"));                          // the focal length and the aperture differ from the rest
     return 0;
 }

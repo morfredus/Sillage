@@ -4,20 +4,27 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QFont>
+#include <QFontDatabase>
 #include <QGroupBox>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTabWidget>
 
 #include "AboutDialog.h"
 #include "CatalogLocation.h"
+#include "ContextRulesEditor.h"
 #include "FoldersDialog.h"
 #include "IndexDialog.h"
 #include "IndexStrip.h"
 #include "Languages.h"
 #include "MainWindow.h"
 #include "PreferencesDialog.h"
+#include "sillage/catalog.h"
+#include "sillage/database.h"
 
 namespace sillage::app {
 
@@ -35,7 +42,22 @@ int save(QWidget& widget, const QString& file, int& written) {
 
 }  // namespace
 
+// The screenshots are taken on a platform with no screen (offscreen), whose "Sans Serif" can resolve to a condensed
+// face: the pictures would show stretched letters. A common family is named instead, so they look like the program does.
+static void useReadableFont() {
+    const QStringList families = QFontDatabase::families();
+    for (const char* name : {"Segoe UI", "Noto Sans", "DejaVu Sans", "Liberation Sans", "Arial"}) {
+        if (families.contains(QLatin1String(name))) {
+            QFont font{QLatin1String(name)};
+            font.setPointSize(9);
+            QApplication::setFont(font);
+            return;
+        }
+    }
+}
+
 int takeHelpShots(const QString& catalog, const QString& outputDir) {
+    useReadableFont();
     int written = 0;
     for (const Language& language : availableLanguages()) {
         applyLanguage(language.code);
@@ -63,6 +85,14 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                     QApplication::processEvents();   // the page is rebuilt: let it be laid out before the picture
                     save(window, QDir(dir).filePath(QStringLiteral("periods.png")), written);
                     box->setChecked(false);
+                }
+                // The same page with the contexts side by side: the second box.
+                const auto boxes = tabs->widget(2)->findChildren<QGroupBox*>();
+                if (boxes.size() > 1 && boxes[1]->isEnabled()) {
+                    boxes[1]->setChecked(true);
+                    QApplication::processEvents();
+                    save(window, QDir(dir).filePath(QStringLiteral("profile-contexts.png")), written);
+                    boxes[1]->setChecked(false);
                 }
             }
             // The band under every tab, with a pass in progress: the whole pass and, below, the folder in hand.
@@ -93,11 +123,37 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             save(index, QDir(dir).filePath(QStringLiteral("index.png")), written);
         }
         {
+            // The rules screen, with the rules a person could write for the keywords of the made-up catalog, and its list of keywords open.
+            const bool french = language.code == QLatin1String("fr");
+            ContextRules rules;
+            rules.rules = {{french ? "Rue" : "Street", {"street", "night"}}, {french ? "Voyage" : "Travel", {"travel", "landscape"}}};
+            Engine engine;
+            std::string error;
+            if (auto db = Database::open(catalog.toStdString(), Database::Mode::ReadOnly, &error)) {
+                // The made-up catalog has context files in its folders: the picture is of the keyword rules alone, so those are left out.
+                auto photos = std::make_shared<Dataset>(*loadDataset(*db).dataset);
+                DictColumn none;
+                for (std::size_t i = 0; i < photos->rows(); ++i) none.push(Value<std::string>::absent());
+                photos->context = none;
+                photos->folderContext = none;
+                engine.load(photos);
+            }
+            engine.setContextRules(rules);
+            PreferencesDialog settings(nullptr, {}, &engine);
+            settings.showContexts();
+            settings.resize(880, 640);
+            save(settings, QDir(dir).filePath(QStringLiteral("contexts.png")), written);
+            for (QPushButton* b : settings.findChildren<QPushButton*>())
+                if (b->objectName() == QLatin1String("pickKeywords")) b->click();
+            if (auto* list = settings.findChild<QListWidget*>(QStringLiteral("keywords"))) save(*list->window(), QDir(dir).filePath(QStringLiteral("keywords.png")), written);
+        }
+        {
             PreferencesDialog settings;
             // The picture shows the entry on, whatever the state of the machine that takes it.
             for (QCheckBox* box : settings.findChildren<QCheckBox*>()) {
                 if (box->text().contains(QStringLiteral("right-click")) || box->text().contains(QStringLiteral("clic droit"))) box->setChecked(true);
             }
+            settings.resize(880, 340);   // the first page is short: the picture does not show an empty window
             save(settings, QDir(dir).filePath(QStringLiteral("settings.png")), written);
         }
         {
