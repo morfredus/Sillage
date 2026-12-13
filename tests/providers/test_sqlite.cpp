@@ -127,6 +127,22 @@ int main() {
         CHECK(!loadDataset(*empty).error.empty());   // no catalog in it
     }
 
+    // A write that fails is counted, and never mistaken for a success: no stale row id comes back as the id of a new row
+    {
+        auto db = Database::open((dir / "refused.db").string(), Database::Mode::ReadWrite, &err);
+        CHECK(db && db->migrate(&err));
+        { Catalog cat(*db); CHECK(cat.addFolder("/p/a", "/p", "", true, "t") > 0); CHECK_EQ(cat.failedWrites(), 0); }
+        auto ro = Database::open((dir / "refused.db").string(), Database::Mode::ReadOnly, &err);
+        CHECK(ro != nullptr);
+        Catalog cat(*ro);
+        CHECK_EQ(cat.addFolder("/p/other", "/p", "", true, "t"), 0);   // the insert is refused: not the id of an earlier insert
+        CHECK_EQ(cat.startRun("full", "test", "t"), 0);
+        CHECK(cat.failedWrites() >= 2 && !cat.error().empty());
+        cat.touchSeen(1, "t");
+        CHECK(cat.failedWrites() >= 3);
+        CHECK_EQ(cat.addFolder("/p/a", "/p", "", true, "t") > 0 ? 1 : 0, 1);   // an existing folder is still found without a write
+    }
+
     // Folders: listed, set aside softly, watched again
     {
         auto db = Database::open((dir / "folders.db").string(), Database::Mode::ReadWrite, &err);

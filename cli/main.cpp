@@ -112,7 +112,10 @@ int runIndexCommand(const std::vector<std::string>& args) {
         std::string root = options.roots.front();
         for (const std::string& r : options.roots)
             if (sillage::isWithinRoots(folder, {r})) { root = r; break; }
-        catalog.addFolder(folder, root, "", true, "");
+        if (catalog.addFolder(folder, root, "", true, "") == 0) {
+            std::cerr << "sillage-cli: cannot add " << folder << ": " << catalog.error() << "\n";
+            return 1;
+        }
     }
     if (options.roots.empty()) {
         // No root given: the roots of the folders already in the catalog.
@@ -133,7 +136,7 @@ int runIndexCommand(const std::vector<std::string>& args) {
         return 1;
     }
     std::cout << json{{"state", r.state}, {"seen", r.counts.seen}, {"created", r.counts.created}, {"updated", r.counts.updated},
-                      {"missing", r.counts.missing}, {"unavailable", r.counts.unavailable}, {"errors", r.counts.errors}}.dump(2) << "\n";
+                      {"missing", r.counts.missing}, {"unavailable", r.counts.unavailable}, {"errors", r.counts.errors}, {"write_failures", r.writeFailures}}.dump(2) << "\n";
     return r.state == "done" ? 0 : 1;
 }
 

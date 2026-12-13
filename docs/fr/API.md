@@ -44,6 +44,7 @@ Une requête est un objet JSON, une réponse est un objet JSON, sur une seule li
 | `filters.year` | une liste d'années, ou une période `{"from":2020,"to":2022}` |
 | `filters.<dimension numérique>` | une liste de plages `{"min":33,"max":60}`, bornes incluses |
 | `excluded_cameras`, `owned_cameras` | boîtiers écartés de la pratique, boîtiers possédés ; une photo sans boîtier connu n'est jamais écartée par l'un ni l'autre |
+| `drop_unknown_camera` | `true` avec `owned_cameras` : les photos sans boîtier connu sont écartées aussi, donc seules restent les photos d'un boîtier possédé (`false` par défaut) |
 
 Les choix sont des libellés (texte, entiers, `true` ou `false`) : une requête écrite pour un jeu de
 données se lit pareil sur un autre. Un filtre mal orthographié est une erreur, jamais un filtre vide.
@@ -59,7 +60,7 @@ Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `yea
 | `describe` | - | `api_version`, `engine_version`, `loaded`, `rows`, les dimensions, mesures et opérations |
 | `load` | `dataset` (la forme colonnaire) | `rows`, `warnings` ; un jeu refusé laisse le précédent en place |
 | `count` | `query` | `total`, et par dimension combien de photos ont l'information |
-| `histogram` | `query`, `dim`, `ranges` facultatif | `total`, `known`, `absent`, `unusable`, `rows` de `{key, count}` (avec `min`, `max` pour les tranches numériques) |
+| `histogram` | `query`, `dim`, `ranges` facultatif | `total`, `known`, `absent`, `unusable`, `outside` (valeurs connues dans aucune tranche), `rows` de `{key, count}` (avec `min`, `max` pour les tranches numériques) |
 | `matrix` | `query`, `rows`, `cols`, `measure` facultatif | `rows`, `cols`, `cells[ligne][colonne]` de `{photos, value, known, total}`, `classified`, `unclassified` |
 | `summary` | `query` | médianes, taux, note moyenne, et focales, objectifs, mots-clés, logiciels, étiquettes les plus fréquents |
 | `compare` | `query_a`, `query_b` | `a` et `b`, deux résumés calculés de la même façon |

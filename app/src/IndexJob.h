@@ -34,9 +34,10 @@ struct IndexProgressInfo {
 };
 
 struct IndexSummary {
-    QString state;  // "done", "interrupted" or "failed"
+    QString state;  // "done", "interrupted", "incomplete" (writes to the catalog failed) or "failed"
     QString error;  // why it failed to start
     int seen = 0, created = 0, updated = 0, missing = 0, unavailable = 0, errors = 0;
+    int writeFailures = 0;  // writes to the catalog that failed (they are in `errors` too)
     bool cancelled = false;  // the person stopped it (state is then "interrupted")
 };
 

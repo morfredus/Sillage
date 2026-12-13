@@ -100,6 +100,10 @@ Filter readQuery(const json& q) {
         const json& v = entry.value();
         if (key == "excluded_cameras") f.excludedCameras = readStrings(v, key);
         else if (key == "owned_cameras") f.ownedCameras = readStrings(v, key);
+        else if (key == "drop_unknown_camera") {
+            if (!v.is_boolean()) fail("bad_request", key + " must be true or false");
+            f.dropUnknownCamera = v.get<bool>();
+        }
         else if (key == "filters") {
             if (!v.is_object()) fail("bad_request", "filters must be an object");
             for (const auto& fe : v.items()) {
@@ -148,7 +152,7 @@ json rowsJson(const std::vector<CountRow>& rows) {
 }
 
 json countsJson(const Counts& c) {
-    return {{"total", c.total}, {"known", c.known}, {"absent", c.absent}, {"unusable", c.unusable}, {"rows", rowsJson(c.rows)}};
+    return {{"total", c.total}, {"known", c.known}, {"absent", c.absent}, {"unusable", c.unusable}, {"outside", c.outside}, {"rows", rowsJson(c.rows)}};
 }
 
 json summaryJson(const Summary& s) {

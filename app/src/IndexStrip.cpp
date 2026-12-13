@@ -169,7 +169,10 @@ void IndexStrip::onFinished(const IndexSummary& s) {
     if (s.state == QLatin1String("failed")) {
         lastResult_ = tr("The indexing could not start: %1").arg(s.error);
     } else {
-        lastResult_ = s.cancelled ? tr("Stopped. ") : (s.state == QLatin1String("done") ? QString() : tr("Interrupted: a source became unavailable. "));
+        if (s.cancelled) lastResult_ = tr("Stopped. ");
+        else if (s.state == QLatin1String("incomplete")) lastResult_ = tr("Incomplete: %1 writes to the catalog failed (disk full, or the catalog is locked by another program). ").arg(locale.toString(s.writeFailures));
+        else if (s.state != QLatin1String("done")) lastResult_ = tr("Interrupted: a source became unavailable. ");
+        else lastResult_.clear();
         lastResult_ += tr("%1 photos seen, %2 new, %3 updated, %4 gone, %5 errors.")
                            .arg(locale.toString(s.seen), locale.toString(s.created), locale.toString(s.updated), locale.toString(s.missing), locale.toString(s.errors));
     }

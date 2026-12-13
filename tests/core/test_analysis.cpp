@@ -82,9 +82,17 @@ int main() {
     CHECK_EQ(foc.rows[1].label, std::string("35 mm"));
     CHECK_EQ(foc.rows[1].count, 2u);
     CHECK(foc.rows[1].range.has_value());
+    CHECK_EQ(foc.outside, 0u);
     const Counts iso = histogram(*ds, all, NumDim::Iso);
     CHECK_EQ(iso.unusable, 1u);
     CHECK_EQ(iso.known, 0u);
+    // A known value that fits no bucket is counted as such, and appears in no row: the rows add up to known - outside.
+    const Counts narrow = histogram(*ds, all, NumDim::FocalLength, {{30, 40, "mid"}});
+    CHECK_EQ(narrow.known, 4u);
+    CHECK_EQ(narrow.outside, 2u);  // 24 and 50 mm
+    std::size_t inRows = 0;
+    for (const CountRow& r : narrow.rows) inRows += r.count;
+    CHECK_EQ(inRows + narrow.outside, narrow.known);
 
     // Filter: OR inside a dimension, AND between dimensions.
     Filter f;
@@ -118,6 +126,10 @@ int main() {
     Filter owned;
     owned.ownedCameras = {"A"};
     CHECK_EQ(select(*ds, owned).size(), 3u);  // rows 0, 1 and the one without camera
+    owned.dropUnknownCamera = true;
+    CHECK_EQ(select(*ds, owned).size(), 2u);  // asked for the owned cameras alone: the photo without camera goes
+    scope.dropUnknownCamera = true;
+    CHECK_EQ(select(*ds, scope).size(), 3u);  // without owned cameras the option changes nothing
 
     // Counting a filtered selection.
     const Counts after2020 = countBy(*ds, select(*ds, period), Dim::Month);

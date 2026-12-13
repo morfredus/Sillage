@@ -169,10 +169,17 @@ sélectionne rien lui-même : il construit un `Filter` du moteur que la fenêtre
 comptages, le graphique, le tableau et le nombre de photos sélectionnées de la barre d'état viennent de la même
 sélection. Effacer les filtres décoche tout.
 
+Trois catégories, Boîtier, Objectif et Type de fichier, peuvent compter des dizaines de valeurs : chacune commence donc
+par une zone de recherche. Taper une partie d'un nom (les majuscules ne comptent pas) réduit la liste, et les valeurs
+qui restent se cochent comme d'habitude. Une valeur cochée puis cachée par la recherche reste cochée, et le titre de la
+catégorie la compte toujours. Ce qui a été tapé survit à un changement de langue, et Effacer les filtres vide aussi les
+zones. Sélectionnée et Rejetée forment une seule catégorie, « Drapeau », avec une case chacune, comme dans les
+catalogueurs.
+
 ## Tableau croisé
 
 Choisir les lignes, les colonnes et ce que montre chaque case : le nombre de photos, la médiane d'une focale,
-d'une ouverture, d'un ISO ou d'une vitesse, la note moyenne, ou la part de photos retouchées, rejetées, retenues
+d'une ouverture, d'un ISO ou d'une vitesse, la note moyenne, ou la part de photos retouchées, rejetées, sélectionnées
 ou avec mots-clés. Les mots-clés et les étiquettes de couleur ne peuvent pas servir d'axe, car une photo peut en
 porter plusieurs. La couleur d'une case suit sa valeur par rapport à la plus grande du tableau. Une case hachurée
 veut dire qu'aucune de ses photos n'a l'information, ce qui n'est pas la même chose que zéro ; la légende donne
@@ -196,7 +203,7 @@ du jeu de données, d'après les noms de chaque dossier.
 ## Qualité des données
 
 Une ligne par champ du rapport du moteur (date de prise de vue, boîtier, objectif, focale, ouverture, ISO, vitesse,
-latitude, longitude, note, rejetée, retouchée, retenue, mots-clés, étiquettes de couleur, source des
+latitude, longitude, note, rejetée, retouchée, sélectionnée, mots-clés, étiquettes de couleur, source des
 métadonnées) : combien de photos sélectionnées ont l'information, combien ne l'ont pas et combien portent une
 valeur impossible à lire, avec la part connue. Manquante et illisible restent séparées volontairement : une
 valeur manquante est une information qu'aucun fichier ne donne (ni la photo, ni un sidecar), une valeur illisible est

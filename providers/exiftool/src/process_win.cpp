@@ -10,6 +10,7 @@ namespace {
 std::wstring widen(const std::string& s) {
     if (s.empty()) return std::wstring();
     const int n = ::MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    if (n <= 0) return std::wstring();  // the caller tells an empty result for a non-empty text apart: it is a failure
     std::wstring w(static_cast<std::size_t>(n), L'\0');
     ::MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), w.data(), n);
     return w;
@@ -71,8 +72,16 @@ bool ChildProcess::start(const std::vector<std::string>& argv, bool pipeInput) {
         si.hStdOutput = outWrite;
         si.hStdError = nul;  // discarded: nobody would read it
         std::wstring cmd;
-        for (const std::string& a : argv) appendArgument(cmd, widen(a));
-        ok = ::CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi) != 0;
+        bool converted = true;
+        for (const std::string& a : argv) {
+            const std::wstring w = widen(a);
+            if (w.empty() && !a.empty()) {  // an argument that cannot be converted would reach the program cut
+                converted = false;
+                break;
+            }
+            appendArgument(cmd, w);
+        }
+        ok = converted && ::CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi) != 0;
     }
     if (nul != INVALID_HANDLE_VALUE) ::CloseHandle(nul);
     if (outWrite) ::CloseHandle(outWrite);

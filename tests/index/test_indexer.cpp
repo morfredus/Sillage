@@ -259,6 +259,16 @@ int main() {
         CHECK(r.state == "interrupted" && r.counts.seen == 0 && r.counts.created == 0);
     }
 
+    // A catalog that refuses writes: the pass is not "done", and it says why (never a quiet success with data missing)
+    {
+        auto readOnly = Database::open(dbPath, Database::Mode::ReadOnly, &err);
+        CHECK(readOnly != nullptr);
+        Catalog locked(*readOnly);
+        const IndexResult failed = runIndex(locked, opt);
+        CHECK(failed.state == "failed" && !failed.error.empty() && failed.writeFailures > 0);
+        CHECK(failed.counts.seen == 0);   // nothing is read when nothing can be recorded
+    }
+
     db.reset();
     std::error_code ec;
     fs::remove_all(root, ec);

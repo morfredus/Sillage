@@ -26,6 +26,10 @@ Pour chaque dossier actif, dans l'ordre :
 - **Marquer des fichiers disparus après un parcours partiel.** Si la source disparaît en cours de passe, ou si le
   système de fichiers échoue, le dossier est laissé tel quel et la passe se termine « interrompue ». Idem pour une
   racine injoignable dès le départ.
+- **Annoncer une passe terminée alors que le catalogue a refusé des écritures.** Une écriture qui échoue (disque
+  plein, catalogue verrouillé par un autre programme) est comptée, et la passe se termine « incomplète » avec
+  `writeFailures` et le nombre d'erreurs relevé ; après 25 échecs elle abandonne, car lire le reste pour rien pourrait
+  prendre des heures. Une passe qui ne peut même pas s'enregistrer dans le catalogue se termine « échouée » et ne lit rien.
 - **Garder la base verrouillée pendant qu'ExifTool travaille.** Les écritures vont par lots (200 fichiers ou une
   seconde), et un lot est fermé autour de chaque lecture lente : un autre programme peut écrire entre deux fichiers.
 - **Modifier une photo ou un sidecar.** La passe ne fait que les lire.

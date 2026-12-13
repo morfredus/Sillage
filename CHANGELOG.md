@@ -3,7 +3,44 @@
 All notable changes to the project are recorded in this file.
 The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
 
-## [Unreleased]
+## [0.11.0-beta.3] - 2026-12-13
+
+### Added
+
+- **A search box in the filter panel** for the three categories that can hold dozens of values: Camera, Lens and File type.
+  Typing part of a name narrows the list, capitals do not matter, and the values left can be ticked as usual. A value ticked
+  and then hidden by the search stays ticked and counted in the title of its category. The text survives a change of
+  language, and Clear filters empties the boxes.
+- **`drop_unknown_camera`** (engine `Filter::dropUnknownCamera`, JSON `drop_unknown_camera`): with `owned_cameras`, the photos
+  without a known camera are removed too, so only photos of an owned camera stay. The default is unchanged (such photos
+  are kept, as in morfAnalytics).
+- **`outside`** in the counts of a histogram: the known values that fall in no bucket. The charts show them as a bar
+  "Outside the ranges", so the buckets add up to the known count.
+- **The state "incomplete"** for an indexing pass, and `writeFailures` in its result and in the JSON of `sillage-cli index`
+  (`write_failures`). The strip says "Incomplete: N writes to the catalog failed".
+
+### Changed
+
+- **Picked and Rejected are one category, "Flag"** in the filter panel (French: "Drapeau"), with a box for each. The French
+  word for Picked is now "Sélectionnée" (it was "Retenue"), as the cataloguers say it.
+- **A reworked logo** (`assets/sillage-logo.svg`): the camera, the iris and the shutter ribbon, with the name drawn as vector
+  paths, now on a light rounded card of its own, so it reads the same on a light or a dark page (the README shows it).
+
+### Fixed
+
+Found by a review of the code:
+
+- **A catalog that refuses writes is no longer reported as done.** The writes of an indexing pass were not checked: with a
+  full disk or a catalog locked by another program, the pass could end "done" with data missing and no trace. They are
+  counted now; the pass ends "incomplete", logs the failure, and gives up after 25 of them. A pass that cannot be
+  recorded ends "failed" and reads nothing.
+- **A folder or a pass could get the id of another row.** After an `INSERT` that failed, the last row id is the one of an
+  earlier insert: `addFolder`, the start of a pass and the keywords of a sidecar read it anyway. They check first.
+- **A path that cannot be converted to UTF-16 no longer reaches Windows cut short.** `widen` (the ExifTool arguments) and
+  `wide` (the folder walk) returned an empty string on a failure, which a folder or an argument took for a valid value;
+  the walk now stops with an error and the process is not started.
+- **The histograms said nothing about values outside their buckets**, so "500 photos known" could sit next to buckets
+  adding up to 490. See `outside` above.
 
 ## [0.11.0-beta.2] - 2026-12-12
 

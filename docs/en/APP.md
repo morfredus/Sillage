@@ -159,6 +159,12 @@ bound the years (the lowest value of a box means no limit). The panel does not s
 an engine `Filter` and the window passes it to the engine, so the counts, the chart, the table and the number of
 selected photos in the status bar all come from the same selection. Clearing the filters empties every check.
 
+Three categories, Camera, Lens and File type, can hold dozens of values, so each starts with a search box: typing part of
+a name (capitals do not matter) narrows the list, and the values that stay can be ticked as usual. A value ticked and then
+hidden by the search stays ticked, and the title of the category still counts it. What was typed survives a change of
+language, and Clear filters empties the boxes too. Picked and Rejected are one category, "Flag", with a box for each, as
+the cataloguers show them.
+
 ## Cross table
 
 Choose the rows, the columns and what each cell shows: the number of photos, the median of a focal length,

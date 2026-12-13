@@ -626,6 +626,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Interrompue : une source est devenue indisponible. </translation>
     </message>
     <message>
+        <source>Incomplete: %1 writes to the catalog failed (disk full, or the catalog is locked by another program). </source>
+        <translation>Incomplète : %1 écritures dans le catalogue ont échoué (disque plein, ou catalogue verrouillé par un autre programme). </translation>
+    </message>
+    <message>
         <source>%1 photos seen, %2 new, %3 updated, %4 gone, %5 errors.</source>
         <translation>%1 photos vues, %2 nouvelles, %3 mises à jour, %4 disparues, %5 erreurs.</translation>
     </message>
@@ -639,6 +643,14 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Clear filters</source>
         <translation>Effacer les filtres</translation>
+    </message>
+    <message>
+        <source>Flag</source>
+        <translation>Drapeau</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Rechercher</translation>
     </message>
     <message>
         <source>any</source>
@@ -658,6 +670,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Other values (%1)</source>
         <translation>Autres valeurs (%1)</translation>
+    </message>
+    <message>
+        <source>Outside the ranges</source>
+        <translation>Hors des tranches</translation>
     </message>
     <message>
         <source>%1 photos. Known: %2, missing: %3, unreadable: %4.</source>
@@ -858,7 +874,7 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     </message>
     <message>
         <source>Edited: %1 (%2)&lt;br&gt;Rejected: %3 (%4)&lt;br&gt;Picked: %5 (%6)&lt;br&gt;Average rating: %7</source>
-        <translation>Retouchées : %1 (%2)&lt;br&gt;Rejetées : %3 (%4)&lt;br&gt;Retenues : %5 (%6)&lt;br&gt;Note moyenne : %7</translation>
+        <translation>Retouchées : %1 (%2)&lt;br&gt;Rejetées : %3 (%4)&lt;br&gt;Sélectionnées : %5 (%6)&lt;br&gt;Note moyenne : %7</translation>
     </message>
 </context>
 <context>
@@ -935,7 +951,7 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     </message>
     <message>
         <source>Picked</source>
-        <translation>Retenue</translation>
+        <translation>Sélectionnée</translation>
     </message>
     <message>
         <source>Edited</source>
@@ -1003,7 +1019,7 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     </message>
     <message>
         <source>Share picked</source>
-        <translation>Part retenue</translation>
+        <translation>Part sélectionnée</translation>
     </message>
     <message>
         <source>Share with keywords</source>

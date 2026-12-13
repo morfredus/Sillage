@@ -44,6 +44,7 @@ A request is one JSON object, a response is one JSON object, on one line when st
 | `filters.year` | a list of years, or a period `{"from":2020,"to":2022}` |
 | `filters.<numeric dimension>` | a list of ranges `{"min":33,"max":60}`, both ends included |
 | `excluded_cameras`, `owned_cameras` | cameras left out of the practice, cameras the photographer owns; a photo without a known camera is never removed by either |
+| `drop_unknown_camera` | `true` with `owned_cameras`: the photos without a known camera are removed too, so only photos of an owned camera stay (default `false`) |
 
 Choices are labels (text, whole numbers, `true` or `false`), so a query written for one dataset reads
 the same on another. A misspelled filter is an error, never an empty filter.
@@ -59,7 +60,7 @@ Dimensions: `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year
 | `describe` | - | `api_version`, `engine_version`, `loaded`, `rows`, the dimensions, measures and operations |
 | `load` | `dataset` (the columnar form) | `rows`, `warnings`; a refused dataset leaves the previous one in place |
 | `count` | `query` | `total`, and per dimension how many photos have the information |
-| `histogram` | `query`, `dim`, optional `ranges` | `total`, `known`, `absent`, `unusable`, `rows` of `{key, count}` (with `min`, `max` for numeric buckets) |
+| `histogram` | `query`, `dim`, optional `ranges` | `total`, `known`, `absent`, `unusable`, `outside` (known values in no bucket), `rows` of `{key, count}` (with `min`, `max` for numeric buckets) |
 | `matrix` | `query`, `rows`, `cols`, optional `measure` | `rows`, `cols`, `cells[row][col]` of `{photos, value, known, total}`, `classified`, `unclassified` |
 | `summary` | `query` | medians, rates, average rating, and the most frequent focal lengths, lenses, keywords, sources, labels |
 | `compare` | `query_a`, `query_b` | `a` and `b`, two summaries calculated the same way |

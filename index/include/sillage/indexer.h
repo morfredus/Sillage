@@ -46,8 +46,11 @@ struct IndexOptions {
 
 struct IndexResult {
     int runId = -1;
-    std::string state;  // "done" or "interrupted"
+    // "done"; "interrupted" (a source went away, or the person stopped it); "incomplete" (some writes to the catalog failed:
+    // a full disk, a catalog locked by another program); "failed" (the pass could not even be recorded).
+    std::string state;
     RunCounts counts;
+    int writeFailures = 0;  // writes to the catalog that failed during the pass; they are also counted in `counts.errors`
     std::string error;  // set when the pass could not start (ExifTool missing)
 };
 
