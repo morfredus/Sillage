@@ -3,6 +3,24 @@
 All notable changes to the project are recorded in this file.
 The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
 
+## [0.11.0-beta.4] - 2026-12-13
+
+### Added
+
+- **Saved filters.** A list at the top of the filter panel keeps filters by name ("My cameras", "Borrowed cameras", "My cameras in
+  2015 and 2018"), with **Save...**, **Rename...** and **Delete**. Choosing a name applies the filter. The names are the
+  person's own, the list is the same for every catalog, and it lives in the settings of the program.
+- **`filterToJson` and `filterFromJson`** in the engine API: a filter as the JSON `query` of the requests, read back with the
+  same rules and errors as a request. The panel keeps its filters in that form, so a command line or an integration can use
+  the same text.
+
+### Changed
+
+- **The Flag category always offers its two boxes**, Picked and Rejected (in French "Sélectionnée" and "Rejetée"), even when
+  no photo of the catalog carries the flag yet. Before, a box showed only when a photo had the flag.
+- **The year boxes are two lists** of the years the catalog holds, with "any" as the first line, instead of two number boxes
+  where the word "any" was cut off. A saved year that the catalog does not hold gives "any".
+
 ## [0.11.0-beta.3] - 2026-12-13
 
 ### Added

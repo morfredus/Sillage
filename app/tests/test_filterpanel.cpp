@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 // The filter panel: what it lists comes from the engine, and what it gives back is the engine's Filter.
 #include <QApplication>
+#include <QComboBox>
 #include <QLineEdit>
 #include <QPushButton>
-#include <QSpinBox>
+#include <QSettings>
 #include <QTreeWidget>
 
 #include "FilterPanel.h"
@@ -35,6 +36,9 @@ QTreeWidgetItem* topOf(QTreeWidget* tree, const QString& startsWith) {
 int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("sillage-test"));
+    QCoreApplication::setApplicationName(QStringLiteral("test-filterpanel"));
+    QSettings().clear();  // the saved filters live in the settings
 
     DatasetBuilder b;
     b.add(shot("2019-05-01", "FUJIFILM X-T5", true));
@@ -47,8 +51,15 @@ int main(int argc, char** argv) {
     int changes = 0;
     QObject::connect(&panel, &FilterPanel::changed, [&] { ++changes; });
     auto* tree = panel.findChild<QTreeWidget*>();
-    auto* from = panel.findChildren<QSpinBox*>().at(0);
-    auto* to = panel.findChildren<QSpinBox*>().at(1);
+    const auto combos = panel.findChildren<QComboBox*>();   // the saved filters, then the two year lists
+    auto* from = combos.at(1);
+    auto* to = combos.at(2);
+    const auto setYear = [](QComboBox* box, int year) { box->setCurrentIndex(box->findData(year)); };
+    const auto button = [&](const char* text) {
+        for (auto* candidate : panel.findChildren<QPushButton*>())
+            if (candidate->text() == text) return candidate;
+        return static_cast<QPushButton*>(nullptr);
+    };
 
     // Nothing is listed, and nothing is asked, before a catalog is open.
     CHECK(panel.filter().categories.empty());
@@ -64,8 +75,10 @@ int main(int argc, char** argv) {
 
     // The years offered are the catalog's own.
     CHECK(from->isEnabled());
-    CHECK_EQ(from->maximum(), 2021);
-    CHECK_EQ(from->minimum(), 2018);  // one below the first year stands for "no limit"
+    CHECK_EQ(from->count(), 4);       // "any", then 2019, 2020 and 2021 as a list
+    CHECK_EQ(from->itemData(0).toInt(), 0);
+    CHECK_EQ(from->itemText(1).toStdString(), std::string("2019"));
+    CHECK_EQ(to->itemText(3).toStdString(), std::string("2021"));
 
     // Checking a value narrows the filter and tells the window.
     changes = 0;
@@ -78,9 +91,9 @@ int main(int argc, char** argv) {
     CHECK_EQ(engine.count(f, Dim::Year).total, 2u);  // the engine agrees with what the panel promised
     CHECK(cameras->text(0).contains("(1)"));
 
-    // Years: a limit is a limit only above the "no limit" value.
-    from->setValue(2020);
-    to->setValue(2020);
+    // Years: a limit is a limit only when a year is chosen; the first line is "no limit".
+    setYear(from, 2020);
+    setYear(to, 2020);
     f = panel.filter();
     CHECK(f.yearFrom && *f.yearFrom == 2020);
     CHECK(f.yearTo && *f.yearTo == 2020);
@@ -126,11 +139,49 @@ int main(int argc, char** argv) {
     CHECK(flag->text(0).contains("(1)"));
 
     // Clearing gives the empty filter back.
-    auto* clear = panel.findChild<QPushButton*>();
-    clear->click();
+    button("Clear filters")->click();
     f = panel.filter();
     CHECK(f.categories.empty());
     CHECK(!f.yearFrom.has_value());
     CHECK(!f.yearTo.has_value());
+
+    // The Flag group always offers both boxes, even when no photo of the catalog carries the flag.
+    DatasetBuilder plain;
+    plain.add(shot("2020-01-01", "Canon EOS R"));
+    Engine plainEngine;
+    plainEngine.load(plain.build());
+    panel.setEngine(&plainEngine);
+    flag = topOf(tree, "Flag");
+    CHECK(flag != nullptr);
+    CHECK_EQ(flag->childCount(), 2);
+    CHECK(flag->child(0)->text(0).contains("(0)") && flag->child(1)->text(0).contains("(0)"));
+    panel.setEngine(&engine);
+
+    // A filter kept by name comes back whole: the values it names, the years, and nothing else.
+    Filter mine;
+    mine.categories[Dim::Camera] = {"FUJIFILM X-T5"};
+    mine.categories[Dim::Rejected] = {"true"};
+    mine.yearFrom = 2020;
+    QVariantMap keep;
+    keep.insert("My cameras", QString::fromStdString(filterToJson(mine)));
+    keep.insert("Broken", QStringLiteral("{\"filters\":{\"no_such\":[]}}"));
+    QSettings().setValue("filters/saved", keep);
+    FilterPanel second;
+    second.setEngine(&engine);
+    int secondChanges = 0;
+    QObject::connect(&second, &FilterPanel::changed, [&] { ++secondChanges; });
+    auto* secondSaved = second.findChildren<QComboBox*>().at(0);
+    CHECK_EQ(secondSaved->count(), 3);                         // the title line, then the names in order
+    CHECK_EQ(secondSaved->itemText(1).toStdString(), std::string("Broken"));
+    CHECK_EQ(secondSaved->itemText(2).toStdString(), std::string("My cameras"));
+    secondSaved->setCurrentIndex(2);
+    emit secondSaved->activated(2);
+    CHECK_EQ(secondChanges, 1);
+    const Filter back = second.filter();
+    CHECK_EQ(back.categories.at(Dim::Camera)[0], std::string("FUJIFILM X-T5"));
+    CHECK(back.categories.count(Dim::Rejected) == 1);
+    CHECK(back.yearFrom && *back.yearFrom == 2020 && !back.yearTo.has_value());
+    CHECK(engine.count(back, Dim::Year).total == 1u);          // the same photos as the filter that was kept
+    QSettings().clear();
     return TEST_RESULT();
 }

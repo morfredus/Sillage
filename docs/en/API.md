@@ -53,6 +53,10 @@ Dimensions: `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year
 `rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
 `lens_kind`. Numeric dimensions: `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
 
+A program that keeps a filter (the "my cameras" of a person) stores the `query` object as text: `filterToJson(filter)` writes it
+and `filterFromJson(text, filter, &error)` reads it back, with the same rules and the same errors as a request. The text that
+comes back is the same, and selects the same photos.
+
 ## Operations
 
 | `op` | Fields | Result |

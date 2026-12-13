@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "FilterPanel.h"
 
+#include <algorithm>
+#include <optional>
+
+#include <QComboBox>
 #include <QEvent>
+#include <QInputDialog>
+#include <QMessageBox>
+#include <QSettings>
 #include <QFont>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -10,7 +17,6 @@
 #include <QPushButton>
 #include <QSet>
 #include <QSignalBlocker>
-#include <QSpinBox>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -28,6 +34,15 @@ constexpr int kCountRole = Qt::UserRole + 2;
 constexpr int kLabelRole = Qt::UserRole + 3;
 constexpr int kFlagGroup = -1;  // Picked and Rejected under one title, as the cataloguers do
 
+// The filters a person keeps, by name, as the JSON of the engine: {"Mes boitiers": "{...}", ...}. Kept in order of the names.
+const QString kSavedKey = QStringLiteral("filters/saved");
+
+QStringList savedNames() {
+    QStringList names = QSettings().value(kSavedKey).toMap().keys();
+    names.sort(Qt::CaseInsensitive);
+    return names;
+}
+
 // Where a long list is worth a search box: a catalog holds dozens of cameras and lenses. The other groups have a few values.
 bool searchable(int group) {
     return group == static_cast<int>(Dim::Camera) || group == static_cast<int>(Dim::Lens) || group == static_cast<int>(Dim::FileType);
@@ -44,10 +59,22 @@ FilterPanel::FilterPanel(QWidget* parent) : QWidget(parent) {
     // A little room around the panel: the year boxes must not touch the edge of the window.
     layout->setContentsMargins(8, 6, 6, 6);
 
+    // The filters kept by name come first: applying one is the quickest way in.
+    saved_ = new QComboBox;
+    layout->addWidget(saved_);
+    auto* savedButtons = new QHBoxLayout;
+    save_ = new QPushButton;
+    rename_ = new QPushButton;
+    delete_ = new QPushButton;
+    savedButtons->addWidget(save_);
+    savedButtons->addWidget(rename_);
+    savedButtons->addWidget(delete_);
+    layout->addLayout(savedButtons);
+
     auto* years = new QHBoxLayout;
     yearLabel_ = new QLabel;
-    from_ = new QSpinBox;
-    to_ = new QSpinBox;
+    from_ = new QComboBox;
+    to_ = new QComboBox;
     years->addWidget(yearLabel_);
     years->addWidget(from_, 1);
     years->addWidget(to_, 1);
@@ -65,9 +92,13 @@ FilterPanel::FilterPanel(QWidget* parent) : QWidget(parent) {
         refreshTitles();
         emit changed();
     });
-    connect(from_, qOverload<int>(&QSpinBox::valueChanged), this, [this] { if (!populating_) emit changed(); });
-    connect(to_, qOverload<int>(&QSpinBox::valueChanged), this, [this] { if (!populating_) emit changed(); });
+    connect(from_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { if (!populating_) emit changed(); });
+    connect(to_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { if (!populating_) emit changed(); });
     connect(reset_, &QPushButton::clicked, this, &FilterPanel::reset);
+    connect(saved_, qOverload<int>(&QComboBox::activated), this, &FilterPanel::applySaved);
+    connect(save_, &QPushButton::clicked, this, &FilterPanel::saveCurrent);
+    connect(rename_, &QPushButton::clicked, this, &FilterPanel::renameSaved);
+    connect(delete_, &QPushButton::clicked, this, &FilterPanel::deleteSaved);
     retranslate();
 }
 
@@ -85,8 +116,7 @@ void FilterPanel::populate() {
             if (isValue(top->child(j)) && top->child(j)->checkState(0) == Qt::Checked)
                 checked.insert({top->child(j)->data(0, kDimRole).toInt(), top->child(j)->data(0, kKeyRole).toString()});
     }
-    const int yearFrom = from_->value(), yearTo = to_->value();
-    const bool hadYears = from_->isEnabled();
+    const int yearFrom = from_->currentData().toInt(), yearTo = to_->currentData().toInt();  // 0 stands for "any"
 
     populating_ = true;
     tree_->clear();
@@ -108,11 +138,14 @@ void FilterPanel::populate() {
             if (dim == Dim::Rejected) {
                 // One title with two boxes, as the cataloguers show it: only the photos that carry the flag are of interest.
                 auto* top = new QTreeWidgetItem(tree_);
+                // Both boxes are always there, even when the catalog holds no photo with that flag yet.
                 top->setData(0, kDimRole, kFlagGroup);
-                for (Dim flag : {Dim::Picked, Dim::Rejected})
+                for (Dim flag : {Dim::Picked, Dim::Rejected}) {
+                    std::size_t n = 0;
                     for (const CountRow& row : engine_->count(Filter{}, flag).rows)
-                        if (row.label == "true") addValue(top, flag, row.label, dimName(flag), row.count);
-                if (top->childCount() == 0) delete top;
+                        if (row.label == "true") n = row.count;
+                    addValue(top, flag, "true", dimName(flag), n);
+                }
                 continue;
             }
             const Counts counts = engine_->count(Filter{}, dim);
@@ -136,23 +169,23 @@ void FilterPanel::populate() {
             for (const CountRow& row : counts.rows) addValue(top, dim, row.label, categoryLabel(dim, row.label), row.count);
             applySearch(top);
         }
-        // The years on offer are the ones the catalog holds; the lowest value of a box stands for "no limit".
-        const Counts years = engine_->count(Filter{}, Dim::Year);
-        int low = 0, high = 0;
-        for (const CountRow& r : years.rows) {
-            const int y = QString::fromStdString(r.label).toInt();
-            if (low == 0 || y < low) low = y;
-            high = std::max(high, y);
+        // The years on offer are the ones the catalog holds, in order; the first line of each list stands for "no limit".
+        QList<int> years;
+        for (const CountRow& r : engine_->count(Filter{}, Dim::Year).rows) years.append(QString::fromStdString(r.label).toInt());
+        std::sort(years.begin(), years.end());
+        for (QComboBox* box : {from_, to_}) {
+            box->clear();
+            box->addItem(tr("any"), 0);
+            for (int y : years) box->addItem(QString::number(y), y);
+            box->setEnabled(!years.isEmpty());
         }
-        for (QSpinBox* box : {from_, to_}) {
-            box->setEnabled(low > 0);
-            box->setRange(low - 1, high);
-            box->setSpecialValueText(tr("any"));
-        }
-        from_->setValue(hadYears && yearFrom >= low ? yearFrom : low - 1);
-        to_->setValue(hadYears && yearTo >= low ? yearTo : low - 1);
+        if (from_->findData(yearFrom) >= 0) from_->setCurrentIndex(from_->findData(yearFrom));
+        if (to_->findData(yearTo) >= 0) to_->setCurrentIndex(to_->findData(yearTo));
     } else {
-        for (QSpinBox* box : {from_, to_}) box->setEnabled(false);
+        for (QComboBox* box : {from_, to_}) {
+            box->clear();
+            box->setEnabled(false);
+        }
     }
     populating_ = false;
     refreshTitles();
@@ -192,8 +225,8 @@ Filter FilterPanel::filter() const {
                 f.categories[static_cast<Dim>(child->data(0, kDimRole).toInt())].push_back(child->data(0, kKeyRole).toString().toStdString());
         }
     }
-    if (from_->isEnabled() && from_->value() > from_->minimum()) f.yearFrom = from_->value();
-    if (to_->isEnabled() && to_->value() > to_->minimum()) f.yearTo = to_->value();
+    if (from_->currentData().toInt() > 0) f.yearFrom = from_->currentData().toInt();
+    if (to_->currentData().toInt() > 0) f.yearTo = to_->currentData().toInt();
     return f;
 }
 
@@ -206,17 +239,110 @@ void FilterPanel::reset() {
         if (top->childCount() > 0 && !isValue(top->child(0)))
             if (auto* box = qobject_cast<QLineEdit*>(tree_->itemWidget(top->child(0), 0))) box->clear();  // also empties searches_
     }
-    from_->setValue(from_->minimum());
-    to_->setValue(to_->minimum());
+    from_->setCurrentIndex(0);
+    to_->setCurrentIndex(0);
+    saved_->setCurrentIndex(0);
     populating_ = false;
     refreshTitles();
     emit changed();
 }
 
+void FilterPanel::setFilter(const Filter& filter) {
+    populating_ = true;
+    for (int i = 0; i < tree_->topLevelItemCount(); ++i) {
+        QTreeWidgetItem* top = tree_->topLevelItem(i);
+        for (int j = 0; j < top->childCount(); ++j) {
+            QTreeWidgetItem* child = top->child(j);
+            if (!isValue(child)) continue;
+            const auto it = filter.categories.find(static_cast<Dim>(child->data(0, kDimRole).toInt()));
+            const std::string key = child->data(0, kKeyRole).toString().toStdString();
+            const bool on = it != filter.categories.end() && std::find(it->second.begin(), it->second.end(), key) != it->second.end();
+            child->setCheckState(0, on ? Qt::Checked : Qt::Unchecked);
+        }
+    }
+    // A year the catalog does not hold gives "any" rather than a limit nobody can see.
+    const auto pick = [](QComboBox* box, const std::optional<int>& year) { box->setCurrentIndex(std::max(0, box->findData(year.value_or(0)))); };
+    pick(from_, filter.yearFrom);
+    pick(to_, filter.yearTo);
+    populating_ = false;
+    refreshTitles();
+    emit changed();
+}
+
+void FilterPanel::refreshSaved() {
+    const QString keep = saved_->currentData().toString();
+    const QSignalBlocker blocker(saved_);
+    saved_->clear();
+    saved_->addItem(tr("Saved filters"), QString());  // the title line: choosing it changes nothing
+    for (const QString& name : savedNames()) saved_->addItem(name, name);
+    saved_->setCurrentIndex(std::max(0, saved_->findData(keep)));
+    rename_->setEnabled(saved_->currentIndex() > 0);
+    delete_->setEnabled(saved_->currentIndex() > 0);
+}
+
+void FilterPanel::applySaved() {
+    rename_->setEnabled(saved_->currentIndex() > 0);
+    delete_->setEnabled(saved_->currentIndex() > 0);
+    const QString name = saved_->currentData().toString();
+    if (name.isEmpty()) return;
+    Filter f;
+    std::string why;
+    if (!filterFromJson(QSettings().value(kSavedKey).toMap().value(name).toString().toStdString(), f, &why)) {
+        QMessageBox::warning(this, tr("Saved filters"), tr("The filter \"%1\" cannot be read: %2").arg(name, QString::fromStdString(why)));
+        return;
+    }
+    setFilter(f);
+}
+
+void FilterPanel::saveCurrent() {
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("Save the filter"), tr("Name of the filter:"), QLineEdit::Normal, saved_->currentData().toString(), &ok).trimmed();
+    if (!ok || name.isEmpty()) return;
+    QSettings settings;
+    QVariantMap all = settings.value(kSavedKey).toMap();
+    if (all.contains(name) && QMessageBox::question(this, tr("Save the filter"), tr("A filter named \"%1\" exists. Replace it?").arg(name)) != QMessageBox::Yes) return;
+    all.insert(name, QString::fromStdString(filterToJson(filter())));
+    settings.setValue(kSavedKey, all);
+    refreshSaved();
+    saved_->setCurrentIndex(saved_->findData(name));
+    rename_->setEnabled(true);
+    delete_->setEnabled(true);
+}
+
+void FilterPanel::renameSaved() {
+    const QString old = saved_->currentData().toString();
+    if (old.isEmpty()) return;
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("Rename the filter"), tr("New name:"), QLineEdit::Normal, old, &ok).trimmed();
+    if (!ok || name.isEmpty() || name == old) return;
+    QSettings settings;
+    QVariantMap all = settings.value(kSavedKey).toMap();
+    if (all.contains(name) && QMessageBox::question(this, tr("Rename the filter"), tr("A filter named \"%1\" exists. Replace it?").arg(name)) != QMessageBox::Yes) return;
+    all.insert(name, all.take(old));
+    settings.setValue(kSavedKey, all);
+    refreshSaved();
+    saved_->setCurrentIndex(saved_->findData(name));
+    rename_->setEnabled(true);
+    delete_->setEnabled(true);
+}
+
+void FilterPanel::deleteSaved() {
+    const QString name = saved_->currentData().toString();
+    if (name.isEmpty() || QMessageBox::question(this, tr("Delete the filter"), tr("Delete the filter \"%1\"?").arg(name)) != QMessageBox::Yes) return;
+    QSettings settings;
+    QVariantMap all = settings.value(kSavedKey).toMap();
+    all.remove(name);
+    settings.setValue(kSavedKey, all);
+    refreshSaved();
+}
+
 void FilterPanel::retranslate() {
     yearLabel_->setText(tr("Years:"));
     reset_->setText(tr("Clear filters"));
-    for (QSpinBox* box : {from_, to_}) box->setSpecialValueText(tr("any"));
+    save_->setText(tr("Save..."));
+    rename_->setText(tr("Rename..."));
+    delete_->setText(tr("Delete"));
+    refreshSaved();
     populate();
 }
 

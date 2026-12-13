@@ -127,6 +127,34 @@ Filter readQuery(const json& q) {
     return f;
 }
 
+json writeQuery(const Filter& f) {
+    json q = json::object();
+    if (!f.excludedCameras.empty()) q["excluded_cameras"] = f.excludedCameras;
+    if (!f.ownedCameras.empty()) q["owned_cameras"] = f.ownedCameras;
+    if (f.dropUnknownCamera) q["drop_unknown_camera"] = true;
+    json filters = json::object();
+    for (const auto& entry : f.categories) {
+        if (entry.second.empty()) continue;
+        for (const DimName& e : kDims)
+            if (e.dim == entry.first) filters[e.name] = entry.second;
+    }
+    for (const auto& entry : f.ranges) {
+        if (entry.second.empty()) continue;
+        json list = json::array();
+        for (const Range& r : entry.second) list.push_back({{"min", r.min}, {"max", r.max}, {"label", r.label}});
+        for (const NumName& e : kNums)
+            if (e.dim == entry.first) filters[e.name] = list;
+    }
+    if (f.yearFrom || f.yearTo) {
+        json period = json::object();
+        if (f.yearFrom) period["from"] = *f.yearFrom;
+        if (f.yearTo) period["to"] = *f.yearTo;
+        filters["year"] = period;  // a period wins over a list of years: the UI offers only one of the two
+    }
+    if (!filters.empty()) q["filters"] = filters;
+    return q;
+}
+
 Axis readAxis(const json& req, const char* field) {
     if (!req.contains(field) || !req[field].is_string()) fail("bad_request", std::string(field) + " is required (a dimension name)");
     const std::string name = req[field].get<std::string>();
@@ -308,6 +336,20 @@ std::string Engine::call(std::string_view text) {
     } catch (const std::exception& e) {  // for instance a number of the wrong type inside a valid request
         return reply(false, {{"code", "bad_request"}, {"message", e.what()}});
     }
+}
+
+std::string filterToJson(const Filter& filter) { return writeQuery(filter).dump(); }
+
+bool filterFromJson(const std::string& text, Filter& out, std::string* error) {
+    try {
+        out = readQuery(json::parse(text));
+        return true;
+    } catch (const RequestError& e) {
+        if (error) *error = e.message;
+    } catch (const std::exception& e) {
+        if (error) *error = e.what();
+    }
+    return false;
 }
 
 }  // namespace sillage
