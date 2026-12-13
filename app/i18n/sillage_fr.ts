@@ -656,6 +656,54 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>any</source>
         <translation>toutes</translation>
     </message>
+    <message>
+        <source>Saved filters</source>
+        <translation>Filtres enregistrés</translation>
+    </message>
+    <message>
+        <source>Save...</source>
+        <translation>Enregistrer...</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renommer...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Save the filter</source>
+        <translation>Enregistrer le filtre</translation>
+    </message>
+    <message>
+        <source>Name of the filter:</source>
+        <translation>Nom du filtre :</translation>
+    </message>
+    <message>
+        <source>A filter named &quot;%1&quot; exists. Replace it?</source>
+        <translation>Un filtre nommé « %1 » existe déjà. Le remplacer ?</translation>
+    </message>
+    <message>
+        <source>Rename the filter</source>
+        <translation>Renommer le filtre</translation>
+    </message>
+    <message>
+        <source>New name:</source>
+        <translation>Nouveau nom :</translation>
+    </message>
+    <message>
+        <source>Delete the filter</source>
+        <translation>Supprimer le filtre</translation>
+    </message>
+    <message>
+        <source>Delete the filter &quot;%1&quot;?</source>
+        <translation>Supprimer le filtre « %1 » ?</translation>
+    </message>
+    <message>
+        <source>The filter &quot;%1&quot; cannot be read: %2</source>
+        <translation>Le filtre « %1 » ne peut pas être lu : %2</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::CountsView</name>

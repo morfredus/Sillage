@@ -11,23 +11,18 @@ Profil, aide, traductions françaises) face à ces programmes, et un glossaire d
 champ du moteur. Quand les programmes divergent, le mot le plus courant l'emporte ; les mots français suivent l'interface
 française des mêmes programmes.
 
-## Filtres enregistrés
+## Filtres enregistrés : ce qui reste
 
-Un filtre qu'on peut enregistrer sous un nom, modifier, et appliquer en un clic : « Mes boîtiers », « Mes objectifs » et ainsi
-de suite. L'usage principal est de n'analyser que le matériel réellement possédé, puisqu'une photothèque contient aussi des
-photos faites avec du matériel prêté, ce qui fausse les statistiques d'une pratique.
+Les filtres s'enregistrent sous un nom depuis le panneau de filtres (0.11.0-beta.4). Reste à faire :
 
-- Le moteur reçoit déjà un `Filter` : un filtre enregistré est un `Filter` nommé et sérialisé (JSON), donc la fenêtre ne
-  contient aucune logique et la ligne de commande et les intégrations peuvent s'en servir aussi.
-- Où le garder reste ouvert : un filtre « Mes boîtiers » appartient à la personne, pas à un catalogue, mais ses valeurs
-  viennent du catalogue.
-- Une valeur qui n'est plus dans le catalogue (un boîtier disparu) doit être montrée, sans jamais faire planter la page.
-- Dans la fenêtre : une liste en haut du panneau de filtres avec enregistrer, renommer et supprimer, et une entrée du menu
-  Affichage.
-- Le moteur a l'option `drop_unknown_camera` pour « mes boîtiers seulement » : un filtre de matériel enregistré doit la
-  poser, et la page dit si les photos sans boîtier connu sont gardées.
-- Un filtre dit quel matériel ou quel thème est regardé ; la période est un choix à part (les cases d'années), donc un
-  filtre peut être enregistré avec une période, mais les deux restent deux notions.
+- Une entrée du menu Affichage pour appliquer un filtre enregistré, et un moyen de garder volontairement un filtre avec sa
+  période.
+- Un filtre enregistré ne dit pas encore « mes boîtiers seulement » : l'option `drop_unknown_camera` est dans le moteur et le
+  JSON, mais le panneau n'a pas de case pour elle, donc un filtre de matériel garde encore les photos sans boîtier connu.
+- Une valeur qui n'est plus dans le catalogue (un boîtier disparu) est ignorée à l'application du filtre ; elle devrait être
+  montrée pour que la personne sache que le filtre n'est pas entier.
+- Où vivent les filtres est réglé pour l'instant (les réglages du programme, une liste pour tous les catalogues). Ouvert : un
+  moyen de les partager entre deux ordinateurs.
 
 ## Gestion des contextes
 

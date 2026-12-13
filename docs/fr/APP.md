@@ -164,7 +164,7 @@ fixe à la main, et une compilation hors d'un dépôt git dit « unknown ») ; `
 
 Le panneau de gauche liste, pour chaque catégorie, les valeurs que contient le catalogue avec le nombre de
 photos de chacune. Cocher des valeurs garde les photos qui en ont une dans chaque catégorie cochée ; les deux
-cases d'années bornent les années (la plus basse valeur d'une case veut dire sans limite). Le panneau ne
+listes d'années bornent les années (chacune liste les années que contient le catalogue, et sa première ligne, « toutes », veut dire sans limite). Le panneau ne
 sélectionne rien lui-même : il construit un `Filter` du moteur que la fenêtre lui transmet, de sorte que les
 comptages, le graphique, le tableau et le nombre de photos sélectionnées de la barre d'état viennent de la même
 sélection. Effacer les filtres décoche tout.
@@ -174,7 +174,14 @@ par une zone de recherche. Taper une partie d'un nom (les majuscules ne comptent
 qui restent se cochent comme d'habitude. Une valeur cochée puis cachée par la recherche reste cochée, et le titre de la
 catégorie la compte toujours. Ce qui a été tapé survit à un changement de langue, et Effacer les filtres vide aussi les
 zones. Sélectionnée et Rejetée forment une seule catégorie, « Drapeau », avec une case chacune, comme dans les
-catalogueurs.
+catalogueurs. Les deux cases sont toujours là, même quand aucune photo du catalogue ne porte encore le drapeau.
+
+La liste en haut du panneau garde les filtres qu'une personne conserve sous un nom (« Mes boîtiers », « Boîtiers prêtés »,
+« Mes boîtiers en 2015 et 2018 »). **Enregistrer...** garde le filtre tel qu'il est sous un nom (avec une question avant de
+remplacer un filtre du même nom), choisir un nom l'applique, **Renommer...** et **Supprimer** modifient celui qui est choisi.
+Un filtre enregistré est le JSON du moteur (`filterToJson` et `filterFromJson`, la même `query` que dans l'[API](API.md)),
+gardé dans les réglages du programme, donc le même pour tous les catalogues. Une valeur que le catalogue ouvert ne contient
+pas est ignorée à l'application du filtre.
 
 ## Tableau croisé
 

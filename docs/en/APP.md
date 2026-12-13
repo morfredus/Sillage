@@ -155,7 +155,7 @@ hand, and a build outside a git checkout says "unknown"); `sillage-cli --version
 
 The panel on the left lists, for each category, the values the catalog holds, with how many photos each has.
 Checking values keeps the photos that have one of them in every category that has a check; the two year boxes
-bound the years (the lowest value of a box means no limit). The panel does not select anything itself: it builds
+bound the years (each lists the years the catalog holds, and its first line, "any", means no limit). The panel does not select anything itself: it builds
 an engine `Filter` and the window passes it to the engine, so the counts, the chart, the table and the number of
 selected photos in the status bar all come from the same selection. Clearing the filters empties every check.
 
@@ -163,7 +163,13 @@ Three categories, Camera, Lens and File type, can hold dozens of values, so each
 a name (capitals do not matter) narrows the list, and the values that stay can be ticked as usual. A value ticked and then
 hidden by the search stays ticked, and the title of the category still counts it. What was typed survives a change of
 language, and Clear filters empties the boxes too. Picked and Rejected are one category, "Flag", with a box for each, as
-the cataloguers show them.
+the cataloguers show them. Both boxes are always there, even when no photo of the catalog carries the flag yet.
+
+The list at the top of the panel holds the filters a person keeps by name ("My cameras", "Borrowed cameras", "My cameras
+in 2015 and 2018"). **Save...** stores the filter as it is now under a name (it asks before it replaces one of the same
+name), choosing a name applies it, **Rename...** and **Delete** change the chosen one. A saved filter is the JSON of the
+engine (`filterToJson` and `filterFromJson`, the same `query` as in [API](API.md)), kept in the settings of the program, so
+it is the same for every catalog. A value that the open catalog does not hold is ignored when the filter is applied.
 
 ## Cross table
 

@@ -111,5 +111,29 @@ int main() {
     CHECK_EQ(n["result"]["total"].get<int>(), 6);
     CHECK_EQ(n["result"]["known"]["camera"].get<int>(), 5);
     CHECK_EQ(n["result"]["known"]["year"].get<int>(), 5);
+
+    // A filter kept as JSON (the "my cameras" of a person) comes back the same, and selects the same photos.
+    {
+        sillage::Filter kept;
+        kept.categories[sillage::Dim::Camera] = {"A", "B"};
+        kept.categories[sillage::Dim::Picked] = {"true"};
+        kept.ranges[sillage::NumDim::FocalLength] = {{30, 60, "normal"}};
+        kept.yearFrom = 2020;
+        kept.yearTo = 2022;
+        kept.ownedCameras = {"A"};
+        kept.dropUnknownCamera = true;
+        const std::string text = sillage::filterToJson(kept);
+        sillage::Filter back;
+        std::string why;
+        CHECK(sillage::filterFromJson(text, back, &why) && why.empty());
+        CHECK_EQ(sillage::filterToJson(back), text);
+        CHECK(sillage::select(*e.dataset(), back) == sillage::select(*e.dataset(), kept));
+        CHECK_EQ(sillage::filterToJson(sillage::Filter{}), std::string("{}"));
+        sillage::Filter untouched;
+        untouched.yearFrom = 1999;
+        CHECK(!sillage::filterFromJson("{\"filters\":{\"no_such\":[]}}", untouched, &why) && !why.empty());
+        CHECK(!sillage::filterFromJson("not json", untouched, &why));
+        CHECK(untouched.yearFrom && *untouched.yearFrom == 1999);   // a refused text leaves the filter as it was
+    }
     return TEST_RESULT();
 }

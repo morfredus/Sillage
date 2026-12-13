@@ -18,6 +18,11 @@ struct LoadReport {
     std::vector<std::string> warnings;  // skipped columns or folders
 };
 
+// A filter as the JSON `query` of the requests (see docs/en/API.md): what a program keeps to apply it again later, such as
+// "my cameras". `filterFromJson` returns false and a message when the text is not a valid query; `out` is then untouched.
+std::string filterToJson(const Filter& filter);
+bool filterFromJson(const std::string& text, Filter& out, std::string* error = nullptr);
+
 class Engine {
 public:
     // Incremented only when the JSON contract breaks; additions keep the same version.

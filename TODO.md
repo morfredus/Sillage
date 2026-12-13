@@ -10,21 +10,17 @@ Photo Mechanic, not words of the engine: "Flag", "Rating", "Color label", "Keywo
 those programs, and a glossary in the docs that says which word stands for which field of the engine. Where the programs
 disagree, the most common word wins; the French words follow the French interface of the same programs.
 
-## Saved filters
+## Saved filters: what is left
 
-A filter that can be saved under a name, changed, and applied in one click: "My cameras", "My lenses" and so on. The main
-use is to analyse only the gear a person really owns, since a library also holds photos made with borrowed gear, which skews
-the statistics of a practice.
+The filters are saved by name from the filter panel (0.11.0-beta.4). Still to do:
 
-- The engine already takes a `Filter`: a saved filter is a named, serialised `Filter` (JSON), so the window holds no logic and
-  the command line and the integrations can use it too.
-- Where to keep it is open: a "My cameras" filter belongs to the person, not to a catalog, but its values come from the catalog.
-- A value that is no longer in the catalog (a camera that is gone) must be shown, never crash the page.
-- In the window: a list at the top of the filter panel with save, rename and delete, and an entry in the View menu.
-- The engine has the option `drop_unknown_camera` for "my cameras only": a saved gear filter must set it, and the page says
-  whether the photos without a known camera are kept.
-- A filter says which gear or theme is looked at; the period is a separate choice (the year boxes), so a filter may be
-  saved together with a period, but the two stay two notions.
+- An entry in the View menu to apply a saved filter, and a way to keep a filter with its period on purpose.
+- A saved filter does not yet say "my cameras only": the option `drop_unknown_camera` is in the engine and the JSON, but the
+  panel has no box for it, so a saved gear filter still keeps the photos without a known camera.
+- A value that is no longer in the catalog (a camera that is gone) is ignored when the filter is applied; it should be shown
+  so that the person knows the filter is not whole.
+- Where the filters live is settled for now (the settings of the program, one list for every catalog). Open: a way to share
+  them between two computers.
 
 ## Managing contexts
 
