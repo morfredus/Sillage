@@ -37,6 +37,7 @@ public:
             case Dim::Rejected: return d_.rejected.state(i);
             case Dim::Picked: return d_.picked.state(i);
             case Dim::Edited: return d_.editedAny.state(i);
+            case Dim::Developed: return d_.developed.state(i);
             case Dim::Source: return d_.source.state(i);
             case Dim::ColorLabel: return d_.colorLabels.state(i);
             case Dim::Keyword: return d_.keywords.state(i);
@@ -64,6 +65,7 @@ public:
             case Dim::Rejected: return d_.rejected.value(i) ? 1 : 0;
             case Dim::Picked: return d_.picked.value(i) ? 1 : 0;
             case Dim::Edited: return d_.editedAny.value(i) ? 1 : 0;
+            case Dim::Developed: return d_.developed.value(i) ? 1 : 0;
             case Dim::Source: return d_.source.code(i);
             case Dim::ExposureProgram: return d_.exposureProgram.code(i);
             case Dim::PictureStyle: return d_.pictureStyle.code(i);
@@ -98,6 +100,7 @@ public:
             }
             case Dim::Rejected:
             case Dim::Picked:
+            case Dim::Developed:
             case Dim::Edited: return k != 0 ? "true" : "false";
             default: return std::to_string(k);  // Year, Month, Rating
         }
@@ -134,6 +137,7 @@ public:
                 break;
             case Dim::Rejected:
             case Dim::Picked:
+            case Dim::Developed:
             case Dim::Edited:
                 if (text == "true") out.push_back(1);
                 if (text == "false") out.push_back(0);
@@ -460,6 +464,7 @@ Stat measure(const Dataset& data, const Selection& sel, Measure what) {
         case Measure::EditedRate: return rateStat(data.editedAny, sel);
         case Measure::RejectedRate: return rateStat(data.rejected, sel);
         case Measure::PickedRate: return rateStat(data.picked, sel);
+        case Measure::DevelopedRate: return rateStat(data.developed, sel);
         case Measure::KeywordRate: {
             Stat s;
             s.total = sel.size();
@@ -916,6 +921,7 @@ Profile profile(const Dataset& data, const Selection& sel) {
     p.edited = measure(data, shots, Measure::EditedRate);
     p.rejected = measure(data, shots, Measure::RejectedRate);
     p.picked = measure(data, shots, Measure::PickedRate);
+    p.developed = measure(data, shots, Measure::DevelopedRate);
     p.rating = measure(data, shots, Measure::AverageRating);
     p.focalLength = measure(data, shots, Measure::MedianFocalLength);
     p.focalLength35 = measure(data, shots, Measure::MedianFocalLength35);
@@ -1033,6 +1039,7 @@ Quality quality(const Dataset& data, const Selection& sel) {
         {"rejected", "development", [&d](std::size_t i) { return d.rejected.state(i); }},
         {"edited_any", "development", [&d](std::size_t i) { return d.editedAny.state(i); }},
         {"picked", "development", [&d](std::size_t i) { return d.picked.state(i); }},
+        {"developed", "development", [&d](std::size_t i) { return d.developed.state(i); }},
         {"keywords", "development", [&d](std::size_t i) { return d.keywords.state(i); }},
         {"color_labels", "development", [&d](std::size_t i) { return d.colorLabels.state(i); }},
         {"source", "development", [&d](std::size_t i) { return d.source.state(i); }},

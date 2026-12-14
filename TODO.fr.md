@@ -103,6 +103,30 @@ chez le fournisseur le mieux classé qui le donne, et elle ne connaît pas la no
   par défaut » demanderait une table des valeurs par défaut pour chaque version d'ART et des essais avec de nombreuses retouches, et
   elle se tromperait avec le profil par défaut propre à une personne : elle ne vaut pas d'être devinée. À rouvrir seulement si ART
   écrit un jour une marque explicite.
+- **Dématricée et retouchée, deux états distincts** (décision du 2026-12-13, venue d'une réponse du forum d'ART : un `.arp`
+  existe dès que la photo a été ouverte). *Dématricée* dit qu'un sidecar d'un logiciel de développement existe ; *retouchée* dit que
+  la personne a changé des réglages. La première se lit pour tous, la seconde seulement là où l'information existe (DxO, darktable,
+  Lightcraft), et reste inconnue pour ART. Dans le profil, « Je développe X % de mes photos » et « Je retouche beaucoup ou peu »
+  sont deux chiffres, jamais fondus l'un dans l'autre.
+  - Fait dans la 0.14.0-beta.1 : `developedState` (sidecars) donne vrai pour un `.dop` ou un
+    `.arp`, faux quand les sidecars lus ne viennent d'aucun logiciel de développement, inconnu sinon ; le champ `developed` du jeu
+    de données, la dimension `developed`, la mesure `developed_rate`, la ligne « Dématricée » du profil, le champ de qualité
+    `developed`. Rien à réindexer : la valeur se déduit de `library_sidecars` au chargement.
+  - **Non vérifié, donc inconnu** : les fichiers de darktable, de RawTherapee (`.pp3`) et de Lightcraft. On ne les compte comme
+    « dématricée » qu'après avoir vérifié quand le sidecar naît (à l'ouverture, ou après un premier réglage) ; d'ici là une photo
+    qui n'a que ceux-là reste inconnue, ni vraie ni fausse.
+  - Reste : l'état dans la comparaison des contextes et dans les changements du profil, et dans le résumé. L'aide, le glossaire,
+    les pages API et application et le CHANGELOG le disent depuis la 0.14.0-beta.1 ; les filtres, les comptages et les axes le
+    proposent déjà.
+  - **Une piste pour l'état retouché d'ART, mise de côté** (suggérée sur le forum d'ART le 2026-12-13) : comparer le `.arp` aux
+    profils par défaut livrés avec ART ; une égalité exacte veut dire seulement ouverte, une différence veut dire retouchée. Pas
+    faite, pour trois raisons. Un `.arp` n'est jamais identique tel quel à un profil livré : ART calcule lui-même environ 19 clés à
+    partir de l'image (recadrage, balance des blancs, débruitage de chrominance, courbe de tons, mode du profil d'objectif), donc la
+    comparaison devrait les ignorer, ce qui est une liste à entretenir. Elle demande les profils par défaut de chaque version d'ART,
+    et le profil par défaut propre à une personne ne serait dans aucune. Et Sillage ne lit que des sidecars : lire le dossier de
+    configuration d'ART le lie à un seul ordinateur et casse sur une photothèque lue depuis un NAS. Un « retouchée » faux est pire
+    qu'un inconnu. À rouvrir seulement en option, pour les photos dont le profil de départ est connu, en montrant le nombre de
+    photos sur lequel elle repose.
 
 ## Reste d'une relecture du code
 

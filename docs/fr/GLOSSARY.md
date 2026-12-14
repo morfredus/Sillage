@@ -24,6 +24,7 @@ l'interface française des mêmes programmes.
 | Note | Rating | `rating` | Lightroom fr : « Note » (résultat de recherche) ; darktable fr : « Étoile », « notation » |
 | Drapeau : Sélectionnée, Rejetée | Flag: Picked, Rejected | `picked`, `rejected` | Lightroom fr : filtre « Marqueur », états « Marquées (sélectionnées) », « Non marquées », « Rejetées » (résultat de recherche) ; digiKam : « Pick Label » avec Pending, Rejected, Accepted |
 | Retouchée | Edited | `edited` | darktable fr : « Historique » (modifié ou non) (vérifié) |
+| Dématricée | Developed | `developed` | un sidecar d'un logiciel de développement existe (DxO, ART) ; pas un mot repris d'un autre programme |
 | Label couleur | Color label | `color_label` | darktable fr : « Label couleur » (vérifié) ; Lightroom fr : « Libellé » (résultat de recherche) ; digiKam : « Color Label » |
 | Mot-clé | Keyword | `keyword` | darktable fr : « Mot-clé » (vérifié) |
 | Focale | Focal length | `focal_length` | darktable fr : « Longueur focale » (vérifié) |

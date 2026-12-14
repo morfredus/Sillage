@@ -48,6 +48,16 @@ const char* kDop = R"(Sidecar = {
 }  // namespace
 
 int main() {
+    // Developed: DxO or ART proves it; no sidecar of a developing program says false; an unchecked program says nothing.
+    CHECK(developedState({"dxo"}) == std::optional<bool>(true));
+    CHECK(developedState({"xmp", "art"}) == std::optional<bool>(true));
+    CHECK(developedState({"darktable", "art"}) == std::optional<bool>(true));
+    CHECK(developedState({}) == std::optional<bool>(false));
+    CHECK(developedState({"xmp"}) == std::optional<bool>(false));
+    CHECK(!developedState({"darktable"}));
+    CHECK(!developedState({"rawtherapee", "xmp"}));
+    CHECK(!developedState({std::string()}));  // a sidecar that could not be read
+
     // XMP, darktable
     const XmpDocument dt = parseXmp(kDarktable);
     CHECK(dt.ok);

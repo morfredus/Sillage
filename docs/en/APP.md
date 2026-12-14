@@ -262,14 +262,15 @@ engine states against the rest of the shots. The window words the figures and de
 ## Data quality
 
 One row per field of the engine's report (capture date, camera, lens, focal length, aperture, ISO, shutter speed,
-latitude, longitude, rating, rejected, edited, picked, keywords, color labels, metadata source): how many selected
+latitude, longitude, rating, rejected, edited, picked, developed, keywords, color labels, metadata source): how many selected
 photos have the information, how many lack it and how many carry a value that cannot be read, with the known
 share. Missing and unreadable are kept apart on purpose: a missing value is information no file gives (neither the
 photo nor a sidecar), an unreadable one is there but its file cannot be read or does not follow the format, which is a
 defect to look at (it is written in red). The engine names them `absent` and `unusable`. Under the table, each group
 of fields (shooting, place, development) tells how many photos have every field known and how many have none known.
-"Development" is the group of what a person did afterwards: rating, rejected, edited, picked, keywords, color labels and
-the metadata source. "Edited" is true as soon as a sidecar of a known program says the photo was edited, and its share
+"Development" is the group of what a person did afterwards: rating, rejected, edited, picked, developed, keywords, color labels and
+the metadata source. "Developed" says a sidecar of a developing program (DxO, ART) exists, "Edited" says
+the person changed settings: two different facts, and "Edited" stays unknown for ART. "Edited" is true as soon as a sidecar of a known program says the photo was edited, and its share
 (on the Counts and Comparison tabs too) is taken over the photos where it is known; a program that does not say (DxO
 PhotoLab) leaves it unknown instead of false. The tab follows the filters of
 the left panel.

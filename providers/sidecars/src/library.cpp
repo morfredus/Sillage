@@ -290,6 +290,17 @@ LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector
 
 // From a merged result to the engine's fields
 
+std::optional<bool> developedState(const std::vector<std::string>& sources) {
+    bool unsure = false;
+    for (const std::string& s : sources) {
+        if (s == "dxo" || s == "art") return true;
+        // Unreadable (empty) or from a program whose files are not checked: no way to say "not developed".
+        if (s.empty() || s == "darktable" || s == "rawtherapee" || s == "lightcraft") unsure = true;
+    }
+    if (unsure) return std::nullopt;
+    return false;
+}
+
 void applyLibrary(Photo& p, const LibraryResult& r) {
     const LibraryVersion* main = r.versions.empty() ? nullptr : &r.versions.front();  // the lowest version
     bool unreadable = false;
@@ -319,6 +330,9 @@ void applyLibrary(Photo& p, const LibraryResult& r) {
     }
     fill(p.editedAny, any);
     fill(p.ratingMax, ratingMax);
+    std::vector<std::string> sidecarSources;
+    for (const SidecarEntry& e : r.sidecars) sidecarSources.push_back(e.readable ? e.source : std::string());
+    fill(p.developed, developedState(sidecarSources));
 
     // Labels and keywords are known only when the main version's provider carries them: an empty list
     // is a known "none", not an unknown.

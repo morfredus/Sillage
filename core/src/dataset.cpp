@@ -101,6 +101,7 @@ void DatasetBuilder::add(const Photo& p) {
     d.edited.push(p.edited);
     d.editedAny.push(p.editedAny);
     d.picked.push(p.picked);
+    d.developed.push(p.developed);
     d.fingerprint.push(p.fingerprint);
     d.keywords.push(p.keywords);
     d.colorLabels.push(p.colorLabels);

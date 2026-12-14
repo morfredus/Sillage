@@ -178,6 +178,7 @@ QString profileTable(const std::vector<Column>& columns) {
     html += row(plain("Most used camera"), [](const Profile& p) { return leaderOf(p.cameras); });
     html += row(plain("Most used lens"), [](const Profile& p) { return leaderOf(p.lenses); });
     html += row(plain("Most used exposure mode"), mode);
+    html += row(plain("Developed"), [](const Profile& p) { return percent(p.developed); });
     html += row(plain("Edited"), [](const Profile& p) { return percent(p.edited); });
     html += row(plain("Rejected"), [](const Profile& p) { return percent(p.rejected); });
     html += row(plain("Average rating"), [](const Profile& p) { return statLabel(Measure::AverageRating, p.rating); });
@@ -448,9 +449,9 @@ void ProfileView::refresh() {
 
     // Development
     add(heading(tr("Development")));
-    add(text(tr("Edited: %1 (%2)<br>Rejected: %3 (%4)<br>Picked: %5 (%6)<br>Average rating: %7")
+    add(text(tr("Developed: %8 (%9)<br>Edited: %1 (%2)<br>Rejected: %3 (%4)<br>Picked: %5 (%6)<br>Average rating: %7")
                  .arg(percent(p.edited), knownText(p.edited), percent(p.rejected), knownText(p.rejected), percent(p.picked), knownText(p.picked),
-                      statLabel(Measure::AverageRating, p.rating))));
+                      statLabel(Measure::AverageRating, p.rating), percent(p.developed), knownText(p.developed))));
     contentLayout_->addStretch(1);
 }
 

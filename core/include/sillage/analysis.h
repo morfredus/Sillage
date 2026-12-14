@@ -15,7 +15,7 @@ namespace sillage {
 // What a photo can be grouped or filtered by (text and small integers).
 enum class Dim {
     Camera, Lens, FileType, Folder, Context, Subject, Year, Month,
-    Rating, Rejected, Picked, Edited, Source,
+    Rating, Rejected, Picked, Edited, Developed, Source,
     ColorLabel,  // a photo may carry several: it counts once per label
     Keyword,     // same
     ExposureProgram,  // manual, program, aperture_priority, shutter_priority, creative, action, portrait, landscape
@@ -44,7 +44,7 @@ const std::vector<Range>& defaultRanges(NumDim dim);
 //
 // Categories are chosen by label, so a filter written for one dataset reads the same on another:
 // the text for text dimensions, decimal digits for Year, Month and Rating, "true" or "false" for
-// Rejected, Picked and Edited, the folder label (or "#<id>" without a label) for Folder.
+// Rejected, Picked, Edited and Developed, the folder label (or "#<id>" without a label) for Folder.
 struct Filter {
     std::map<Dim, std::vector<std::string>> categories;
     std::map<NumDim, std::vector<Range>> ranges;
@@ -108,6 +108,7 @@ enum class Measure {
     MedianExposureCompensation,  // EV
     AverageRating,        // over the rated photos
     EditedRate,           // 0..1, over the photos where the edited state is known
+    DevelopedRate,        // 0..1, over the photos where the developed state is known (a sidecar of a developing program)
     RejectedRate,
     PickedRate,
     KeywordRate           // share of the known keyword lists that are not empty
@@ -207,7 +208,7 @@ struct Observation {
 struct Profile {
     std::size_t photos = 0;
     std::size_t shots = 0;
-    Stat edited, rejected, picked, rating;  // development habits
+    Stat developed, edited, rejected, picked, rating;  // development habits
     Stat focalLength, focalLength35, aperture, shutterSpeed, iso, exposureCompensation;  // medians
     std::vector<CountRow> topFocalLengths35;  // whole millimetres, 35 mm equivalent, at most 5
     Counts focalLengths, apertures, shutterSpeeds, isos, compensations;  // default buckets, empty ones left out
