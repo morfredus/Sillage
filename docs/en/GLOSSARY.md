@@ -23,6 +23,7 @@ and the French words follow the French interface of the same programs.
 | Rating | Note | `rating` | Lightroom fr: "Note" (search result); darktable fr: "Étoile", "notation" |
 | Flag: Picked, Rejected | Drapeau : Sélectionnée, Rejetée | `picked`, `rejected` | Lightroom fr: filter "Marqueur", states "Marquées (sélectionnées)", "Non marquées", "Rejetées" (search result); digiKam: "Pick Label" with Pending, Rejected, Accepted |
 | Edited | Retouchée | `edited` | darktable fr: "Historique" (modified or not) (checked) |
+| Developed | Dématricée | `developed` | a sidecar of a developing program exists (DxO, ART); not a word taken from another program |
 | Color label | Label couleur | `color_label` | darktable fr: "Label couleur" (checked); Lightroom fr: "Libellé" (search result); digiKam: "Color Label" |
 | Keyword | Mot-clé | `keyword` | darktable fr: "Mot-clé" (checked) |
 | Focal length | Focale | `focal_length` | darktable fr: "Longueur focale" (checked) |

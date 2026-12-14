@@ -281,14 +281,16 @@ vue. La fenêtre met les chiffres en mots et ne décide rien : elle ne dit jamai
 ## Qualité des données
 
 Une ligne par champ du rapport du moteur (date de capture, boîtier, objectif, focale, ouverture, ISO, vitesse,
-latitude, longitude, note, rejetée, retouchée, sélectionnée, mots-clés, labels couleur, source des
+latitude, longitude, note, rejetée, retouchée, sélectionnée, dématricée, mots-clés, labels couleur, source des
 métadonnées) : combien de photos sélectionnées ont l'information, combien ne l'ont pas et combien portent une
 valeur impossible à lire, avec la part connue. Manquante et illisible restent séparées volontairement : une
 valeur manquante est une information qu'aucun fichier ne donne (ni la photo, ni un sidecar), une valeur illisible est
 là mais son fichier ne se lit pas ou n'est pas conforme, ce qui est un défaut à regarder (elle est écrite en rouge). Le
 moteur les nomme `absent` et `unusable`. Sous le tableau, chaque groupe de champs (prise de vue, lieu, développement)
 dit combien de photos ont tous leurs champs connus et combien n'en ont aucun. « Développement » est le groupe de ce qu'une personne a fait
-ensuite : note, rejet, retouche, sélection, mots-clés, labels couleur et source des métadonnées. « Retouchée » est vrai
+ensuite : note, rejet, retouche, sélection, développement, mots-clés, labels couleur et source des métadonnées. « Dématricée »
+dit qu'un sidecar d'un logiciel de développement (DxO, ART) existe, « Retouchée » dit que la personne a changé des réglages :
+deux faits différents, et « Retouchée » reste inconnue pour ART. « Retouchée » est vrai
 dès qu'un sidecar d'un programme connu dit que la photo a été retouchée, et sa part (aussi sur les onglets Comptages et
 Comparaison) est calculée sur les photos où elle est connue ; un programme qui ne le dit pas (DxO PhotoLab) la laisse inconnue
 plutôt que fausse. L'onglet suit les filtres du panneau de gauche.

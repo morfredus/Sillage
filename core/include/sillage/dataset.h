@@ -98,7 +98,8 @@ struct Photo {
     Value<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude;
     Value<double> exposureCompensation;  // EV
     Value<std::int32_t> folderId, rating, ratingMax, versions;
-    Value<bool> rejected, edited, editedAny, picked;
+    // `developed`: a sidecar of a program that develops raw files exists (demosaiced); `edited`: the person changed settings.
+    Value<bool> rejected, edited, editedAny, picked, developed;
     Value<std::uint64_t> fingerprint;  // identity of the shot across copies (name, size, date)
     Value<std::vector<std::string>> keywords, colorLabels;
 };
@@ -122,7 +123,7 @@ struct Dataset {
     DictColumn lensKind;
     Column<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude, exposureCompensation;
     Column<std::int32_t> folderId, rating, ratingMax, versions;
-    Column<bool> rejected, edited, editedAny, picked;
+    Column<bool> rejected, edited, editedAny, picked, developed;
     Column<std::uint64_t> fingerprint;
     SetColumn keywords, colorLabels;
     // Display labels of the folders, by folder id (an application shows them, the engine never reads them).

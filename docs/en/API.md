@@ -55,7 +55,7 @@ Choices are labels (text, whole numbers, `true` or `false`), so a query written 
 the same on another. A misspelled filter is an error, never an empty filter.
 
 Dimensions: `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
-`rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
+`rejected`, `picked`, `edited`, `developed`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
 `lens_kind`. Numeric dimensions: `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
 
 A program that keeps a filter (the "my cameras" of a person) stores the `query` object as text: `filterToJson(filter)` writes it
@@ -82,7 +82,7 @@ comes back is the same, and selects the same photos.
 | `keyword_usage` | `query` | `rows` of `{keyword, photos, context}`: the keywords of the photos as written, most used first, with the context the rules give each (empty when no rule lists it) |
 
 Measures: `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
-`median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
+`median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `developed_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
 
 `keyword` and `color_label` cannot be a matrix axis: a photo would fall in several cells.
 
@@ -93,7 +93,7 @@ every other operation. A RAW and its JPEG twin (`file_kind` `jpeg_of_pair`) are 
 every number, `photos` is the size of the selection and `shots` what is left. Every statistic comes with the photos it
 stands on (`known`, `total`); a value nobody has is `null`, never 0.
 
-- **Development**: `edited_rate`, `rejected_rate`, `picked_rate`, `average_rating`.
+- **Development**: `developed_rate`, `edited_rate`, `rejected_rate`, `picked_rate`, `average_rating`.
 - **Technique**: `median_focal_length`, `median_focal_length_35`, `median_aperture`, `median_shutter_speed`,
   `median_iso`, `median_exposure_compensation`; `top_focal_lengths_35` (whole millimetres, 35 mm equivalent);
   distributions in the default buckets, empty ones left out: `focal_lengths`, `apertures`, `shutter_speeds`, `isos`,
@@ -161,7 +161,7 @@ the engine's, a window only writes it. The fields come in a fixed order, in thre
 
 - `shooting`: `taken_at`, `camera`, `lens`, `focal_length`, `aperture`, `iso`, `shutter_speed_s`;
 - `place`: `latitude`, `longitude`;
-- `development`: `rating`, `rejected`, `edited_any`, `picked`, `keywords`, `color_labels`, `source`.
+- `development`: `rating`, `rejected`, `edited_any`, `picked`, `developed`, `keywords`, `color_labels`, `source`.
 
 For each group, `complete` counts the photos that have every field of the group and `empty` those that
 have none. In `development`, an empty photo is one that no sidecar or catalog says anything about; a

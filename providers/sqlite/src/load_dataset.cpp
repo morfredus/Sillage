@@ -102,6 +102,17 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         while (kq.next()) keywords[kq.integer(0)].push_back(kq.text(1));
     }
 
+    // The provider of each sidecar of each photo (empty when it could not be read): "developed" is told from them.
+    std::unordered_map<std::int64_t, std::vector<std::string>> sidecarSources;
+    if (library) {
+        Stmt sq(db, "SELECT file_id, CASE WHEN readable != 0 THEN COALESCE(source, '') ELSE '' END FROM library_sidecars");
+        if (!sq.ok()) {
+            r.error = std::string("library sidecars: ") + sqlite3_errmsg(db);
+            return r;
+        }
+        while (sq.next()) sidecarSources[sq.integer(0)].push_back(sq.text(1));
+    }
+
     // What the files of each shot are: a RAW with a JPEG of the same name in the same folder is one shot made of two
     // files. The RAW is "raw+jpeg" and its JPEG twin "jpeg_of_pair" (the profile counts a shot once); a file with no
     // twin is "raw" or "jpeg". Other formats say nothing.
@@ -208,6 +219,11 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             p.editedAny = q.flag(23);
             p.ratingMax = q.i32(24);
             p.picked = q.flag(25);
+            if (known) {  // no library_files row: the sidecars were never read, nothing to say
+                const auto sc = sidecarSources.find(q.integer(14));
+                const std::optional<bool> dev = developedState(sc == sidecarSources.end() ? std::vector<std::string>() : sc->second);
+                if (dev) p.developed = Value<bool>::known(*dev);
+            }
             // Labels and keywords are known only when the main version's provider carries them: an empty
             // list is a known "none", not an unknown.
             if (q.integer(21) != 0) p.colorLabels = Value<std::vector<std::string>>::known(labelNames(static_cast<int>(q.integer(20))));

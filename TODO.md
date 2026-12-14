@@ -93,6 +93,27 @@ ranked provider that states it, and it has no notion of a conflict: the loser is
   Decision of 2026-12-13: "edited" stays unknown for ART. A rule "a setting the person adjusts differs from its default" would
   need a table of defaults per ART version and tests with many kinds of edits, and it would break with a person's own default
   profile, so it is not worth guessing. To reopen only if ART starts writing an explicit mark.
+- **Developed and edited, two separate states** (decision of 2026-12-13, from an answer on the ART forum: an `.arp` exists as
+  soon as the photo has been opened). *Developed* says that a sidecar of a developing program exists; *edited* says that the person
+  changed settings. The first is read for everyone, the second only where the information exists (DxO, darktable, Lightcraft), and
+  stays unknown for ART. In the profile, "how much of my library I develop" and "how much I edit" are two figures, never blended.
+  - Done in 0.14.0-beta.1: `developedState` (sidecars) gives true for a `.dop` or an `.arp`,
+    false when the sidecars read come from no developing program, unknown otherwise; the `developed` field of the dataset, the
+    `developed` dimension, the `developed_rate` measure, the "Developed" line of the profile, the `developed` quality field.
+    Nothing to index again: the value is derived from `library_sidecars` at load time.
+  - **Not checked, so unknown**: the files of darktable, RawTherapee (`.pp3`) and Lightcraft. They count as "developed" only after
+    checking when the sidecar is born (at opening, or after a first adjustment); until then a photo that has only those stays
+    unknown, neither true nor false.
+  - Left: the state in the context comparison and in the profile changes, and in the summary. The help, the glossary, the API
+    and app pages and the CHANGELOG say it since 0.14.0-beta.1; the filters, the counts and the axes already offer it.
+  - **A track for the ART "edited" state, set aside** (suggested on the ART forum on 2026-12-13): compare the `.arp` with the
+    default profiles that ship with ART; an exact match means only opened, no match means edited. Not done, for three reasons.
+    An `.arp` never equals a shipped profile as it is: ART computes about 19 keys itself from the image (crop, white balance,
+    chrominance denoising, tone curve, lens profile mode), so the comparison would have to skip them, which is a list to keep.
+    It needs the default profiles of every ART version, and a person's own default profile would be in none of them. And Sillage
+    reads sidecars only: reading ART's configuration folder ties it to one computer and breaks on a library read from a NAS.
+    A wrong "edited" is worse than an unknown one. To reopen only as an option, for the photos whose starting profile is known,
+    with the count of photos it stands on shown.
 
 ## Left from a code review
 

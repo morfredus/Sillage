@@ -14,7 +14,7 @@ logiciel.
 | `lightcraft` | le même `.xmp` | `lc:flag` : `pick`, `none` ou `reject` ; toute autre valeur reste inconnue. « Retouchée » vient de `lc:settings` : Lightcraft écrit tous les outils à leur valeur par défaut pour une photo que personne n'a touchée, donc une photo est retouchée quand un outil réglé par la personne s'écarte de son défaut (lumière, couleur, courbe, mixeur, étalonnage, effets, optique, recadrage, masques, retouches ponctuelles...). Ce que le programme remplit seul (netteté et réduction du bruit couleur par appareil, balance des blancs lue dans le fichier, profil d'objectif) ne compte pas, et un outil que le lecteur ne connaît pas ne peut pas faire passer une photo pour retouchée |
 | `dxo` | `IMG.ARW.dop` | note (de 1 à 5 ; 0 est « non notée » et ne dit rien, donc ne peut pas cacher les étoiles d'un autre sidecar), mots-clés, position, mention de droits. « Retouchée » vient de `Settings.Overrides` : PhotoLab écrit le préréglage appliqué sous `Settings.Base` quoi que la personne fasse, et seulement ce qui a été changé par rapport à ce préréglage sous `Overrides`, donc une photo est retouchée quand `Overrides` n'est pas vide. Vérifié sur 10 418 `.dop` réels : 10 137 l'ont vide, 281 portent de vrais changements (retrait de voile, rendu pellicule, recadrage, correction de perspective, filigrane, courbe de tons...) |
 | `rawtherapee` | `IMG.ARW.pp3` | les étoiles (`Rank` de 1 à 5 ; 0 veut dire « non classée » et ne dit rien), le label couleur, l'indicateur de corbeille (un rejet) et les mots-clés du panneau de métadonnées ; « retouchée » reste inconnu, car le programme écrit un profil aux valeurs par défaut dès qu'on ouvre une image |
-| `art` | `IMG.ARW.arp` | le même INI que RawTherapee, donc les mêmes champs (label couleur, indicateur de corbeille, mots-clés) ; ART n'y garde pas de note en étoiles, et « retouchée » reste inconnu pour la même raison |
+| `art` | `IMG.ARW.arp` | le même INI que RawTherapee, donc les mêmes champs (label couleur, indicateur de corbeille, mots-clés) ; ART n'y garde pas de note en étoiles, et « retouchée » reste inconnu pour la même raison ; la présence du fichier dit que la photo a été dématricée (voir plus bas) |
 | `file` | l'image elle-même | le XMP embarqué dans l'image, fourni par l'appelant (lu par exiftool à une étape ultérieure) ; toujours classé en dernier |
 
 Un fichier darktable lu alors que seul le fournisseur `xmp` est actif reste utilisé, comme XMP générique.
@@ -69,6 +69,13 @@ valeurs connues : aucun des deux états n'est compté comme zéro.
 - Le format `.arp` (ART, une dérivation de RawTherapee) est lu d'après de vrais fichiers ART 1.26 : le même INI qu'un
   `.pp3`, nommé `IMG.ARW.arp`. ART écrit chaque section d'outil dès qu'une image est ouverte, donc un profil ne dit pas
   si l'image a été retouchée : un profil remis aux valeurs par défaut d'ART est aussi rempli qu'un profil retouché, et ART calcule certaines valeurs lui-même (courbe de tons calée sur l'histogramme, balance des blancs, débruitage de la chrominance). Les étoiles et le label couleur ne sont pas dans le `.arp` mais dans `IMG.xmp` (le nom sans l'extension de l'image), que le lecteur `xmp` prend déjà en charge.
+- **Dématricée et retouchée sont deux états.** *Dématricée* dit qu'un sidecar d'un logiciel qui développe les raw existe : un
+  `.dop` (DxO) ou un `.arp` (ART) la rend vraie. Elle est fausse quand les sidecars lus ne viennent d'aucun logiciel de
+  développement (un simple `.xmp`, ou aucun), et inconnue quand la photo n'a que les fichiers de darktable, de RawTherapee ou de
+  Lightcraft, ou un sidecar illisible : le moment où ces fichiers naissent (à l'ouverture, ou après un premier réglage) n'est pas
+  vérifié, donc rien n'est affirmé. *Retouchée* dit que la personne a changé des réglages, et n'est connue que là où le fichier le
+  montre. La valeur se calcule au chargement du catalogue, d'après les sidecars que l'index garde déjà : rien à réindexer. Le
+  sidecar d'un fournisseur désactivé n'existe pas pour Sillage, il ne compte donc pas non plus.
 - Non couverts : les logiciels qui gardent leurs données dans un catalogue plutôt que dans un fichier, et tout
   format sans fichier réel pour le lire. Un nouveau format est un fournisseur de plus.
 

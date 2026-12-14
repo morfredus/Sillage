@@ -203,7 +203,7 @@ int main() {
         const DatasetPtr qd = qb.build();
         const Quality q = quality(*qd, selectAll(*qd));
         CHECK_EQ(q.photos, 3u);
-        CHECK_EQ(q.fields.size(), 16u);
+        CHECK_EQ(q.fields.size(), 17u);  // the sixteen of before and "developed"
         CHECK_EQ(q.fields[0].field, std::string("taken_at"));
         CHECK_EQ(q.fields[0].known, 1u);
         CHECK_EQ(q.fields[0].unusable, 1u);

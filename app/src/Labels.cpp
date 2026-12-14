@@ -29,6 +29,7 @@ const DimName kDims[] = {
     {Dim::Rejected, QT_TRANSLATE_NOOP("Labels", "Rejected")},
     {Dim::Picked, QT_TRANSLATE_NOOP("Labels", "Picked")},
     {Dim::Edited, QT_TRANSLATE_NOOP("Labels", "Edited")},
+    {Dim::Developed, QT_TRANSLATE_NOOP("Labels", "Developed")},
     {Dim::Source, QT_TRANSLATE_NOOP("Labels", "Metadata source")},
     {Dim::ColorLabel, QT_TRANSLATE_NOOP("Labels", "Color label")},
     {Dim::Keyword, QT_TRANSLATE_NOOP("Labels", "Keyword")},
@@ -64,6 +65,7 @@ const MeasureName kMeasures[] = {
     {Measure::MedianExposureCompensation, QT_TRANSLATE_NOOP("Labels", "Median exposure compensation")},
     {Measure::AverageRating, QT_TRANSLATE_NOOP("Labels", "Average rating")},
     {Measure::EditedRate, QT_TRANSLATE_NOOP("Labels", "Share edited")},
+    {Measure::DevelopedRate, QT_TRANSLATE_NOOP("Labels", "Share developed")},
     {Measure::RejectedRate, QT_TRANSLATE_NOOP("Labels", "Share rejected")},
     {Measure::PickedRate, QT_TRANSLATE_NOOP("Labels", "Share picked")},
     {Measure::KeywordRate, QT_TRANSLATE_NOOP("Labels", "Share with keywords")},
@@ -89,6 +91,7 @@ const Named kFields[] = {
     {"rejected", QT_TRANSLATE_NOOP("Labels", "Rejected")},
     {"edited_any", QT_TRANSLATE_NOOP("Labels", "Edited")},
     {"picked", QT_TRANSLATE_NOOP("Labels", "Picked")},
+    {"developed", QT_TRANSLATE_NOOP("Labels", "Developed")},
     {"keywords", QT_TRANSLATE_NOOP("Labels", "Keywords")},
     {"color_labels", QT_TRANSLATE_NOOP("Labels", "Color labels")},
     {"source", QT_TRANSLATE_NOOP("Labels", "Metadata source")},
@@ -136,7 +139,7 @@ QString choiceName(Choice choice) {
 QVector<Choice> countChoices() {
     QVector<Choice> out;
     for (Dim d : {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Year, Dim::Month, Dim::Rating, Dim::Rejected, Dim::Picked,
-                  Dim::Edited, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword,
+                  Dim::Edited, Dim::Developed, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword,
                   Dim::ExposureProgram, Dim::PictureStyle, Dim::FileKind, Dim::LensKind})
         out.append(choiceOf(d));
     for (const NumName& n : kNums) out.append(choiceOf(n.num));
@@ -152,7 +155,7 @@ QVector<Choice> axisChoices() {
 
 QVector<Dim> filterDims() {
     return {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Context, Dim::Subject, Dim::Rating,
-            Dim::Rejected, Dim::Picked, Dim::Edited, Dim::Source, Dim::ColorLabel, Dim::ExposureProgram,
+            Dim::Rejected, Dim::Picked, Dim::Edited, Dim::Developed, Dim::Source, Dim::ColorLabel, Dim::ExposureProgram,
             Dim::PictureStyle, Dim::FileKind, Dim::LensKind};
 }
 
@@ -248,7 +251,7 @@ QString keyLabel(const std::string& key) {
 QString categoryLabel(Dim dim, const std::string& key) {
     const QString text = QString::fromStdString(key);
     if (dim == Dim::Month) return QLocale().monthName(text.toInt(), QLocale::ShortFormat);
-    if (dim == Dim::Rejected || dim == Dim::Picked || dim == Dim::Edited) {
+    if (dim == Dim::Rejected || dim == Dim::Picked || dim == Dim::Edited || dim == Dim::Developed) {
         if (key == "true") return tr("Yes");
         if (key == "false") return tr("No");
     }
@@ -277,6 +280,7 @@ QString formatMeasure(Measure measure, double value) {
         case Measure::AverageRating:
             return locale.toString(value, 'f', 1);
         case Measure::EditedRate:
+        case Measure::DevelopedRate:
         case Measure::RejectedRate:
         case Measure::PickedRate:
         case Measure::KeywordRate:

@@ -151,6 +151,10 @@ void FilterPanel::populate() {
             if (counts.rows.empty()) continue;
             auto* top = new QTreeWidgetItem(tree_);
             top->setData(0, kDimRole, static_cast<int>(dim));
+            if (dim == Dim::Source)
+                top->setToolTip(0, tr("The program whose sidecar gave the photo its metadata: the best ranked one when there are several, or "
+                                      "the most recent (see Preferences). \"darktable\" is a .xmp that darktable wrote, \"xmp\" any other .xmp, "
+                                      "\"file\" the XMP inside the image itself."));
             if (searchable(static_cast<int>(dim))) {
                 // The first row is the search box: no value, no check; it narrows the list, it does not filter the photos.
                 auto* row = new QTreeWidgetItem(top);

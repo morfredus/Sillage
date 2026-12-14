@@ -159,4 +159,11 @@ LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector
 // then tells "no sidecar says it" from "a sidecar says something we cannot read").
 void applyLibrary(Photo& photo, const LibraryResult& result);
 
+// "Developed" (demosaiced, as opposed to "edited" by the person): a sidecar of a program that develops raw files proves it.
+// DxO's `.dop` and ART's `.arp` do (checked: ART's forum, and DxO's file holds the applied preset); true then. False when the
+// photo's sidecars were read and none comes from a program that develops, and from none that might (darktable, RawTherapee and
+// Lightcraft files are not checked yet: when to count them is still open). Unknown otherwise. `sources` is the provider of each
+// sidecar of the photo, empty for one that could not be read.
+std::optional<bool> developedState(const std::vector<std::string>& sources);
+
 }  // namespace sillage

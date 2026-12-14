@@ -796,6 +796,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
 <context>
     <name>sillage::app::FilterPanel</name>
     <message>
+        <source>The program whose sidecar gave the photo its metadata: the best ranked one when there are several, or the most recent (see Preferences). &quot;darktable&quot; is a .xmp that darktable wrote, &quot;xmp&quot; any other .xmp, &quot;file&quot; the XMP inside the image itself.</source>
+        <translation>Le logiciel dont le sidecar a donné ses métadonnées à la photo : le mieux classé s'il y en a plusieurs, ou le plus récent (voir Préférences). « darktable » est un .xmp écrit par darktable, « xmp » tout autre .xmp, « file » le XMP intégré à l'image elle-même.</translation>
+    </message>
+    <message>
         <source>Years:</source>
         <translation>Années :</translation>
     </message>
@@ -1132,8 +1136,8 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Développement</translation>
     </message>
     <message>
-        <source>Edited: %1 (%2)&lt;br&gt;Rejected: %3 (%4)&lt;br&gt;Picked: %5 (%6)&lt;br&gt;Average rating: %7</source>
-        <translation>Retouchées : %1 (%2)&lt;br&gt;Rejetées : %3 (%4)&lt;br&gt;Sélectionnées : %5 (%6)&lt;br&gt;Note moyenne : %7</translation>
+        <source>Developed: %8 (%9)&lt;br&gt;Edited: %1 (%2)&lt;br&gt;Rejected: %3 (%4)&lt;br&gt;Picked: %5 (%6)&lt;br&gt;Average rating: %7</source>
+        <translation>Dématricées : %8 (%9)&lt;br&gt;Retouchées : %1 (%2)&lt;br&gt;Rejetées : %3 (%4)&lt;br&gt;Sélectionnées : %5 (%6)&lt;br&gt;Note moyenne : %7</translation>
     </message>
     <message>
         <source>Compare two periods</source>
@@ -1174,6 +1178,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Most used exposure mode</source>
         <translation>Mode d'exposition le plus utilisé</translation>
+    </message>
+    <message>
+        <source>Developed</source>
+        <translation>Dématricée</translation>
     </message>
     <message>
         <source>Edited</source>
@@ -1339,6 +1347,14 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Edited</source>
         <translation>Retouchée</translation>
+    </message>
+    <message>
+        <source>Developed</source>
+        <translation>Dématricée</translation>
+    </message>
+    <message>
+        <source>Share developed</source>
+        <translation>Part dématricée</translation>
     </message>
     <message>
         <source>Metadata source</source>

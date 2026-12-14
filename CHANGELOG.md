@@ -3,6 +3,30 @@
 All notable changes to the project are recorded in this file.
 The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
 
+## [0.14.0-beta.1] - 2026-12-14
+
+### Added
+
+- **Developed and edited are two separate states.** An ART `.arp` exists as soon as a photo has been opened (the ART forum
+  confirmed it, and a test showed no key, counter or version marks an edit), so its presence says the photo was *developed*
+  (demosaiced), not that the person *edited* it. Sillage now keeps both: **Developed** (new) says a sidecar of a program that
+  develops raw files exists, **Edited** says the person changed settings and stays unknown for ART. A DxO `.dop` and an ART `.arp`
+  make a photo developed. It is false when the sidecars read come from no developing program, and unknown when the photo has
+  only darktable, RawTherapee or Lightcraft files or a sidecar that cannot be read: when those files appear is not checked yet,
+  so nothing is claimed. Nothing to index again: the value is worked out at load time from the sidecars the index already holds.
+  In the engine: the `developed` dimension and `developed_rate` measure (JSON, C++, command line), `developed` in the JSON
+  dataset, the `developed` field of the quality report (`developedState` in the sidecars provider decides). In the window:
+  "Developed" ("Dématricée") in the filters, the counts, the axes, the Profile tab (the table and the Development box) and the
+  data quality page.
+- **A tooltip on "Metadata source"** in the filter panel: it says which program's sidecar gave the metadata, that "darktable" is a
+  `.xmp` darktable wrote, "xmp" any other `.xmp`, and "file" the XMP inside the image.
+
+### Documentation
+
+- Sidecars, glossary, API, app and help pages say what *developed* is and how it differs from *edited*. The TODO keeps the
+  decision and sets aside the idea of comparing an `.arp` with ART's default profiles (ART computes about 19 keys itself, the
+  profiles of every version would have to be kept, and a person's own default would be in none of them).
+
 ## [0.13.0-beta.1] - 2026-12-13
 
 ### Fixed

@@ -55,7 +55,7 @@ Les choix sont des libellés (texte, entiers, `true` ou `false`) : une requête 
 données se lit pareil sur un autre. Un filtre mal orthographié est une erreur, jamais un filtre vide.
 
 Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
-`rejected`, `picked`, `edited`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
+`rejected`, `picked`, `edited`, `developed`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
 `lens_kind`. Dimensions numériques : `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
 
 ## Opérations
@@ -78,7 +78,7 @@ Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `yea
 | `keyword_usage` | `query` | `rows` de `{keyword, photos, context}` : les mots-clés des photos tels qu'écrits, du plus utilisé au moins utilisé, avec le contexte que les règles donnent à chacun (vide quand aucune règle ne le liste) |
 
 Mesures : `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
-`median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Les taux vont de 0 à 1.
+`median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `developed_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Les taux vont de 0 à 1.
 
 `keyword` et `color_label` ne peuvent pas être un axe de matrice : une photo tomberait dans plusieurs cases.
 
@@ -90,7 +90,7 @@ vue : le jumeau est écarté de tous les chiffres, `photos` est la taille de la 
 statistique donne les photos sur lesquelles elle repose (`known`, `total`) ; une valeur que personne n'a est `null`,
 jamais 0.
 
-- **Développement** : `edited_rate`, `rejected_rate`, `picked_rate`, `average_rating`.
+- **Développement** : `developed_rate`, `edited_rate`, `rejected_rate`, `picked_rate`, `average_rating`.
 - **Technique** : `median_focal_length`, `median_focal_length_35`, `median_aperture`, `median_shutter_speed`,
   `median_iso`, `median_exposure_compensation` ; `top_focal_lengths_35` (millimètres entiers, équivalent 35 mm) ;
   répartitions dans les plages par défaut, plages vides omises : `focal_lengths`, `apertures`, `shutter_speeds`,
@@ -163,7 +163,7 @@ est calculée par le moteur, une fenêtre ne fait que l'écrire. Les champs arri
 
 - `shooting` : `taken_at`, `camera`, `lens`, `focal_length`, `aperture`, `iso`, `shutter_speed_s` ;
 - `place` : `latitude`, `longitude` ;
-- `development` : `rating`, `rejected`, `edited_any`, `picked`, `keywords`, `color_labels`, `source`.
+- `development` : `rating`, `rejected`, `edited_any`, `picked`, `developed`, `keywords`, `color_labels`, `source`.
 
 Pour chaque groupe, `complete` compte les photos qui ont tous les champs du groupe et `empty` celles
 qui n'en ont aucun. Dans `development`, une photo vide est une photo dont aucun sidecar ni catalogue ne

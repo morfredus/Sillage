@@ -13,7 +13,7 @@ one per format, and merges them field by field. The engine itself never names a 
 | `lightcraft` | the same `.xmp` | `lc:flag`: `pick`, `none` or `reject`; any other value stays unknown. "Edited" from `lc:settings`: Lightcraft writes every tool at its default value for a photo nobody touched, so a photo is edited when a tool the person sets is away from its default (light, color, curve, mixer, grading, effects, optics, crop, masks, spots...). What the program fills in by itself (sharpening and color noise reduction per camera, the white balance read from the file, the lens profile) does not count, and a tool the reader does not know cannot make a photo look edited |
 | `dxo` | `IMG.ARW.dop` | rating (1 to 5; 0 is "not rated" and says nothing, so it cannot hide the stars another sidecar holds), keywords, position, rights notice. "Edited" from `Settings.Overrides`: PhotoLab writes the applied preset under `Settings.Base` whatever the person did, and only what was changed from that preset under `Overrides`, so a photo is edited when `Overrides` is not empty. Checked on 10,418 real `.dop`: 10,137 have it empty, 281 hold real changes (haze removal, film rendering, crop, keystone, watermark, tone curve...) |
 | `rawtherapee` | `IMG.ARW.pp3` | the stars (`Rank` 1 to 5; 0 is "not ranked" and says nothing), the color label, the trash flag (a rejection) and the keywords of the metadata panel; "edited" stays unknown, because the program writes a profile with default values as soon as an image is opened |
-| `art` | `IMG.ARW.arp` | the same INI as RawTherapee, so the same fields (color label, trash flag, keywords); ART keeps no star rating in it, and "edited" stays unknown for the same reason |
+| `art` | `IMG.ARW.arp` | the same INI as RawTherapee, so the same fields (color label, trash flag, keywords); ART keeps no star rating in it, and "edited" stays unknown for the same reason; the file's presence says the photo was developed (see below) |
 | `file` | the image itself | the XMP embedded in the image, given by the caller (read through exiftool in a later milestone); always ranked last |
 
 A darktable file read while only the `xmp` provider is active is still used, as generic XMP.
@@ -66,6 +66,13 @@ cannot be read". Statistics use known values only, so neither state is ever coun
 - The `.arp` format (ART, a fork of RawTherapee) is read from real ART 1.26 files: the same INI as a `.pp3`, named
   `IMG.ARW.arp`. ART writes every tool section as soon as an image is opened, so a profile does not say whether the
   image was edited: a profile reset to ART's defaults is as full as an edited one, and ART computes some values itself (tone curve matched to the histogram, white balance, chroma denoise). The stars and the color label are not in the `.arp` but in `IMG.xmp` (the name without the image extension), which the `xmp` reader already takes.
+- **Developed and edited are two states.** *Developed* (demosaiced) says a sidecar of a program that develops raw files exists:
+  a `.dop` (DxO) or an `.arp` (ART) makes it true. It is false when the sidecars read come from no developing program (a bare
+  `.xmp`, or none), and unknown when the photo has only the files of darktable, RawTherapee or Lightcraft, or a sidecar that cannot
+  be read: when those files appear (at opening, or after a first adjustment) is not checked yet, so nothing is claimed. *Edited*
+  says the person changed settings, and is known only where the file shows it. The value is worked out when the catalog is loaded,
+  from the sidecars the index already holds: nothing to index again. A sidecar of a provider that is switched off does not exist
+  for Sillage, so it does not count either.
 - Not covered: software that keeps its data in a catalog instead of a file, and any format without a real file to
   read it from. A new format is one more provider.
 

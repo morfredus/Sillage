@@ -25,7 +25,7 @@ constexpr DimName kDims[] = {
     {"folder", Dim::Folder},   {"context", Dim::Context}, {"subject", Dim::Subject},
     {"year", Dim::Year},       {"month", Dim::Month},     {"rating", Dim::Rating},
     {"rejected", Dim::Rejected}, {"picked", Dim::Picked}, {"edited", Dim::Edited},
-    {"source", Dim::Source},   {"color_label", Dim::ColorLabel}, {"keyword", Dim::Keyword},
+    {"developed", Dim::Developed}, {"source", Dim::Source},   {"color_label", Dim::ColorLabel}, {"keyword", Dim::Keyword},
     {"exposure_program", Dim::ExposureProgram}, {"picture_style", Dim::PictureStyle},
     {"file_kind", Dim::FileKind}, {"lens_kind", Dim::LensKind}};
 
@@ -45,6 +45,7 @@ constexpr MeasureName kMeasures[] = {
     {"median_exposure_compensation", Measure::MedianExposureCompensation},
     {"average_rating", Measure::AverageRating},
     {"edited_rate", Measure::EditedRate},
+    {"developed_rate", Measure::DevelopedRate},
     {"rejected_rate", Measure::RejectedRate},
     {"picked_rate", Measure::PickedRate},
     {"keyword_rate", Measure::KeywordRate}};
@@ -253,7 +254,7 @@ json profileJson(const Profile& p) {
     json styles = json::array();
     for (const CameraStyles& c : p.stylesByCamera) styles.push_back({{"camera", c.camera}, {"shots", c.shots}, {"styles", rowsJson(c.styles)}});
     return {{"photos", p.photos}, {"shots", p.shots},
-            {"edited_rate", statJson(p.edited)}, {"rejected_rate", statJson(p.rejected)}, {"picked_rate", statJson(p.picked)},
+            {"developed_rate", statJson(p.developed)}, {"edited_rate", statJson(p.edited)}, {"rejected_rate", statJson(p.rejected)}, {"picked_rate", statJson(p.picked)},
             {"average_rating", statJson(p.rating)},
             {"median_focal_length", statJson(p.focalLength)}, {"median_focal_length_35", statJson(p.focalLength35)},
             {"median_aperture", statJson(p.aperture)}, {"median_shutter_speed", statJson(p.shutterSpeed)},
