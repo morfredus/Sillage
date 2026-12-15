@@ -93,7 +93,7 @@ Réinitialiser les filtres et Filtres enregistrés demandent un catalogue ouvert
 ## La fenêtre des préférences
 
 `PreferencesDialog` est une fenêtre à onglets par thème, dans cet ordre : Langue et apparence (langue, apparence, police),
-Indexation (l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage), Sidecars (le sidecar qui compte),
+Indexation (l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage, le programme ExifTool : le même choix que dans la fenêtre d'indexation), Sidecars (le sidecar qui compte),
 Contextes (les règles de mots-clés), Mises à jour (la recherche de nouvelle version) et Gestionnaire de fichiers (l'entrée du
 clic droit, masqué là où elle n'est pas gérée). Chaque choix est un contrôle simple gardé avec OK ; Annuler ne garde rien et
 rend la police précédente.

@@ -90,7 +90,7 @@ IndexDialog::IndexDialog(const QString& catalog, QWidget* parent) : QDialog(pare
     lightcraft_ = box(QStringLiteral("lightcraft"));
     rawtherapee_ = box(QStringLiteral("rawtherapee"));
     art_ = box(QStringLiteral("art"));
-    exiftool_ = new QLineEdit(settings.value(QStringLiteral("exiftool"), QStringLiteral("exiftool")).toString());
+    exiftool_ = new QLineEdit(exiftoolSetting());
     exiftoolButton_ = new QPushButton;
     exiftoolState_ = new QLabel;
     result_ = new QLabel;
@@ -241,14 +241,13 @@ void IndexDialog::refreshWatched() {
 
 void IndexDialog::refreshExiftool() {
     if (!exiftoolState_) return;
-    std::string detail;
-    QString binary = exiftool_->text().trimmed();
-    if (binary.isEmpty() || binary == QStringLiteral("exiftool")) binary = bundledExiftool().isEmpty() ? QStringLiteral("exiftool") : bundledExiftool();
-    if (ExifToolSession::probe(binary.toStdString(), &detail)) {
-        exiftoolState_->setText(tr("%1 found.").arg(QString::fromStdString(detail)));
-    } else {
-        exiftoolState_->setText(tr("ExifTool not found: choose the program above, or install it (exiftool.org)."));
-    }
+    exiftoolState_->setText(tr("Looking for ExifTool (the first start can take a few seconds)..."));
+    const int token = ++exiftoolCheck_;
+    probeExiftool(this, exiftool_->text(), [this, token](bool found, const QString& detail) {
+        if (token != exiftoolCheck_) return;  // a newer check is running
+        exiftoolState_->setText(found ? tr("%1 found.").arg(detail)
+                                      : tr("ExifTool not found: choose the program above, or install it (exiftool.org)."));
+    });
 }
 
 QStringList IndexDialog::providers() const {
@@ -290,7 +289,7 @@ void IndexDialog::start() {
 
     QSettings settings;
     settings.setValue(QStringLiteral("indexProviders"), request_.providers);
-    settings.setValue(QStringLiteral("exiftool"), binary);
+    saveExiftoolSetting(binary);
     accept();
 }
 

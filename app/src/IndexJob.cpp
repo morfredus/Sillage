@@ -5,9 +5,13 @@
 
 #include <QCoreApplication>
 #include <QFileInfo>
+#include <QPointer>
+#include <QSettings>
+#include <thread>
 
 #include "sillage/catalog.h"
 #include "sillage/database.h"
+#include "sillage/exiftool_session.h"
 #include "sillage/indexer.h"
 #include "PathText.h"
 
@@ -22,6 +26,29 @@ QString bundledExiftool() {
 #endif
 }
 
+
+QString exiftoolSetting() {
+    const QString program = QSettings().value(QStringLiteral("exiftool"), QStringLiteral("exiftool")).toString().trimmed();
+    return program.isEmpty() ? QStringLiteral("exiftool") : program;
+}
+
+void saveExiftoolSetting(const QString& program) {
+    const QString p = program.trimmed();
+    QSettings().setValue(QStringLiteral("exiftool"), p.isEmpty() ? QStringLiteral("exiftool") : p);
+}
+
+void probeExiftool(QObject* context, const QString& configured, std::function<void(bool, const QString&)> done) {
+    QString binary = configured.trimmed();
+    if (binary.isEmpty() || binary == QStringLiteral("exiftool")) binary = bundledExiftool().isEmpty() ? QStringLiteral("exiftool") : bundledExiftool();
+    const QPointer<QObject> guard(context);
+    // Detached on purpose: a program that never answers leaves this thread stuck, never the window.
+    std::thread([binary, guard, done = std::move(done)] {
+        std::string detail;
+        const bool found = ExifToolSession::probe(binary.toStdString(), &detail);
+        const QString text = QString::fromStdString(detail);
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, done, found, text] { if (guard) done(found, text); }, Qt::QueuedConnection);
+    }).detach();
+}
 
 IndexJob::IndexJob(IndexRequest request, QObject* parent) : QObject(parent), request_(std::move(request)) {
     qRegisterMetaType<sillage::app::IndexSummary>();

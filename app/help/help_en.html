@@ -28,7 +28,7 @@
 </ul>
 
 <h2 id="indexing"><a name="indexing"></a>Indexing photos</h2>
-<p><b>Index, Add and index folders</b> opens the window that chooses what to read into the catalog. It needs <b>ExifTool</b>, a free program that reads the shooting data of every camera: the window says whether it was found and lets the program be chosen if not.</p>
+<p><b>Index, Add and index folders</b> opens the window that chooses what to read into the catalog. It needs <b>ExifTool</b>, a free program that reads the shooting data of every camera: it is shipped in the Windows packages (installer and portable zip) and used by default, and on Linux it comes with the <code>.deb</code> (or is installed from the distribution). The window says whether it was found and lets another program be chosen; the same choice is in <b>Settings, Indexing</b>. The first start of the shipped ExifTool can take a few seconds while Windows checks it: the window then says it is looking for it.</p>
 <p><a href="zoom:img/en/index.png"><img src="img/en/index.png" width="460"></a></p>
 <ul>
 <li><b>Add folders</b> puts one or several folders in the list: Ctrl or Shift selects more than one in the dialog (their sub-folders are read too). Folders already known are listed with a first pass done.</li>
@@ -55,6 +55,8 @@
 
 <h2 id="filters"><a name="filters"></a>Filters</h2>
 <p>The panel on the left narrows what the Counts, Cross table, Profile and Data quality tabs count. Each category lists the values found in the catalog; ticking several values of one category keeps the photos that have any of them, and different categories combine (camera A and rated 4). Camera, Lens and File type start with a search box: typing part of a name narrows the list, and a value ticked then hidden stays ticked. Picked and Rejected are one category, <b>Flag</b>. Both boxes are always there, even when no photo carries the flag yet. Two lists bound the years: each offers the years the catalog holds, and "any" means no limit. The list <b>Saved filters</b> at the top of the panel keeps a filter under a name ("My cameras", "Borrowed cameras", "My cameras in 2015 and 2018"): <b>Save...</b> stores the filter as it is now, choosing a name applies it, <b>Rename...</b> and <b>Delete</b> change the chosen one. They are the same for every catalog, and also listed in <b>View, Saved filters</b>. "My cameras" needs no option of its own: a filter on a category keeps only the photos whose value is known, so ticking the cameras you own and saving the filter leaves out the photos of borrowed cameras and the photos with no camera in their metadata. A value the open catalog no longer holds is left out when a filter is applied, and a message names it. <b>Clear filters</b> (or <b>View, Reset the filters</b>, Ctrl+R) starts over, and <b>View, Filters panel</b> (Ctrl+F) hides the panel to give the tabs the whole width. The status bar says how many photos are selected out of how many.</p>
+
+<p><b>Developed</b> and <b>Edited</b> are two separate categories. Developed says that a sidecar of a program that develops raw files exists (a DxO <code>.dop</code> or an ART <code>.arp</code> makes it true). Edited says that the person changed settings, and it stays unknown for ART: an <code>.arp</code> exists as soon as a photo has been opened, with the default profile, so nothing in it tells an edit from that profile. Sillage never says "not developed" or "not edited" without having checked: when it cannot tell, the value is <i>unknown</i>. <b>Metadata source</b> says which program's sidecar gave the metadata: "darktable" is a <code>.xmp</code> darktable wrote, "xmp" any other <code>.xmp</code>, and "file" the XMP inside the image. A camera is named by its model, without the make some files repeat in it: "NIKON D700" and "D700" are one camera.</p>
 
 <h2 id="counts"><a name="counts"></a>Counts</h2>
 <p>Groups the selected photos by any field (camera, lens, year, month, rating, edited, keyword, focal length, ISO...) and draws one bar per value. Numeric fields are cut into the usual ranges. Below the chart, a line gives how many photos have the information (<i>known</i>), how many do not (<i>missing</i>: no file, photo or sidecar, gives it) and how many have it in a form that cannot be read (<i>unreadable</i>: a file has it, but it is damaged or does not follow the format).</p>
@@ -100,13 +102,14 @@
 <p><b>Settings, Settings</b> (Ctrl+,) is a window in tabs, one per theme. Every choice is a box or a field and takes effect with <b>OK</b>; <b>Cancel</b> keeps nothing.</p>
 <ul>
 <li><b>Language and appearance</b>: the language, the appearance (follow the system, light or dark) and the font.</li>
-<li><b>Indexing</b>: the place of new catalogs and the update of the index at start-up.</li>
+<li><b>Indexing</b>: the place of new catalogs, the update of the index at start-up and the ExifTool program (the one shipped with Sillage on Windows is used unless another is chosen; typing <code>exiftool</code> uses the one on the PATH).</li>
 <li><b>Sidecars</b>: which sidecar counts when two of a photo disagree (the most recently written one, or the one of your main cataloguer).</li>
 <li><b>Contexts</b>: the keyword rules, described above.</li>
 <li><b>Updates</b>: the new-version check.</li>
 <li><b>File manager</b>: the right-click menu entry.</li>
 </ul>
 <p><a href="zoom:img/en/settings.png"><img src="img/en/settings.png" width="460"></a></p>
+<p><a href="zoom:img/en/settings-indexing.png"><img src="img/en/settings-indexing.png" width="460"></a></p>
 <ul>
 <li><b>Language</b>: English or French. More languages can be added by dropping a translation file into the program.</li>
 <li><b>Font</b>: the family (each one written in its own face in the list) and the size of the text of the whole program. Picking a family or a size changes every window at once, so the result is seen before <b>OK</b>; <b>Cancel</b> gives the previous font back, and <b>Default</b> goes back to the system font. Left alone, the program keeps following the system font.</li>

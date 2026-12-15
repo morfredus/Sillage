@@ -5,6 +5,20 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.14.0-beta.3] - 2026-12-15
+
+### Added
+
+- **The ExifTool program can be chosen in the settings** (Indexing tab) as well as in the indexing window; both keep the same choice.
+- **The window no longer freezes while ExifTool is looked for.** The first start of the shipped ExifTool can take several seconds
+  (Windows checks its files); the check now runs in the background and the window says "Looking for ExifTool...".
+
+### Documentation
+
+- The help (English and French) says that ExifTool is shipped in the Windows packages and where it is chosen, tells apart Developed and Edited,
+  explains "Metadata source" and says that a camera is named without its make. A picture of the Indexing tab of the settings is new,
+  and every other picture of the help was taken again (the window now shows the ExifTool check, and the Developed filter).
+
 ## [0.14.0-beta.2] - 2026-12-15
 
 ### Added

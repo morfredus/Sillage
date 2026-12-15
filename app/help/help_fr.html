@@ -28,7 +28,7 @@
 </ul>
 
 <h2 id="indexing"><a name="indexing"></a>Indexer des photos</h2>
-<p><b>Indexation, Ajouter et indexer des dossiers</b> ouvre la fenêtre qui choisit ce qui est lu dans le catalogue. Il faut <b>ExifTool</b>, un programme libre qui lit les données de prise de vue de tous les boîtiers : la fenêtre dit s'il a été trouvé et permet de choisir le programme sinon.</p>
+<p><b>Indexation, Ajouter et indexer des dossiers</b> ouvre la fenêtre qui choisit ce qui est lu dans le catalogue. Il faut <b>ExifTool</b>, un programme libre qui lit les données de prise de vue de tous les boîtiers : il est fourni avec les paquets Windows (installeur et zip portable) et utilisé par défaut, et sous Linux il vient avec le <code>.deb</code> (ou s'installe depuis la distribution). La fenêtre dit s'il a été trouvé et permet de choisir un autre programme ; le même choix est dans <b>Préférences, Indexation</b>. Le premier démarrage d'ExifTool peut prendre quelques secondes, le temps que Windows le vérifie : la fenêtre dit alors qu'elle le cherche.</p>
 <p><a href="zoom:img/fr/index.png"><img src="img/fr/index.png" width="460"></a></p>
 <ul>
 <li><b>Ajouter des dossiers</b> met un ou plusieurs dossiers dans la liste : Ctrl ou Maj en sélectionne plusieurs dans la fenêtre (leurs sous-dossiers sont lus aussi). Les dossiers déjà connus sont listés avec un premier passage fait.</li>
@@ -55,6 +55,8 @@
 
 <h2 id="filters"><a name="filters"></a>Filtres</h2>
 <p>Le panneau de gauche restreint ce que comptent les onglets Comptages, Tableau croisé, Profil et Qualité des données. Chaque catégorie liste les valeurs trouvées dans le catalogue ; cocher plusieurs valeurs d'une catégorie garde les photos qui en ont une, et les catégories se combinent (boîtier A et note 4). Boîtier, Objectif et Type de fichier commencent par une zone de recherche : taper une partie d'un nom réduit la liste, et une valeur cochée puis cachée reste cochée. Sélectionnée et Rejetée forment une seule catégorie, <b>Drapeau</b>. Les deux cases sont toujours là, même quand aucune photo ne porte encore le drapeau. Deux listes bornent les années : chacune propose les années du catalogue, et « toutes » veut dire sans limite. La liste <b>Filtres enregistrés</b>, en haut du panneau, garde un filtre sous un nom (« Mes boîtiers », « Boîtiers prêtés », « Mes boîtiers en 2015 et 2018 ») : <b>Enregistrer...</b> garde le filtre tel qu'il est, choisir un nom l'applique, <b>Renommer...</b> et <b>Supprimer</b> modifient celui qui est choisi. Ils sont les mêmes pour tous les catalogues, et listés aussi dans <b>Affichage, Filtres enregistrés</b>. « Mes boîtiers » n'a pas besoin d'option à part : un filtre sur une catégorie ne garde que les photos dont la valeur est connue, donc cocher les boîtiers qu'on possède et enregistrer le filtre écarte les photos des boîtiers prêtés et les photos sans boîtier dans leurs métadonnées. Une valeur que le catalogue ouvert ne contient plus est laissée de côté à l'application d'un filtre, et un message la nomme. <b>Effacer les filtres</b> (ou <b>Affichage, Réinitialiser les filtres</b>, Ctrl+R) repart de zéro, et <b>Affichage, Panneau des filtres</b> (Ctrl+F) masque le panneau pour donner toute la largeur aux onglets. La barre d'état dit combien de photos sont sélectionnées sur combien.</p>
+
+<p><b>Dématricée</b> et <b>Retouchée</b> sont deux catégories distinctes. Dématricée dit qu'il existe un sidecar d'un logiciel qui développe les raw (un <code>.dop</code> de DxO ou un <code>.arp</code> d'ART la rend vraie). Retouchée dit que la personne a changé des réglages, et reste inconnue pour ART : un <code>.arp</code> existe dès qu'une photo a été ouverte, avec le profil par défaut, donc rien dedans ne distingue une retouche de ce profil. Sillage ne dit jamais « non dématricée » ou « non retouchée » sans avoir vérifié : quand il ne peut pas trancher, la valeur est <i>inconnue</i>. <b>Source des métadonnées</b> dit de quel logiciel vient le sidecar qui a donné les métadonnées : « darktable » est un <code>.xmp</code> écrit par darktable, « xmp » tout autre <code>.xmp</code>, et « file » le XMP intégré à l'image. Un boîtier est nommé par son modèle, sans la marque que certains fichiers y répètent : « NIKON D700 » et « D700 » sont un seul boîtier.</p>
 
 <h2 id="counts"><a name="counts"></a>Comptages</h2>
 <p>Regroupe les photos sélectionnées selon n'importe quel champ (boîtier, objectif, année, mois, note, retouchée, mot-clé, focale, ISO...) et dessine une barre par valeur. Les champs numériques sont découpés en tranches usuelles. Sous le graphique, une ligne donne combien de photos ont l'information (<i>connues</i>), combien ne l'ont pas (<i>manquantes</i> : aucun fichier, photo ou sidecar, ne la donne) et combien l'ont sous une forme illisible (<i>illisibles</i> : un fichier la contient, mais il est abîmé ou non conforme).</p>
@@ -100,13 +102,14 @@
 <p><b>Réglages, Préférences</b> (Ctrl+,) est une fenêtre à onglets, un par thème. Chaque choix est une case ou un champ et s'applique avec <b>OK</b> ; <b>Annuler</b> ne garde rien.</p>
 <ul>
 <li><b>Langue et apparence</b> : la langue, l'apparence (suivre le système, clair ou sombre) et la police.</li>
-<li><b>Indexation</b> : l'emplacement des nouveaux catalogues et la mise à jour de l'index au démarrage.</li>
+<li><b>Indexation</b> : l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage et le programme ExifTool (celui fourni avec Sillage sous Windows est utilisé sauf choix contraire ; saisir <code>exiftool</code> utilise celui du PATH).</li>
 <li><b>Sidecars</b> : le sidecar qui compte quand deux d'une photo se contredisent (le plus récemment écrit, ou celui de votre catalogueur principal).</li>
 <li><b>Contextes</b> : les règles de mots-clés, décrites plus haut.</li>
 <li><b>Mises à jour</b> : la recherche de nouvelle version.</li>
 <li><b>Gestionnaire de fichiers</b> : l'entrée du menu du clic droit.</li>
 </ul>
 <p><a href="zoom:img/fr/settings.png"><img src="img/fr/settings.png" width="460"></a></p>
+<p><a href="zoom:img/fr/settings-indexing.png"><img src="img/fr/settings-indexing.png" width="460"></a></p>
 <ul>
 <li><b>Langue</b> : anglais ou français. D'autres langues s'ajoutent en déposant un fichier de traduction dans le programme.</li>
 <li><b>Police</b> : la famille (chacune écrite dans sa propre police dans la liste) et la taille du texte de tout le programme. Choisir une famille ou une taille change toutes les fenêtres tout de suite, donc le résultat se voit avant <b>OK</b> ; <b>Annuler</b> redonne la police précédente, et <b>Par défaut</b> revient à la police du système. Laissée telle quelle, la police du programme continue de suivre celle du système.</li>
