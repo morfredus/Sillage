@@ -56,6 +56,7 @@ private:
     QLineEdit* exiftool_ = nullptr;
     QPushButton* exiftoolButton_ = nullptr;
     QLabel* exiftoolState_ = nullptr;
+    int exiftoolCheck_ = 0;  // the number of the last check: an older answer arriving late is ignored
     QLabel* result_ = nullptr;
     QPushButton* startButton_ = nullptr;
     QPushButton* closeButton_ = nullptr;

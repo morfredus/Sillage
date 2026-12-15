@@ -346,6 +346,30 @@
         <source>Which sidecar counts</source>
         <translation>Quel sidecar fait foi</translation>
     </message>
+    <message>
+        <source>Looking for ExifTool (the first start can take a few seconds)...</source>
+        <translation>Recherche d'ExifTool (le premier démarrage peut prendre quelques secondes)...</translation>
+    </message>
+    <message>
+        <source>ExifTool</source>
+        <translation>ExifTool</translation>
+    </message>
+    <message>
+        <source>The program that reads the shooting data of the photos. The one shipped with Sillage is used by default on Windows; choose another program, or type &quot;exiftool&quot; to use the one on the PATH.</source>
+        <translation>Le programme qui lit les données de prise de vue des photos. Sous Windows, celui fourni avec Sillage est utilisé par défaut ; choisir un autre programme, ou saisir « exiftool » pour utiliser celui du PATH.</translation>
+    </message>
+    <message>
+        <source>ExifTool program</source>
+        <translation>Programme ExifTool</translation>
+    </message>
+    <message>
+        <source>%1 found.</source>
+        <translation>%1 trouvé.</translation>
+    </message>
+    <message>
+        <source>ExifTool not found: choose the program above, or install it (exiftool.org).</source>
+        <translation>ExifTool introuvable : choisir le programme ci-dessus, ou l'installer (exiftool.org).</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::AboutDialog</name>
@@ -720,6 +744,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Looking for ExifTool (the first start can take a few seconds)...</source>
+        <translation>Recherche d'ExifTool (le premier démarrage peut prendre quelques secondes)...</translation>
     </message>
 </context>
 <context>

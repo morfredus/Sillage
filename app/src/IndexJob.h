@@ -10,6 +10,7 @@
 #include <QString>
 #include <QStringList>
 #include <atomic>
+#include <functional>
 
 namespace sillage::app {
 
@@ -24,6 +25,16 @@ struct IndexRequest {
 
 // The ExifTool shipped with the Windows packages (exiftool\exiftool.exe next to the program), or empty when there is none.
 QString bundledExiftool();
+
+// The ExifTool program as the settings keep it ("exiftool" when nothing was chosen), shared by the settings window and the
+// indexing window.
+QString exiftoolSetting();
+void saveExiftoolSetting(const QString& program);
+
+// Asks whether ExifTool starts: `configured` empty or "exiftool" means the shipped one, else the one on the PATH. It runs in
+// another thread (the first start of the shipped program can take several seconds, with Windows checking its files), and
+// `done(found, detail)` is called in the window's thread, unless `context` is gone by then.
+void probeExiftool(QObject* context, const QString& configured, std::function<void(bool, const QString&)> done);
 
 // What a progress report holds: the whole pass and the folder in hand, each as "seen out of total".
 struct IndexProgressInfo {

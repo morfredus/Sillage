@@ -49,6 +49,8 @@ protected:
 private:
     void retranslate();
     void chooseDirectory();
+    void chooseExiftool();
+    void refreshExiftool();
     void applyShellChoice();
     FontChoice fontChoice() const;
     void previewFont();
@@ -80,6 +82,12 @@ private:
     QGroupBox* updatesBox_ = nullptr;
     QGroupBox* indexBox_ = nullptr;
     QCheckBox* autoIndex_ = nullptr;
+    QGroupBox* exiftoolBox_ = nullptr;
+    QLabel* exiftoolNote_ = nullptr;
+    QLineEdit* exiftool_ = nullptr;
+    QPushButton* exiftoolButton_ = nullptr;
+    QLabel* exiftoolState_ = nullptr;
+    int exiftoolCheck_ = 0;
     QLabel* preferLabel_ = nullptr;
     QComboBox* prefer_ = nullptr;
     QCheckBox* check_ = nullptr;

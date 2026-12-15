@@ -97,6 +97,22 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     autoIndex_->setChecked(autoIndexUpdate());
     auto* indexLayout = new QVBoxLayout(indexBox_);
     indexLayout->addWidget(autoIndex_);
+    exiftoolBox_ = new QGroupBox;
+    exiftoolNote_ = new QLabel;
+    exiftoolNote_->setWordWrap(true);
+    exiftool_ = new QLineEdit(exiftoolSetting());
+    exiftoolButton_ = new QPushButton;
+    exiftoolState_ = new QLabel;
+    exiftoolState_->setWordWrap(true);
+    auto* exiftoolRow = new QHBoxLayout;
+    exiftoolRow->addWidget(exiftool_, 1);
+    exiftoolRow->addWidget(exiftoolButton_);
+    auto* exiftoolLayout = new QVBoxLayout(exiftoolBox_);
+    exiftoolLayout->addWidget(exiftoolNote_);
+    exiftoolLayout->addLayout(exiftoolRow);
+    exiftoolLayout->addWidget(exiftoolState_);
+    connect(exiftoolButton_, &QPushButton::clicked, this, &PreferencesDialog::chooseExiftool);
+    connect(exiftool_, &QLineEdit::editingFinished, this, &PreferencesDialog::refreshExiftool);
     sidecarsBox_ = new QGroupBox;
     preferLabel_ = new QLabel;
     preferLabel_->setWordWrap(true);
@@ -146,7 +162,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     };
     tabs_ = new QTabWidget;
     tabs_->addTab(page({languageBox_, appearanceBox_, fontBox_}), QString());
-    tabs_->addTab(page({catalogBox_, indexBox_}), QString());
+    tabs_->addTab(page({catalogBox_, indexBox_, exiftoolBox_}), QString());
     tabs_->addTab(page({sidecarsBox_}), QString());
     contextsPage_ = new QWidget;
     auto* contextsLayout = new QVBoxLayout(contextsPage_);
@@ -170,6 +186,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     connect(ok_, &QPushButton::clicked, this, &QDialog::accept);
     connect(cancel_, &QPushButton::clicked, this, &QDialog::reject);
     retranslate();
+    refreshExiftool();
 }
 
 void PreferencesDialog::changeEvent(QEvent* event) {
@@ -204,6 +221,10 @@ void PreferencesDialog::retranslate() {
     reset_->setText(tr("Default"));
     indexBox_->setTitle(tr("Indexing"));
     autoIndex_->setText(tr("Update the index when the program starts"));
+    exiftoolBox_->setTitle(tr("ExifTool"));
+    exiftoolNote_->setText(tr("The program that reads the shooting data of the photos. The one shipped with Sillage is used by default on Windows; "
+                              "choose another program, or type \"exiftool\" to use the one on the PATH."));
+    exiftoolButton_->setText(tr("Choose..."));
     preferLabel_->setText(tr("When two sidecars of a photo disagree (a rating of 4 in one, 2 in the other), which one counts? Applies at the next "
                              "update of the index."));
     prefer_->setItemText(0, tr("The most recently written one"));
@@ -248,6 +269,23 @@ void PreferencesDialog::chooseDirectory() {
 }
 
 // The entry follows the box: written when ticked, removed when unticked. Nothing is touched when the box was left as it was.
+void PreferencesDialog::chooseExiftool() {
+    const QString path = QFileDialog::getOpenFileName(this, tr("ExifTool program"), exiftool_->text());
+    if (path.isEmpty()) return;
+    exiftool_->setText(path);
+    refreshExiftool();
+}
+
+void PreferencesDialog::refreshExiftool() {
+    exiftoolState_->setText(tr("Looking for ExifTool (the first start can take a few seconds)..."));
+    const int token = ++exiftoolCheck_;
+    probeExiftool(this, exiftool_->text(), [this, token](bool found, const QString& detail) {
+        if (token != exiftoolCheck_) return;
+        exiftoolState_->setText(found ? tr("%1 found.").arg(detail)
+                                      : tr("ExifTool not found: choose the program above, or install it (exiftool.org)."));
+    });
+}
+
 void PreferencesDialog::applyShellChoice() {
     if (!shellIntegrationSupported() || shell_->isChecked() == shellIntegrationInstalled(places_)) return;
     QString error;
@@ -284,6 +322,7 @@ void PreferencesDialog::accept() {
     setCatalogDirectory(chosen == QDir::cleanPath(defaultCatalogDirectory()) ? QString() : chosen);
     setAutoIndexUpdate(autoIndex_->isChecked());
     setPreferredSidecar(prefer_->currentData().toString());
+    saveExiftoolSetting(exiftool_->text());
     changedRules_ = contextRulesToJson(contexts_->rules()) != rulesAtOpening_;
     if (changedRules_) saveContextRules(contexts_->rules());
     UpdateSettings updates = updateSettings();

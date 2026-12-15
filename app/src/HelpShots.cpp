@@ -4,9 +4,12 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QEventLoop>
 #include <QFont>
 #include <QFontDatabase>
 #include <QGroupBox>
+#include <QLabel>
+#include <QThread>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
@@ -38,6 +41,18 @@ int save(QWidget& widget, const QString& file, int& written) {
     QApplication::processEvents();
     if (widget.grab().save(file)) ++written;
     return written;
+}
+
+// The ExifTool check runs in another thread: let it answer before the picture, or the label would still say it is looking.
+void waitForExiftool(QWidget& window) {
+    for (int i = 0; i < 100; ++i) {
+        bool looking = false;
+        for (const QLabel* label : window.findChildren<QLabel*>())
+            if (label->text().startsWith(QLatin1String("Looking for ExifTool")) || label->text().startsWith(QLatin1String("Recherche d'ExifTool"))) looking = true;
+        if (!looking) return;
+        QApplication::processEvents(QEventLoop::AllEvents, 50);
+        QThread::msleep(50);
+    }
 }
 
 }  // namespace
@@ -115,6 +130,8 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
         }
         {
             IndexDialog index(catalog);
+            index.show();
+            waitForExiftool(index);
             // The first field is the catalog's path: show the invented one.
             if (auto* path = index.findChild<QLineEdit*>()) {
                 path->setText(kShownCatalog);
@@ -155,6 +172,13 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             }
             settings.resize(880, 340);   // the first page is short: the picture does not show an empty window
             save(settings, QDir(dir).filePath(QStringLiteral("settings.png")), written);
+            // The Indexing tab, with the ExifTool choice.
+            if (auto* tabs = settings.findChild<QTabWidget*>()) {
+                tabs->setCurrentIndex(1);
+                settings.resize(880, 430);
+                waitForExiftool(settings);
+                save(settings, QDir(dir).filePath(QStringLiteral("settings-indexing.png")), written);
+            }
         }
         {
             AboutDialog about;

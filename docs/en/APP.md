@@ -86,7 +86,7 @@ filters need a catalog open, and the Index entries wait for a pass in progress t
 ## The settings window
 
 `PreferencesDialog` is a window in tabs by theme, in this order: Language and appearance (language, appearance, font),
-Indexing (the place of new catalogs, the update of the index at start-up), Sidecars (which sidecar counts), Contexts (the keyword
+Indexing (the place of new catalogs, the update of the index at start-up, the ExifTool program: the same choice as in the indexing window), Sidecars (which sidecar counts), Contexts (the keyword
 rules), Updates (the new-version check) and File manager (the right-click entry, hidden where it is not supported). Every
 choice is a plain control kept with OK; Cancel keeps nothing and gives the previous font back.
 
