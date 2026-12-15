@@ -31,7 +31,7 @@ logiciel peut tout embarquer sans réécrire une seule règle.
 Les paquets sont sur la [page des releases](https://github.com/morfredus/Sillage/releases) : un installeur ou une archive
 portable pour Windows, un `.deb` (x86-64 et ARM64) ou une AppImage pour Linux. Les paquets Linux sont signés ; la
 vérification est expliquée dans [docs/fr/PACKAGING.md](docs/fr/PACKAGING.md). L'indexation d'une photothèque a besoin
-d'[ExifTool](https://exiftool.org). Rien ne quitte l'ordinateur : la seule requête réseau est la recherche de nouvelle
+d'[ExifTool](https://exiftool.org) (fourni dans les paquets Windows, recommandé par le `.deb`). Rien ne quitte l'ordinateur : la seule requête réseau est la recherche de nouvelle
 version (activée par défaut, désactivable dans les préférences).
 
 ## État

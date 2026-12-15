@@ -21,6 +21,10 @@ std::string upperAscii(std::string_view s);
 // collapsed to one space and trimmed. Two spellings of a word that differ only by case, accents or spacing give the same
 // key; the original text is never changed, only compared through it.
 std::string fold(std::string_view s);
+// A camera model without the make that some files repeat in it: "NIKON D700" and "D700" give "D700" (a RAW file says
+// the first, a file exported by some programs the second). Only a make from a short list is removed, and never when
+// nothing is left after it.
+std::string cameraName(std::string_view model);
 // Replaces every byte sequence that is not valid UTF-8 by U+FFFD, so a damaged file can never put an
 // invalid string into a result that is later written as JSON.
 std::string validUtf8(std::string_view s);

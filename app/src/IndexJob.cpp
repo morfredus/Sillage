@@ -3,12 +3,24 @@
 
 #include <algorithm>
 
+#include <QCoreApplication>
+#include <QFileInfo>
+
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 #include "sillage/indexer.h"
 #include "PathText.h"
 
 namespace sillage::app {
+
+QString bundledExiftool() {
+#ifdef Q_OS_WIN
+    const QString path = QCoreApplication::applicationDirPath() + QStringLiteral("/exiftool/exiftool.exe");
+    return QFileInfo::exists(path) ? path : QString();
+#else
+    return {};  // Linux: the .deb depends on the system package
+#endif
+}
 
 
 IndexJob::IndexJob(IndexRequest request, QObject* parent) : QObject(parent), request_(std::move(request)) {
@@ -45,7 +57,8 @@ void IndexJob::run() {
     options.preferredSidecar = request_.preferredSidecar.toStdString();
     options.full = request_.full;
     options.trigger = "app";
-    if (!request_.exiftool.isEmpty()) options.exif.binary = request_.exiftool.toStdString();
+    const QString exiftool = request_.exiftool.isEmpty() ? bundledExiftool() : request_.exiftool;
+    if (!exiftool.isEmpty()) options.exif.binary = exiftool.toStdString();
     options.progress = [this](const IndexProgress& p) {
         IndexProgressInfo info;
         info.counting = p.phase == "counting";

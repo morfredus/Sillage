@@ -29,7 +29,7 @@ so another software can embed all of it without rewriting a rule.
 The packages are on the [releases page](https://github.com/morfredus/Sillage/releases): an installer or a portable
 archive for Windows, a `.deb` (x86-64 and ARM64) or an AppImage for Linux. The Linux packages are signed; how to check
 them is in [docs/en/PACKAGING.md](docs/en/PACKAGING.md). Indexing a library needs
-[ExifTool](https://exiftool.org). Nothing leaves the computer: the only network request is the new-version check (on by default,
+[ExifTool](https://exiftool.org) (shipped in the Windows packages, recommended by the `.deb`). Nothing leaves the computer: the only network request is the new-version check (on by default,
 switched off in the settings).
 
 ## Status

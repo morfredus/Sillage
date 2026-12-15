@@ -158,6 +158,16 @@ jobs:
           if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup --no-progress -y
           }
+      - name: ExifTool (shipped in the Windows packages)
+        shell: pwsh
+        run: |
+          # exiftool.org tells its current version in ver.txt; the package is exiftool-<version>_64.zip (Perl included).
+          $ver = (Invoke-RestMethod https://exiftool.org/ver.txt).Trim()
+          Invoke-WebRequest "https://exiftool.org/exiftool-${ver}_64.zip" -OutFile exiftool.zip
+          Expand-Archive exiftool.zip -DestinationPath exiftool-unzipped
+          $inner = Get-ChildItem exiftool-unzipped -Directory | Select-Object -First 1
+          New-Item -ItemType Directory third_party\exiftool-win -Force | Out-Null
+          Copy-Item "$($inner.FullName)\*" third_party\exiftool-win -Recurse
       - name: Packages (zip and installer)
         shell: pwsh
         env:

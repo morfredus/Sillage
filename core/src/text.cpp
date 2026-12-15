@@ -220,4 +220,19 @@ bool endsWith(std::string_view s, std::string_view suffix) {
     return s.size() >= suffix.size() && s.substr(s.size() - suffix.size()) == suffix;
 }
 
+std::string cameraName(std::string_view model) {
+    static const char* const makes[] = {"nikon", "canon", "sony", "olympus", "fujifilm", "pentax", "panasonic", "leica",
+                                        "samsung", "ricoh", "kodak", "minolta", "konica", "sigma", "casio", "hasselblad"};
+    const std::string name = trim(model);
+    const std::size_t space = name.find(' ');
+    if (space == std::string::npos) return name;
+    const std::string first = lowerAscii(name.substr(0, space));
+    for (const char* make : makes) {
+        if (first != make) continue;
+        const std::string rest = trim(std::string_view(name).substr(space));
+        return rest.empty() ? name : rest;
+    }
+    return name;
+}
+
 }  // namespace sillage::text

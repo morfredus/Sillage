@@ -5,6 +5,20 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.14.0-beta.2] - 2026-12-15
+
+### Added
+
+- **ExifTool ships in the Windows packages** (installer and portable zip, folder `exiftool`). The program looks for it next to
+  itself before the PATH, so a first launch no longer stops on "ExifTool is not available". A program chosen in the indexing
+  window still wins. Reported on the ART forum by a user of the portable zip.
+
+### Fixed
+
+- **One camera, one name.** "NIKON D700" (the RAW file) and "D700" (the same photo exported by another program) were two cameras
+  in the filters and charts. A make from a short list (Nikon, Canon, Sony, Olympus, Fujifilm, Pentax, Panasonic, Leica...) is now
+  taken off the front of the model when the catalog is read, so old catalogs are fixed without indexing again.
+
 ### Documentation
 
 - The licensing pages and the READMEs say that the commercial license applies to the analysis engine, not to the application

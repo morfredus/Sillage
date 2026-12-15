@@ -28,5 +28,12 @@ int main() {
     CHECK_EQ(text::fold("\xE6\x97\xA5\xE6\x9C\xAC"), std::string("\xE6\x97\xA5\xE6\x9C\xAC"));  // not Latin: kept as it is
     CHECK_EQ(text::fold(""), std::string());
     CHECK_EQ(text::fold("\xC3"), std::string("\xC3"));                                    // a cut sequence is not lost
+    CHECK_EQ(text::cameraName("NIKON D700"), std::string("D700"));
+    CHECK_EQ(text::cameraName("Nikon D700"), std::string("D700"));
+    CHECK_EQ(text::cameraName("D700"), std::string("D700"));
+    CHECK_EQ(text::cameraName("Canon EOS R5"), std::string("EOS R5"));
+    CHECK_EQ(text::cameraName("ILCE-7M3"), std::string("ILCE-7M3"));        // no make in it: unchanged
+    CHECK_EQ(text::cameraName("NIKON"), std::string("NIKON"));              // nothing would be left: unchanged
+    CHECK_EQ(text::cameraName("Nikonos V"), std::string("Nikonos V"));       // a word that only starts like a make
     return 0;
 }
