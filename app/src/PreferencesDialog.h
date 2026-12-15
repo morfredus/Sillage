@@ -63,6 +63,9 @@ private:
     std::string rulesAtOpening_;
     bool changedRules_ = false;
     QGroupBox* sidecarsBox_ = nullptr;
+    QGroupBox* csvBox_ = nullptr;
+    QLabel* csvLabel_ = nullptr;
+    QComboBox* csv_ = nullptr;
     QGroupBox* languageBox_ = nullptr;
     QComboBox* language_ = nullptr;
     QGroupBox* appearanceBox_ = nullptr;

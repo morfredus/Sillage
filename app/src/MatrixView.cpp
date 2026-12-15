@@ -89,6 +89,7 @@ void MatrixView::changeEvent(QEvent* event) {
 }
 
 void MatrixView::refresh() {
+    exported_.clear();
     if (!engine_ || !engine_->dataset()) {
         map_->setData({});
         caption_->setText(tr("Open a catalog (File, Open catalog) to start."));
@@ -116,6 +117,20 @@ void MatrixView::refresh() {
             h.text = formatMeasure(what, *h.value);
         }
         heat.cells.append(h);
+    }
+    // The file: the columns across, the rows down, the numbers as they are (blank where no photo has the information).
+    {
+        QVariantList header{choiceName(rows_->currentData().toInt()) + QStringLiteral(" / ") + choiceName(cols_->currentData().toInt())};
+        for (const QString& c : heat.cols) header << c;
+        exported_.append(header);
+        for (int r = 0; r < heat.rows.size(); ++r) {
+            QVariantList line{heat.rows[r]};
+            for (int c = 0; c < heat.cols.size(); ++c) {
+                const HeatCell& h = heat.cells[r * heat.cols.size() + c];
+                line << (h.value ? QVariant(what == Measure::Count ? QVariant(static_cast<qlonglong>(h.photos)) : QVariant(*h.value)) : QVariant());
+            }
+            exported_.append(line);
+        }
     }
     map_->setData(std::move(heat));
 

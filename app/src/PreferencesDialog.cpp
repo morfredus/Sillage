@@ -22,6 +22,7 @@
 #include <QVBoxLayout>
 
 #include "CatalogLocation.h"
+#include "CsvTable.h"
 #include "IndexDialog.h"
 #include "Languages.h"
 #include "Theme.h"
@@ -124,6 +125,17 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     sidecarsLayout->addWidget(preferLabel_);
     sidecarsLayout->addWidget(prefer_);
 
+    csvBox_ = new QGroupBox;
+    csvLabel_ = new QLabel;
+    csvLabel_->setWordWrap(true);
+    csv_ = new QComboBox;
+    csv_->addItem(QString(), static_cast<int>(CsvFormat::International));
+    csv_->addItem(QString(), static_cast<int>(CsvFormat::French));
+    csv_->setCurrentIndex(csv_->findData(static_cast<int>(csvFormat())));
+    auto* csvLayout = new QVBoxLayout(csvBox_);
+    csvLayout->addWidget(csvLabel_);
+    csvLayout->addWidget(csv_);
+
     updatesBox_ = new QGroupBox;
     const UpdateSettings updates = updateSettings();
     check_ = new QCheckBox;
@@ -161,7 +173,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
         return w;
     };
     tabs_ = new QTabWidget;
-    tabs_->addTab(page({languageBox_, appearanceBox_, fontBox_}), QString());
+    tabs_->addTab(page({languageBox_, appearanceBox_, fontBox_, csvBox_}), QString());
     tabs_->addTab(page({catalogBox_, indexBox_, exiftoolBox_}), QString());
     tabs_->addTab(page({sidecarsBox_}), QString());
     contextsPage_ = new QWidget;
@@ -203,6 +215,10 @@ void PreferencesDialog::retranslate() {
     tabs_->setTabText(4, tr("Updates"));
     tabs_->setTabText(5, tr("File manager"));
     sidecarsBox_->setTitle(tr("Which sidecar counts"));
+    csvBox_->setTitle(tr("CSV export"));
+    csvLabel_->setText(tr("The format of the files that File, Export the table as CSV writes."));
+    csv_->setItemText(0, tr("International: comma between the cells, decimal point"));
+    csv_->setItemText(1, tr("French: semicolon between the cells, decimal comma (opens in Excel)"));
     languageBox_->setTitle(tr("Language"));
     appearanceBox_->setTitle(tr("Appearance"));
     theme_->setItemText(0, tr("Follow the system"));
@@ -322,6 +338,7 @@ void PreferencesDialog::accept() {
     setCatalogDirectory(chosen == QDir::cleanPath(defaultCatalogDirectory()) ? QString() : chosen);
     setAutoIndexUpdate(autoIndex_->isChecked());
     setPreferredSidecar(prefer_->currentData().toString());
+    setCsvFormat(static_cast<CsvFormat>(csv_->currentData().toInt()));
     saveExiftoolSetting(exiftool_->text());
     changedRules_ = contextRulesToJson(contexts_->rules()) != rulesAtOpening_;
     if (changedRules_) saveContextRules(contexts_->rules());

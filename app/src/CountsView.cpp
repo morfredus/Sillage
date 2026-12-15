@@ -64,6 +64,7 @@ void CountsView::changeEvent(QEvent* event) {
 }
 
 void CountsView::refresh() {
+    exported_.clear();
     if (!engine_ || !engine_->dataset()) {
         chart_->setBars({});
         caption_->setText(tr("Open a catalog (File, Open catalog) to start."));
@@ -71,6 +72,13 @@ void CountsView::refresh() {
     }
     const Choice choice = group_->currentData().toInt();
     const Counts counts = isNumeric(choice) ? engine_->histogram(filter_, axisOf(choice).num) : engine_->count(filter_, dimOf(choice));
+
+    exported_.append({choiceName(choice), tr("Photos")});
+    for (const CountRow& row : counts.rows)
+        exported_.append({isNumeric(choice) ? QString::fromStdString(row.label) : categoryLabel(dimOf(choice), row.label), static_cast<qlonglong>(row.count)});
+    if (counts.outside > 0) exported_.append({tr("Outside the ranges"), static_cast<qlonglong>(counts.outside)});
+    if (counts.absent > 0) exported_.append({tr("Missing"), static_cast<qlonglong>(counts.absent)});
+    if (counts.unusable > 0) exported_.append({tr("Unreadable"), static_cast<qlonglong>(counts.unusable)});
 
     // The most frequent values one by one, the rest together: a chart of hundreds of lenses would say nothing.
     // A histogram keeps all its buckets, in their natural order.

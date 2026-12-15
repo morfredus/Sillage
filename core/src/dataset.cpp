@@ -72,6 +72,7 @@ void DatasetBuilder::add(const Photo& p) {
         d.month.push(none);
     }
     d.camera.push(p.camera);
+    d.make.push(p.make);
     d.lens.push(p.lens);
     d.fileType.push(p.fileType);
     d.context.push(p.context);

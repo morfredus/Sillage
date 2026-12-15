@@ -2,6 +2,27 @@
 
 Ce qui est prévu, sans ordre fixe. Version anglaise : [TODO.md](TODO.md).
 
+## Prochainement, venu du forum (0.14.0-beta.4 et après)
+
+Dans l'ordre annoncé au forum, sans dates :
+
+1. **Marque du boîtier** : faite en 0.14.0-beta.4 (catégorie Marque, filtre Boîtier à deux niveaux). Reste : montrer la marque à
+   côté du modèle dans les tableaux et les graphiques.
+2. **Objectifs en double** : les écarts d'écriture (casse, espaces, format des nombres) sont regroupés depuis la 0.14.0-beta.4
+   (`lensKey`). Reste : un objectif nommé autrement par le LensID et par le LensModel, ou avec la marque devant. Attendre un vrai `exiftool -G1 -a -s` d'un RAW et
+   de son JPEG exporté avant de décider quoi regrouper.
+3. **Numéros de série** (boîtier, objectif) comme indice supplémentaire quand ils existent, jamais comme clé obligatoire. Ils
+   demandent de relire les balises `SerialNumber` et `LensSerialNumber`. La proposition de relecture au lancement est faite
+   (niveau de lecture, 0.14.0-beta.4) ; reste à demander les balises, passer `kReadLevel` à 2, et décider à quoi sert le
+   numéro (le même objectif sous deux noms).
+4. **Export CSV** : fait en 0.14.0-beta.4 pour les comptages, le tableau croisé, la qualité des données et la comparaison,
+   avec le format international ou français dans les préférences. Le profil est une page, pas un tableau : il a son propre
+   rapport PDF (même version). Reste : un autre choix de séparateur si quelqu'un le demande.
+5. **Nombre de déclenchements**, avec prudence : la valeur est figée dans le fichier au moment de la prise de vue (MakerNotes,
+   champ propre à chaque marque, pas écrit par tous les boîtiers, et certains ne comptent que l'obturateur mécanique). Si elle
+   vient, elle sera montrée comme « relevée sur la dernière photo connue de chaque boîtier », là où elle existe, jamais comme le
+   compteur du boîtier.
+
 ## Vocabulaire des catalogueurs
 
 Commencé en 0.12.0-beta.1 : le glossaire ([docs/fr/GLOSSARY.md](docs/fr/GLOSSARY.md)) liste chaque libellé avec ce que disent le

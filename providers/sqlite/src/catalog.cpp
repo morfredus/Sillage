@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "sillage/catalog.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 #include <nlohmann/json.hpp>
 
 #include "sillage/text.h"
@@ -159,6 +162,21 @@ void Catalog::finishRun(int runId, const std::string& state, const RunCounts& c,
 void Catalog::logError(int runId, const std::string& path, const std::string& stage, const std::string& message, const std::string& when) {
     SILLAGE_RUN("INSERT INTO index_errors (run_id, path, stage, message, occurred_at) VALUES (?, ?, ?, ?, ?)",
                 num(runId), path.empty() ? Bind(nullptr) : Bind(path), Bind(stage), Bind(message), Bind(when));
+}
+
+int Catalog::readLevel() {
+    Stmt q(db_.handle(), "SELECT value FROM meta WHERE key = 'read_level'", {});
+    return q.ok() && q.next() ? std::max(1, std::atoi(q.text(0).c_str())) : 1;
+}
+
+void Catalog::setReadLevel(int level) {
+    SILLAGE_RUN("INSERT INTO meta (key, value) VALUES ('read_level', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                Bind(std::to_string(level)));
+}
+
+std::int64_t Catalog::presentFiles() {
+    Stmt q(db_.handle(), "SELECT COUNT(*) FROM files WHERE state = 'present'", {});
+    return q.ok() && q.next() ? q.integer(0) : 0;
 }
 
 std::int64_t Catalog::lastFilesSeen() {

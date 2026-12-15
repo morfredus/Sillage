@@ -3,6 +3,7 @@
 
 #include <QWidget>
 
+#include "CsvTable.h"
 #include "sillage/engine.h"
 
 class QComboBox;
@@ -19,6 +20,7 @@ class MatrixView : public QWidget {
 public:
     explicit MatrixView(QWidget* parent = nullptr);
     void show(const Engine* engine, const Filter& filter);
+    CsvTable exportTable() const { return exported_; }
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -29,6 +31,7 @@ private:
 
     const Engine* engine_ = nullptr;
     Filter filter_;
+    CsvTable exported_;
     QLabel* rowsLabel_ = nullptr;
     QLabel* colsLabel_ = nullptr;
     QLabel* measureLabel_ = nullptr;

@@ -67,6 +67,7 @@ public:
             return res;
         }
         runId_ = res.runId;
+        const bool startedEmpty = cat_.presentFiles() == 0;  // every photo this pass reads is read at the current level
         std::vector<FolderRow> folders = cat_.activeFolders();
         if (!folderIds.empty()) {
             std::set<int> wanted(folderIds.begin(), folderIds.end());
@@ -121,6 +122,8 @@ public:
         }
         res.counts = counts_;
         cat_.finishRun(runId_, res.state, counts_, nowIso());
+        // Every photo was read at this level: a pass that read them all (a full one over every folder), or the first one.
+        if (res.state == "done" && ((opt_.full && folderIds.empty()) || startedEmpty)) cat_.setReadLevel(kReadLevel);
         return res;
     }
 

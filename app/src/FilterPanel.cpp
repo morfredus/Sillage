@@ -2,6 +2,7 @@
 #include "FilterPanel.h"
 
 #include <algorithm>
+#include <map>
 #include <optional>
 
 #include <QComboBox>
@@ -44,6 +45,21 @@ bool searchable(int group) {
 }
 
 bool isValue(const QTreeWidgetItem* child) { return child->data(0, kKeyRole).isValid(); }
+
+// The values of a group, whether they sit right under its title or one level down (the cameras under their make).
+QList<QTreeWidgetItem*> valueItems(QTreeWidgetItem* group) {
+    QList<QTreeWidgetItem*> out;
+    for (int j = 0; j < group->childCount(); ++j) {
+        QTreeWidgetItem* child = group->child(j);
+        if (isValue(child)) {
+            out.append(child);
+        } else {
+            for (int k = 0; k < child->childCount(); ++k)
+                if (isValue(child->child(k))) out.append(child->child(k));
+        }
+    }
+    return out;
+}
 
 QString groupName(int group) { return group == kFlagGroup ? FilterPanel::tr("Flag") : dimName(static_cast<Dim>(group)); }
 
@@ -106,10 +122,8 @@ void FilterPanel::populate() {
     // What was checked, to check it again once the list is rebuilt (the words may have changed with the language).
     QSet<QPair<int, QString>> checked;
     for (int i = 0; i < tree_->topLevelItemCount(); ++i) {
-        const QTreeWidgetItem* top = tree_->topLevelItem(i);
-        for (int j = 0; j < top->childCount(); ++j)
-            if (isValue(top->child(j)) && top->child(j)->checkState(0) == Qt::Checked)
-                checked.insert({top->child(j)->data(0, kDimRole).toInt(), top->child(j)->data(0, kKeyRole).toString()});
+        for (const QTreeWidgetItem* value : valueItems(tree_->topLevelItem(i)))
+            if (value->checkState(0) == Qt::Checked) checked.insert({value->data(0, kDimRole).toInt(), value->data(0, kKeyRole).toString()});
     }
     const int yearFrom = from_->currentData().toInt(), yearTo = to_->currentData().toInt();  // 0 stands for "any"
     // The groups the person opened stay open when the list is rebuilt (after an indexing pass, a language change...).
@@ -169,7 +183,47 @@ void FilterPanel::populate() {
                     applySearch(top);
                 });
             }
-            for (const CountRow& row : counts.rows) addValue(top, dim, row.label, categoryLabel(dim, row.label), row.count);
+            if (dim == Dim::Camera) {
+                // The cameras under their make, when the catalog knows the make of some: ticking a make ticks its cameras. The
+                // cameras with no known make are together under "Unknown make", last.
+                std::map<std::string, std::string> makeOf;
+                const DatasetPtr ds = engine_->dataset();
+                for (std::size_t i = 0; i < ds->rows(); ++i)
+                    if (ds->camera.known(i) && ds->make.known(i)) makeOf.emplace(ds->camera.text(i), ds->make.text(i));
+                // A catalog that knows the make of no camera keeps the flat list; otherwise the others go under "Unknown make".
+                const bool anyMake = !makeOf.empty();
+                const std::string unknownMake;  // an empty make never comes from the engine: the key of the group
+                std::map<std::string, QTreeWidgetItem*> brands;
+                std::map<std::string, std::size_t> brandCount;
+                for (const CountRow& row : counts.rows) {
+                    const auto make = makeOf.find(row.label);
+                    QTreeWidgetItem* parent = top;
+                    if (make != makeOf.end() || anyMake) {
+                        const std::string& name = make != makeOf.end() ? make->second : unknownMake;
+                        QTreeWidgetItem*& brand = brands[name];
+                        if (!brand) {
+                            brand = new QTreeWidgetItem(top);
+                            brand->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemIsAutoTristate);
+                            brand->setData(0, kLabelRole, name.empty() ? tr("Unknown make") : QString::fromStdString(name));
+                            brand->setCheckState(0, Qt::Unchecked);
+                        }
+                        brandCount[name] += row.count;
+                        parent = brand;
+                    }
+                    addValue(parent, dim, row.label, categoryLabel(dim, row.label), row.count);
+                }
+                if (const auto none = brands.find(unknownMake); none != brands.end()) {
+                    top->removeChild(none->second);  // the cameras of unknown make come last
+                    top->addChild(none->second);
+                }
+                for (const auto& b : brands) {
+                    b.second->setText(0, QStringLiteral("%1  (%2)").arg(b.second->data(0, kLabelRole).toString(), locale.toString(static_cast<qulonglong>(brandCount[b.first]))));
+                    for (int k = 0; k < b.second->childCount(); ++k)
+                        if (b.second->child(k)->checkState(0) == Qt::Checked) b.second->setExpanded(true);
+                }
+            } else {
+                for (const CountRow& row : counts.rows) addValue(top, dim, row.label, categoryLabel(dim, row.label), row.count);
+            }
             applySearch(top);
         }
         // The years on offer are the ones the catalog holds, in order; the first line of each list stands for "no limit".
@@ -198,7 +252,21 @@ void FilterPanel::applySearch(QTreeWidgetItem* group) {
     const QString text = searches_.value(group->data(0, kDimRole).toInt()).trimmed();
     for (int j = 0; j < group->childCount(); ++j) {
         QTreeWidgetItem* child = group->child(j);
-        if (isValue(child)) child->setHidden(!text.isEmpty() && !child->data(0, kLabelRole).toString().contains(text, Qt::CaseInsensitive));
+        if (isValue(child)) {
+            child->setHidden(!text.isEmpty() && !child->data(0, kLabelRole).toString().contains(text, Qt::CaseInsensitive));
+        } else if (child->childCount() > 0) {
+            // A make: its name shows all its cameras; otherwise only the cameras that match, and the make hides when none does.
+            const bool makeMatches = text.isEmpty() || child->data(0, kLabelRole).toString().contains(text, Qt::CaseInsensitive);
+            bool any = false;
+            for (int k = 0; k < child->childCount(); ++k) {
+                QTreeWidgetItem* model = child->child(k);
+                const bool hide = !makeMatches && !model->data(0, kLabelRole).toString().contains(text, Qt::CaseInsensitive);
+                model->setHidden(hide);
+                any = any || !hide;
+            }
+            child->setHidden(!any);
+            if (!text.isEmpty() && any) child->setExpanded(true);
+        }
     }
 }
 
@@ -209,7 +277,7 @@ void FilterPanel::refreshTitles() {
         QTreeWidgetItem* top = tree_->topLevelItem(i);
         int n = 0;
         // A value the search hides is still checked, and still counts: the title tells what the filter holds.
-        for (int j = 0; j < top->childCount(); ++j) n += isValue(top->child(j)) && top->child(j)->checkState(0) == Qt::Checked;
+        for (const QTreeWidgetItem* value : valueItems(top)) n += value->checkState(0) == Qt::Checked;
         const QString name = groupName(top->data(0, kDimRole).toInt());
         top->setText(0, n > 0 ? QStringLiteral("%1 (%2)").arg(name).arg(n) : name);
         QFont font = tree_->font();
@@ -221,12 +289,9 @@ void FilterPanel::refreshTitles() {
 Filter FilterPanel::filter() const {
     Filter f;
     for (int i = 0; i < tree_->topLevelItemCount(); ++i) {
-        const QTreeWidgetItem* top = tree_->topLevelItem(i);
-        for (int j = 0; j < top->childCount(); ++j) {
-            const QTreeWidgetItem* child = top->child(j);
-            if (isValue(child) && child->checkState(0) == Qt::Checked)
+        for (const QTreeWidgetItem* child : valueItems(tree_->topLevelItem(i)))
+            if (child->checkState(0) == Qt::Checked)
                 f.categories[static_cast<Dim>(child->data(0, kDimRole).toInt())].push_back(child->data(0, kKeyRole).toString().toStdString());
-        }
     }
     if (from_->currentData().toInt() > 0) f.yearFrom = from_->currentData().toInt();
     if (to_->currentData().toInt() > 0) f.yearTo = to_->currentData().toInt();
@@ -237,8 +302,7 @@ void FilterPanel::reset() {
     populating_ = true;
     for (int i = 0; i < tree_->topLevelItemCount(); ++i) {
         QTreeWidgetItem* top = tree_->topLevelItem(i);
-        for (int j = 0; j < top->childCount(); ++j)
-            if (isValue(top->child(j))) top->child(j)->setCheckState(0, Qt::Unchecked);
+        for (QTreeWidgetItem* value : valueItems(top)) value->setCheckState(0, Qt::Unchecked);
         if (top->childCount() > 0 && !isValue(top->child(0)))
             if (auto* box = qobject_cast<QLineEdit*>(tree_->itemWidget(top->child(0), 0))) box->clear();  // also empties searches_
     }
@@ -266,9 +330,7 @@ QStringList FilterPanel::setFilter(const Filter& filter) {
     populating_ = true;
     for (int i = 0; i < tree_->topLevelItemCount(); ++i) {
         QTreeWidgetItem* top = tree_->topLevelItem(i);
-        for (int j = 0; j < top->childCount(); ++j) {
-            QTreeWidgetItem* child = top->child(j);
-            if (!isValue(child)) continue;
+        for (QTreeWidgetItem* child : valueItems(top)) {
             const QPair<int, QString> id{child->data(0, kDimRole).toInt(), child->data(0, kKeyRole).toString()};
             const bool on = wanted.contains(id);
             child->setCheckState(0, on ? Qt::Checked : Qt::Unchecked);

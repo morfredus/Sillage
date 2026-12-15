@@ -18,6 +18,9 @@
 
 namespace sillage {
 
+// The set of tags a photo is read with. Raised whenever a program reads more (a new tag in the list asked of ExifTool).
+inline constexpr int kReadLevel = 1;
+
 struct FolderRow {
     int id = 0;
     std::string path, rootPath;
@@ -95,6 +98,17 @@ public:
     std::unordered_map<std::string, LibraryState> libraryState(int folderId);
     std::string rawExif(int fileId);  // the embedded tags ExifTool gave, as stored ("" when none)
     void writeLibrary(int fileId, const std::string& fingerprint, const LibraryResult& result);
+
+    // What the catalog says about itself. The read level is the set of tags the photos were read with (see kReadLevel in
+    // indexer.h): a catalog that was never stamped was read by a program from before the level existed, which is level 1.
+    // A catalog with no photo has nothing to read again, whatever its level.
+    int readLevel();
+    void setReadLevel(int level);
+    std::int64_t presentFiles();
+    // True when photos are there and were read with fewer tags than this program asks for: the information the new tags
+    // carry is missing until the photos are read again. A full pass over every watched folder, or the first pass of an empty
+    // catalog, stamps the catalog with `kReadLevel`.
+    bool needsReread(int level = kReadLevel) { return presentFiles() > 0 && readLevel() < level; }
 
     // One transaction around many writes: one write per file without it would be slow.
     bool begin();

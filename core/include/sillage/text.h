@@ -25,6 +25,14 @@ std::string fold(std::string_view s);
 // the first, a file exported by some programs the second). Only a make from a short list is removed, and never when
 // nothing is left after it.
 std::string cameraName(std::string_view model);
+// The make as a person writes it: "NIKON CORPORATION" gives "Nikon", "OLYMPUS IMAGING CORP." gives "Olympus", "FUJIFILM" gives
+// "Fujifilm". A make that is not in the short list loses its company words (Corporation, Ltd...) and, if it is all capitals,
+// its capitals. Empty text gives empty text.
+std::string makeName(std::string_view make);
+// What two spellings of one lens have in common: case, spaces, accents, and the way the numbers are written do not count
+// ("AF-S NIKKOR 24-70mm f/2.8G ED", "AF-S Nikkor 24-70 mm F/2.8G ED" and "af-s nikkor 24.0-70.0mm f/2.8g ed" meet).
+// Two lenses that differ by a letter of their name ("f/2.8G" and "f/2.8E") stay two. Only for comparing, never shown.
+std::string lensKey(std::string_view lens);
 // Replaces every byte sequence that is not valid UTF-8 by U+FFFD, so a damaged file can never put an
 // invalid string into a result that is later written as JSON.
 std::string validUtf8(std::string_view s);

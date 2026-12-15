@@ -27,7 +27,7 @@ constexpr DimName kDims[] = {
     {"rejected", Dim::Rejected}, {"picked", Dim::Picked}, {"edited", Dim::Edited},
     {"developed", Dim::Developed}, {"source", Dim::Source},   {"color_label", Dim::ColorLabel}, {"keyword", Dim::Keyword},
     {"exposure_program", Dim::ExposureProgram}, {"picture_style", Dim::PictureStyle},
-    {"file_kind", Dim::FileKind}, {"lens_kind", Dim::LensKind}};
+    {"file_kind", Dim::FileKind}, {"lens_kind", Dim::LensKind}, {"make", Dim::Make}};
 
 struct NumName { const char* name; NumDim dim; };
 constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"aperture", NumDim::Aperture},
@@ -270,7 +270,7 @@ json profileJson(const Profile& p) {
             {"by_weekday", countsJson(p.byWeekday)}, {"by_hour", countsJson(p.byHour)},
             {"active_days", p.activeDays}, {"shots_per_active_day", statJson(p.shotsPerActiveDay)},
             {"top_focal_share", statJson(p.topFocalShare)}, {"focal_lengths_used", p.focalLengthsUsed},
-            {"cameras", gearJson(p.cameras)}, {"lenses", gearJson(p.lenses)},
+            {"cameras", gearJson(p.cameras)}, {"makes", gearJson(p.makes)}, {"lenses", gearJson(p.lenses)},
             {"observations", observationsJson(p.observations)},
             {"contexts", countsJson(p.contexts)}, {"subjects", countsJson(p.subjects)}};
 }

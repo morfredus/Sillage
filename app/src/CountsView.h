@@ -3,6 +3,7 @@
 
 #include <QWidget>
 
+#include "CsvTable.h"
 #include "sillage/engine.h"
 
 class QComboBox;
@@ -18,6 +19,7 @@ class CountsView : public QWidget {
 public:
     explicit CountsView(QWidget* parent = nullptr);
     void show(const Engine* engine, const Filter& filter);
+    CsvTable exportTable() const { return exported_; }  // every value, not the twenty of the chart
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -28,6 +30,7 @@ private:
 
     const Engine* engine_ = nullptr;
     Filter filter_;
+    CsvTable exported_;
     QLabel* groupLabel_ = nullptr;
     QComboBox* group_ = nullptr;
     BarChart* chart_ = nullptr;

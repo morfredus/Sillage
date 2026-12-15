@@ -190,12 +190,15 @@ std::vector<std::string> v7() {
 // 8: the "picked" flag of a version. NULL = unknown until the sidecars are read again.
 std::vector<std::string> v8() { return {"ALTER TABLE library_versions ADD COLUMN picked INTEGER"}; }
 
+// 9: what the catalog says about itself (key, value). First key: "read_level", the set of tags the photos were read with.
+std::vector<std::string> v9() { return {"CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"}; }
+
 }  // namespace
 
 const std::vector<std::string>& migrationStatements(int version) {
     static const std::vector<std::string> empty;
-    static const std::vector<std::string> all[] = {v1(), v2(), v3(), v4(), v5(), v6(), v7(), v8()};
-    return version >= 1 && version <= 8 ? all[version - 1] : empty;
+    static const std::vector<std::string> all[] = {v1(), v2(), v3(), v4(), v5(), v6(), v7(), v8(), v9()};
+    return version >= 1 && version <= 9 ? all[version - 1] : empty;
 }
 
 }  // namespace sillage::detail

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "QualityView.h"
 
+#include <cmath>
+
 #include <QBrush>
 #include <QEvent>
 #include <QHeaderView>
@@ -59,6 +61,7 @@ void QualityView::changeEvent(QEvent* event) {
 }
 
 void QualityView::refresh() {
+    exported_.clear();
     table_->setRowCount(0);
     groups_->clear();
     if (!engine_ || !engine_->dataset()) {
@@ -68,6 +71,10 @@ void QualityView::refresh() {
     const Quality q = engine_->quality(filter_);
     const QLocale locale;
     table_->setRowCount(static_cast<int>(q.fields.size()));
+    exported_.append({tr("Field"), tr("Group"), tr("Known"), tr("Missing"), tr("Unreadable"), tr("Known share (%)")});
+    for (const FieldQuality& f : q.fields)
+        exported_.append({fieldName(f.field), groupName(f.group), static_cast<qlonglong>(f.known), static_cast<qlonglong>(f.absent),
+                          static_cast<qlonglong>(f.unusable), q.photos > 0 ? QVariant(std::round(1000.0 * f.knownRate) / 10.0) : QVariant()});
     for (std::size_t i = 0; i < q.fields.size(); ++i) {
         const FieldQuality& f = q.fields[i];
         const int row = static_cast<int>(i);

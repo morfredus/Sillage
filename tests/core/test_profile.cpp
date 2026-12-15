@@ -139,6 +139,26 @@ int main() {
     CHECK_EQ(p.cameras[0].lastYear, 2023);
     CHECK_EQ(p.cameras[1].firstYear, 2023);
 
+    // The makes: the cameras with their models confused. No make known gives no list.
+    CHECK(p.makes.empty());
+    {
+        DatasetBuilder mb;
+        for (const char* model : {"D700", "D700", "D850"}) {
+            Photo n = shot("2022-03-05 08:00:00", model, "L", 35);
+            n.make = Value<std::string>::known("Nikon");
+            mb.add(n);
+        }
+        Photo c = shot("2023-04-05 08:00:00", "EOS R", "L", 35);
+        c.make = Value<std::string>::known("Canon");
+        mb.add(c);
+        const DatasetPtr md = mb.build();
+        const Profile mp = profile(*md, selectAll(*md));
+        CHECK_EQ(mp.makes.size(), std::size_t(2));
+        CHECK_EQ(mp.makes[0].label, std::string("Nikon"));
+        CHECK_EQ(mp.makes[0].shots, std::size_t(3));      // two models, one make
+        CHECK_EQ(mp.makes[1].firstYear, 2023);
+    }
+
     // Picture styles are told per camera.
     CHECK_EQ(p.stylesByCamera[0].camera, std::string("Cam A"));
     CHECK_EQ(p.stylesByCamera[0].styles[0].label, std::string("Standard"));

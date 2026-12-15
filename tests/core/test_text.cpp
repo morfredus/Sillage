@@ -35,5 +35,20 @@ int main() {
     CHECK_EQ(text::cameraName("ILCE-7M3"), std::string("ILCE-7M3"));        // no make in it: unchanged
     CHECK_EQ(text::cameraName("NIKON"), std::string("NIKON"));              // nothing would be left: unchanged
     CHECK_EQ(text::cameraName("Nikonos V"), std::string("Nikonos V"));       // a word that only starts like a make
+    CHECK_EQ(text::lensKey("AF-S NIKKOR 24-70mm f/2.8G ED"), text::lensKey("AF-S Nikkor 24-70 mm F/2.8G ED"));
+    CHECK_EQ(text::lensKey("AF-S Nikkor 24-70mm f/2.8G ED"), text::lensKey("af-s nikkor 24.0-70.0mm f/2.8g ed"));
+    CHECK_EQ(text::lensKey("Tamron  SP 35mm F/1.4 Di"), text::lensKey("TAMRON SP 35mm f/1.4 Di"));   // f/1.4 keeps its 4
+    CHECK(text::lensKey("24-70mm f/2.8G") != text::lensKey("24-70mm f/2.8E"));                     // a letter of the name tells two lenses
+    CHECK(text::lensKey("50mm f/1.8") != text::lensKey("50mm f/1.4"));
+    CHECK(text::lensKey("35mm f/10") != text::lensKey("35mm f/1"));                                 // "10" is not "1.0"
+    CHECK_EQ(text::makeName("NIKON CORPORATION"), std::string("Nikon"));
+    CHECK_EQ(text::makeName("OLYMPUS IMAGING CORP."), std::string("Olympus"));
+    CHECK_EQ(text::makeName("FUJIFILM"), std::string("Fujifilm"));
+    CHECK_EQ(text::makeName("OM Digital Solutions"), std::string("OM System"));
+    CHECK_EQ(text::makeName("Canon"), std::string("Canon"));
+    CHECK_EQ(text::makeName("RICOH IMAGING COMPANY, LTD."), std::string("Ricoh"));
+    CHECK_EQ(text::makeName("ACME OPTICS CO., LTD."), std::string("Acme Optics"));   // unknown: company words and capitals go
+    CHECK_EQ(text::makeName("Zeiss"), std::string("Zeiss"));
+    CHECK_EQ(text::makeName("  "), std::string());
     return 0;
 }

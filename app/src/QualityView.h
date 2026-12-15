@@ -3,6 +3,7 @@
 
 #include <QWidget>
 
+#include "CsvTable.h"
 #include "sillage/engine.h"
 
 class QLabel;
@@ -17,6 +18,7 @@ class QualityView : public QWidget {
 public:
     explicit QualityView(QWidget* parent = nullptr);
     void show(const Engine* engine, const Filter& filter);
+    CsvTable exportTable() const { return exported_; }
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -27,6 +29,7 @@ private:
 
     const Engine* engine_ = nullptr;
     Filter filter_;
+    CsvTable exported_;
     QTableWidget* table_ = nullptr;
     QLabel* groups_ = nullptr;
     QLabel* caption_ = nullptr;
