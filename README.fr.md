@@ -72,8 +72,8 @@ ctest --preset linux
 
 ## Licence
 
-Sillage est proposé sous deux licences, au choix de l'utilisateur : **GPL-3.0-only** ou une
-**licence commerciale**. Les logiciels et produits gratuits ne doivent rien ; un logiciel vendu, en
+Le moteur d'analyse est proposé sous deux licences, au choix de l'utilisateur : **GPL-3.0-only** ou une
+**licence commerciale**. L'application (la fenêtre) est sous GPL-3.0-only seulement. Les logiciels et produits gratuits ne doivent rien ; un logiciel vendu, en
 achat unique ou par abonnement, prend la licence commerciale. Le détail est dans
 [LICENSING.fr.md](LICENSING.fr.md).
 

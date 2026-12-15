@@ -5,7 +5,11 @@
 > **Draft.** This policy has not been reviewed by a lawyer yet and the text of the commercial
 > license is not published. Until it is, ask before relying on it for a sold product.
 
-Sillage is offered under two licenses, at the choice of whoever uses it:
+The two licenses below apply to the **analysis engine** (`core/`, `providers/`, `index/`, `api/` and the command line), the
+part another program can include. The **application** (`app/`, the window) is not offered under the commercial license: it is
+GPL-3.0-only only.
+
+The engine is offered under two licenses, at the choice of whoever uses it:
 
 1. **GPL-3.0-only**: the text in [LICENSE](LICENSE). Free to use, study, change and share, with the
    usual condition that software which includes Sillage is distributed under the GPL too.

@@ -3,6 +3,24 @@
 All notable changes to the project are recorded in this file.
 The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
 
+## [Unreleased]
+
+### Documentation
+
+- The licensing pages and the READMEs say that the commercial license applies to the analysis engine, not to the application
+  (the window), which is GPL-3.0-only only.
+
+### Not done: the morfSystem integration (abandoned 2026-12-15)
+
+Sillage promises its users that its **only network connection is the check for a new version on GitHub**, and nothing else. This
+is written down so that people can trust the program with their photo library. An integration with the morfSystem ecosystem
+(announcing the application on the local network through morfBeacon, then reading a morfPhoto library through a gateway) breaks
+that promise, even when it is optional and local. The promise matters more than the feature, so the integration was stopped
+after its first step and **never released**. Sillage stays a program that talks to nobody but GitHub, and only to ask for a version.
+
+The first step was written and tested on the branch `dev/morf-integration` (a test build numbered 0.14.0-beta.2). That branch is
+kept for memory only: it is not merged and not developed further.
+
 ## [0.14.0-beta.1] - 2026-12-14
 
 ### Added
