@@ -162,7 +162,8 @@ jobs:
         shell: pwsh
         run: |
           # exiftool.org tells its current version in ver.txt; the package is exiftool-<version>_64.zip (Perl included).
-          $ver = (Invoke-RestMethod https://exiftool.org/ver.txt).Trim()
+          # Invoke-WebRequest, not Invoke-RestMethod: that one turns "13.60" into the number 13.6.
+          $ver = (Invoke-WebRequest https://exiftool.org/ver.txt).Content.Trim()
           Invoke-WebRequest "https://exiftool.org/exiftool-${ver}_64.zip" -OutFile exiftool.zip
           Expand-Archive exiftool.zip -DestinationPath exiftool-unzipped
           $inner = Get-ChildItem exiftool-unzipped -Directory | Select-Object -First 1
