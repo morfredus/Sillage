@@ -145,6 +145,11 @@ SSDs (WD Black SN750 SE 1 TB and SN770 2 TB), Windows 11. A baseline to compare 
 - Reindexing is differential and almost immediate: under 1 min when a big folder is added.
 - Opening Sillage and reading the catalog: immediate. The filters answer instantly.
 
+## morfSystem integration: abandoned
+
+Not planned and not to be restarted: Sillage's only network connection is the new-version check on GitHub, and that promise to
+users is kept. The first step is kept for memory on the branch `dev/morf-integration` (see the CHANGELOG).
+
 ## Other
 
 - Month names, weekdays and numbers now follow the language of the program (0.12.0-beta.1). Left: a separate choice of the

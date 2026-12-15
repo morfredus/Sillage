@@ -14,8 +14,10 @@ Ce que contient une release de Sillage, comment chaque paquet est construit, et 
 | `SHA256SUMS.txt` | Sommes de contrôle de tous les fichiers ci-dessus | le script de release |
 | `*.asc` | Signatures GPG détachées des paquets Linux et de `SHA256SUMS.txt` | le script de release |
 
-Chaque paquet contient l'application (`sillage`) et la ligne de commande (`sillage-cli`). ExifTool n'est pas
-embarqué : l'indexation en a besoin (`libimage-exiftool-perl` est une dépendance recommandée du `.deb`).
+Chaque paquet contient l'application (`sillage`) et la ligne de commande (`sillage-cli`). Les paquets Windows
+contiennent aussi ExifTool (dossier `exiftool`, trouvé par le programme avant le PATH) ; le `.deb` recommande
+`libimage-exiftool-perl`, et l'AppImage demande qu'ExifTool soit installé. Le script Windows le lit dans
+`third_party/exiftool-win` (le Windows Executable d'exiftool.org décompressé, hors dépôt) ou via `-ExifToolDir`.
 
 Les paquets ne sont jamais construits à la main pour une release : le script de release télécharge les artefacts
 du run de la CI du commit tagué, donc ce qui est publié est ce qui y a été construit et testé.

@@ -29,7 +29,7 @@ so another software can embed all of it without rewriting a rule.
 The packages are on the [releases page](https://github.com/morfredus/Sillage/releases): an installer or a portable
 archive for Windows, a `.deb` (x86-64 and ARM64) or an AppImage for Linux. The Linux packages are signed; how to check
 them is in [docs/en/PACKAGING.md](docs/en/PACKAGING.md). Indexing a library needs
-[ExifTool](https://exiftool.org). Nothing leaves the computer: the only network request is the new-version check (on by default,
+[ExifTool](https://exiftool.org) (shipped in the Windows packages, recommended by the `.deb`). Nothing leaves the computer: the only network request is the new-version check (on by default,
 switched off in the settings).
 
 ## Status
@@ -68,8 +68,8 @@ ctest --preset linux
 
 ## License
 
-Sillage is offered under two licenses, at the choice of whoever uses it: **GPL-3.0-only** or a
-**commercial license**. Free software and free products owe nothing; software that is sold, once or
+The analysis engine is offered under two licenses, at the choice of whoever uses it: **GPL-3.0-only** or a
+**commercial license**. The application (the window) is GPL-3.0-only only. Free software and free products owe nothing; software that is sold, once or
 by subscription, takes the commercial license. The details are in [LICENSING.md](LICENSING.md).
 
 ## Contributing

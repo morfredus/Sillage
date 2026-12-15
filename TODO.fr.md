@@ -159,6 +159,12 @@ NVMe (WD Black SN750 SE 1 To et SN770 2 To), Windows 11. Une base pour comparer 
 - La réindexation est différentielle et quasi immédiate : moins de 1 min quand un gros dossier est ajouté.
 - L'ouverture de Sillage et la lecture du catalogue sont immédiates. Les filtres répondent instantanément.
 
+## Intégration morfSystem : abandonnée
+
+Pas prévue et à ne pas relancer : la seule connexion réseau de Sillage est la vérification de nouvelle version sur GitHub, et cette
+promesse faite aux utilisateurs est tenue. La première étape est gardée pour mémoire sur la branche `dev/morf-integration` (voir le
+CHANGELOG).
+
 ## Divers
 
 - Les noms de mois, les jours de la semaine et les nombres suivent maintenant la langue du programme (0.12.0-beta.1). Reste :

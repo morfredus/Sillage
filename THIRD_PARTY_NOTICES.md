@@ -28,3 +28,10 @@ there. The engine core (`core/`) uses none of them.
 - License: GPL-3.0-only WITH Qt-GPL-exception-1.0, like Qt itself. <https://www.qt.io/licensing/>
 - Used by: `app/src/Languages.cpp` (the texts of Qt's own windows, in the language chosen for the program).
 - Why shipped: without them the folder chooser and the standard buttons stay in English whatever the language chosen.
+
+## ExifTool (Windows packages)
+
+- Not in the repository: the Windows packaging script copies the Windows Executable of exiftool.org (Perl included) into the `exiftool` folder.
+- License: Perl Artistic License or GPL, at your choice. <https://exiftool.org/#license>. Author: Phil Harvey.
+- Used by: the indexing pass (reading the shooting data of each photo). It runs as a separate program; nothing is linked.
+- Why shipped: without it a first launch of the portable zip could not index anything.

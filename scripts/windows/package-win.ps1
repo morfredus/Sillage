@@ -7,7 +7,9 @@
 # Requirements: MSYS2 UCRT64 with gcc, cmake, ninja, qt6-base and qt6-tools (the workspace toolchain; MSYS2_ROOT
 # overrides C:\msys64); Inno Setup 6 for the installer (https://jrsoftware.org/isinfo.php).
 param(
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    # The unzipped "Windows Executable" of ExifTool (exiftool.org): exiftool(-k).exe and the folder exiftool_files.
+    [string]$ExifToolDir = (Join-Path $PSScriptRoot "..\..\third_party\exiftool-win")
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,6 +72,16 @@ do {
         }
     }
 } while ($added)
+# ExifTool is shipped next to the program, in its own folder (the program looks for exiftool\exiftool.exe). The Windows
+# package of exiftool.org names the program "exiftool(-k).exe"; it must be called exiftool.exe and keep exiftool_files beside it.
+$exifSource = Get-ChildItem $ExifToolDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^exiftool(\(-k\))?\.exe$' } | Select-Object -First 1
+if (-not $exifSource -or -not (Test-Path (Join-Path $ExifToolDir "exiftool_files"))) {
+    throw "ExifTool not found in ${ExifToolDir}: unzip the Windows Executable of exiftool.org there (exiftool(-k).exe and exiftool_files), or pass -ExifToolDir."
+}
+$exifStage = Join-Path $stage "exiftool"
+New-Item -ItemType Directory -Path $exifStage -Force | Out-Null
+Copy-Item $exifSource.FullName (Join-Path $exifStage "exiftool.exe")
+Copy-Item (Join-Path $ExifToolDir "exiftool_files") $exifStage -Recurse
 Copy-Item (Join-Path $root "LICENSE") (Join-Path $stage "license.txt")
 Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") $stage
 Copy-Item (Join-Path $root "README.md") $stage

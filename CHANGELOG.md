@@ -3,6 +3,38 @@
 All notable changes to the project are recorded in this file.
 The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` file at the repository root).
 
+## [Unreleased]
+
+## [0.14.0-beta.2] - 2026-12-15
+
+### Added
+
+- **ExifTool ships in the Windows packages** (installer and portable zip, folder `exiftool`). The program looks for it next to
+  itself before the PATH, so a first launch no longer stops on "ExifTool is not available". A program chosen in the indexing
+  window still wins. Reported on the ART forum by a user of the portable zip.
+
+### Fixed
+
+- **One camera, one name.** "NIKON D700" (the RAW file) and "D700" (the same photo exported by another program) were two cameras
+  in the filters and charts. A make from a short list (Nikon, Canon, Sony, Olympus, Fujifilm, Pentax, Panasonic, Leica...) is now
+  taken off the front of the model when the catalog is read, so old catalogs are fixed without indexing again.
+
+### Documentation
+
+- The licensing pages and the READMEs say that the commercial license applies to the analysis engine, not to the application
+  (the window), which is GPL-3.0-only only.
+
+### Not done: the morfSystem integration (abandoned 2026-12-15)
+
+Sillage promises its users that its **only network connection is the check for a new version on GitHub**, and nothing else. This
+is written down so that people can trust the program with their photo library. An integration with the morfSystem ecosystem
+(announcing the application on the local network through morfBeacon, then reading a morfPhoto library through a gateway) breaks
+that promise, even when it is optional and local. The promise matters more than the feature, so the integration was stopped
+after its first step and **never released**. Sillage stays a program that talks to nobody but GitHub, and only to ask for a version.
+
+The first step was written and tested on the branch `dev/morf-integration` (a test build numbered 0.14.0-beta.2). That branch is
+kept for memory only: it is not merged and not developed further.
+
 ## [0.14.0-beta.1] - 2026-12-14
 
 ### Added

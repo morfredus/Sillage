@@ -242,7 +242,8 @@ void IndexDialog::refreshWatched() {
 void IndexDialog::refreshExiftool() {
     if (!exiftoolState_) return;
     std::string detail;
-    const QString binary = exiftool_->text().trimmed().isEmpty() ? QStringLiteral("exiftool") : exiftool_->text().trimmed();
+    QString binary = exiftool_->text().trimmed();
+    if (binary.isEmpty() || binary == QStringLiteral("exiftool")) binary = bundledExiftool().isEmpty() ? QStringLiteral("exiftool") : bundledExiftool();
     if (ExifToolSession::probe(binary.toStdString(), &detail)) {
         exiftoolState_->setText(tr("%1 found.").arg(QString::fromStdString(detail)));
     } else {

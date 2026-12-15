@@ -9,3 +9,5 @@
 /dist/
 /.cache/
 *.user
+
+/third_party/exiftool-win/

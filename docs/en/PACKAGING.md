@@ -14,8 +14,10 @@ What a release of Sillage contains, how each package is built, and how to check 
 | `SHA256SUMS.txt` | Checksums of every file above | the release script |
 | `*.asc` | Detached GPG signatures of the Linux packages and of `SHA256SUMS.txt` | the release script |
 
-Every package holds the application (`sillage`) and the command line (`sillage-cli`). ExifTool is not bundled:
-indexing needs it (`libimage-exiftool-perl` is a recommended dependency of the `.deb`).
+Every package holds the application (`sillage`) and the command line (`sillage-cli`). The Windows packages also hold ExifTool (in the `exiftool` folder, found by the program
+before the PATH); the `.deb` recommends `libimage-exiftool-perl`, and the AppImage needs ExifTool installed.
+The Windows script reads it from `third_party/exiftool-win` (the unzipped Windows Executable of exiftool.org, not in the
+repository) or from `-ExifToolDir`.
 
 The packages are never built by hand for a release: the release script downloads the artifacts of the CI run of
 the tagged commit, so what is published is what was built and tested there.

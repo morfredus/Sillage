@@ -5,7 +5,11 @@
 > **Brouillon.** Cette politique n'a pas encore été relue par un juriste et le texte de la licence
 > commerciale n'est pas publié. D'ici là, demander avant de s'y appuyer pour un produit vendu.
 
-Sillage est proposé sous deux licences, au choix de l'utilisateur :
+Les deux licences ci-dessous s'appliquent au **moteur d'analyse** (`core/`, `providers/`, `index/`, `api/` et la ligne de
+commande), la partie qu'un autre programme peut inclure. **L'application** (`app/`, la fenêtre) n'est pas proposée sous la
+licence commerciale : elle est sous GPL-3.0-only seulement.
+
+Le moteur est proposé sous deux licences, au choix de l'utilisateur :
 
 1. **GPL-3.0-only** : le texte du fichier [LICENSE](LICENSE). Libre d'usage, d'étude, de modification
    et de partage, avec la condition habituelle qu'un logiciel qui inclut Sillage soit lui aussi

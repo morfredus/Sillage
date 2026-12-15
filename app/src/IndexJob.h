@@ -19,8 +19,11 @@ struct IndexRequest {
     QStringList providers; // sidecar providers, best first; empty switches the library off
     QString preferredSidecar;  // when two sidecars disagree: empty = the most recently written wins, else the provider id that wins
     bool full = false;     // read every photo again, not only what changed
-    QString exiftool;      // empty: "exiftool" from the PATH
+    QString exiftool;      // empty: the ExifTool shipped next to the program (Windows), else "exiftool" from the PATH
 };
+
+// The ExifTool shipped with the Windows packages (exiftool\exiftool.exe next to the program), or empty when there is none.
+QString bundledExiftool();
 
 // What a progress report holds: the whole pass and the folder in hand, each as "seen out of total".
 struct IndexProgressInfo {

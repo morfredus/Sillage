@@ -9,6 +9,7 @@
 #include "sillage/database.h"
 #include "sillage/datetime.h"
 #include "sillage/exiftool.h"
+#include "sillage/text.h"
 #include "sillage/sidecars.h"
 #include "statement.h"
 
@@ -194,7 +195,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             const std::optional<std::int64_t> t = parseLocalDateTime(q.text(0));
             p.takenAt = t ? Value<std::int64_t>::known(*t) : Value<std::int64_t>::unusable();
         }
-        p.camera = q.str(1);
+        p.camera = q.isNull(1) ? q.str(1) : Value<std::string>::known(text::cameraName(q.text(1)));  // "NIKON D700" and "D700" are one camera
         p.lens = q.str(2);
         p.fileType = q.str(3);
         p.focalLength = q.dbl(4);
