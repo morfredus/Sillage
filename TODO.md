@@ -2,6 +2,25 @@
 
 What is planned, in no fixed order. French version: [TODO.fr.md](TODO.fr.md).
 
+## Next, from the forum (0.14.0-beta.4 and after)
+
+In the order told to the forum, no dates:
+
+1. **Make of the camera**: done in 0.14.0-beta.4 (Make category, Camera filter in two levels). Left: show the make next to the
+   model in the tables and charts.
+2. **Duplicate lenses**: spelling differences (case, spaces, number format) are merged since 0.14.0-beta.4 (`lensKey`). Left: a
+   lens named differently by the LensID and by the LensModel, or with the make in front. Wait for a real `exiftool -G1 -a -s` of a raw and
+   its exported JPEG before deciding what to fold.
+3. **Serial numbers** (body, lens) as an extra hint when present, never a mandatory key. They need the tags `SerialNumber` and
+   `LensSerialNumber` read again. The offer of a re-read at launch is done (read level, 0.14.0-beta.4); what is left is to
+   ask for the tags, raise `kReadLevel` to 2, and decide what the serial is used for (the same lens under two names).
+4. **CSV export**: done in 0.14.0-beta.4 for the counts, the cross table, the data quality and the comparison, with the
+   international or French format in the settings. The profile is a page, not a table: it has its own
+   PDF report (same version). Left: the choice of the separator beyond those two formats, if someone asks.
+5. **Shutter count**, with care: the value is frozen in the file at the time of the shot (MakerNotes, a field of each make, not
+   written by every camera, and some count the mechanical shutter only). If it comes, it is shown as "read on the last known
+   photo of each camera", only where it exists, never as the camera's own counter.
+
 ## Vocabulary of the cataloguers
 
 Started in 0.12.0-beta.1: the glossary ([docs/en/GLOSSARY.md](docs/en/GLOSSARY.md)) lists every label with what the darktable French

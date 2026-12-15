@@ -90,7 +90,7 @@ private:
 // path here on purpose: the engine analyses information about photos, it does not locate them.
 struct Photo {
     Value<std::int64_t> takenAt;  // wall-clock seconds, see datetime.h
-    Value<std::string> camera, lens, fileType, context, subject, source, gpsSource;
+    Value<std::string> camera, make, lens, fileType, context, subject, source, gpsSource;
     // How the photographer shot it: the exposure mode in a neutral key (manual, program, aperture_priority,
     // shutter_priority, creative, action, portrait, landscape), the picture style or profile as the camera names it,
     // and what the files of the shot are (raw, jpeg, raw+jpeg for a raw with its jpeg twin, jpeg_of_pair for the twin).
@@ -111,7 +111,7 @@ struct Dataset {
     Column<std::int64_t> takenAt;
     // Derived from takenAt when the builder adds a photo: same state, never set by a host.
     Column<std::int32_t> year, month;
-    DictColumn camera, lens, fileType, context, subject, source, gpsSource;
+    DictColumn camera, make, lens, fileType, context, subject, source, gpsSource;
     // `context` is the one every calculation reads. It starts as what the folder context files say (`folderContext`) and
     // changes when keyword rules are applied (`applyContextRules`): `keywordContext` is what the rules alone give, and
     // `context` is the one of the two the rules' priority puts first, the other filling the gaps.

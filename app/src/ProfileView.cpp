@@ -10,7 +10,9 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QLocale>
+#include <QPalette>
 #include <QScrollArea>
+#include <QTextDocumentFragment>
 #include <QVBoxLayout>
 
 #include "BarChart.h"
@@ -175,6 +177,7 @@ QString profileTable(const std::vector<Column>& columns) {
     html += row(plain("Aperture"), [](const Profile& p) { return statLabel(Measure::MedianAperture, p.aperture); });
     html += row(plain("Shutter speed"), [](const Profile& p) { return statLabel(Measure::MedianShutterSpeed, p.shutterSpeed); });
     html += row(plain("ISO"), [](const Profile& p) { return statLabel(Measure::MedianIso, p.iso); });
+    html += row(plain("Most used make"), [](const Profile& p) { return leaderOf(p.makes); });
     html += row(plain("Most used camera"), [](const Profile& p) { return leaderOf(p.cameras); });
     html += row(plain("Most used lens"), [](const Profile& p) { return leaderOf(p.lenses); });
     html += row(plain("Most used exposure mode"), mode);
@@ -295,7 +298,20 @@ void ProfileView::changeEvent(QEvent* event) {
     QWidget::changeEvent(event);
 }
 
+// What a widget of the page says, kept for the PDF: the page is built once, from the engine, and shown twice.
+void ProfileView::record(QWidget* w) {
+    if (auto* c = qobject_cast<BarChart*>(w)) {
+        blocks_.append({ReportBlock::Kind::Chart, QString(), c->bars()});
+    } else if (auto* l = qobject_cast<QLabel*>(w)) {
+        if (l->text().startsWith(QLatin1String("<h3>")))
+            blocks_.append({ReportBlock::Kind::Heading, QTextDocumentFragment::fromHtml(l->text()).toPlainText().trimmed(), {}});
+        else
+            blocks_.append({l->foregroundRole() == QPalette::PlaceholderText ? ReportBlock::Kind::Note : ReportBlock::Kind::Text, l->text(), {}});
+    }
+}
+
 void ProfileView::refresh() {
+    blocks_.clear();
     while (QLayoutItem* item = contentLayout_->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -306,7 +322,10 @@ void ProfileView::refresh() {
         return;
     }
     const Profile p = engine_->profile(filter_);
-    auto add = [this](QWidget* w) { contentLayout_->addWidget(w); };
+    auto add = [this](QWidget* w) {
+        record(w);
+        contentLayout_->addWidget(w);
+    };
 
     add(text(tr("<b>%1 shots</b> analysed (%2 files; a RAW and its JPEG count as one shot).").arg(count(p.shots), count(p.photos))));
     add(text(tr("This page describes a practice from the metadata. It shows what is there, how often and how concentrated, and "
@@ -442,6 +461,10 @@ void ProfileView::refresh() {
 
     // Equipment
     add(heading(tr("Equipment")));
+    if (!p.makes.empty()) {
+        add(text(tr("Makes, models confused, with the years they were used in")));
+        add(chart(gearBars(p.makes)));
+    }
     add(text(tr("Cameras, with the years they were used in")));
     add(chart(gearBars(p.cameras)));
     add(text(tr("Lenses, with the years they were used in")));

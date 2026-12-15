@@ -24,7 +24,7 @@ const char* const kKnownColumns[] = {
     "iso", "shutter_speed_s", "folder_id", "context", "subject", "fingerprint", "rating",
     "rejected", "edited", "edited_any", "picked", "developed", "rating_max", "versions", "color_labels",
     "source", "keywords", "latitude", "longitude", "gps_source", "exposure_program", "picture_style", "file_kind",
-    "exposure_compensation"};
+    "exposure_compensation", "make"};
 
 bool isKnownColumn(const std::string& name) {
     for (const char* k : kKnownColumns) {
@@ -257,6 +257,7 @@ void importInto(std::string_view text, ImportResult& r) {
 
     const json* cTakenAt = column("taken_at");
     const json* cCamera = column("camera");
+    const json* cMake = column("make");
     const json* cLens = column("lens");
     const json* cFileType = column("file_type");
     const json* cContext = column("context");
@@ -288,6 +289,7 @@ void importInto(std::string_view text, ImportResult& r) {
     const json* cLabels = column("color_labels");
 
     const json* dCamera = dictionary("camera");
+    const json* dMake = dictionary("make");
     const json* dLens = dictionary("lens");
     const json* dFileType = dictionary("file_type");
     const json* dContext = dictionary("context");
@@ -305,6 +307,7 @@ void importInto(std::string_view text, ImportResult& r) {
         Photo p;
         p.takenAt = readDateTime(element(cTakenAt, i));
         p.camera = readDictText(element(cCamera, i), dCamera);
+        p.make = readDictText(element(cMake, i), dMake);
         p.lens = readDictText(element(cLens, i), dLens);
         p.fileType = readDictText(element(cFileType, i), dFileType);
         p.context = readDictText(element(cContext, i), dContext);

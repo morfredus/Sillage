@@ -3,7 +3,9 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QDate>
 #include <QDir>
+#include <QLocale>
 #include <QEventLoop>
 #include <QFont>
 #include <QFontDatabase>
@@ -16,16 +18,20 @@
 #include <QSettings>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QTreeWidget>
 
 #include "AboutDialog.h"
 #include "CatalogLocation.h"
 #include "ContextRulesEditor.h"
+#include "FilterPanel.h"
 #include "FoldersDialog.h"
 #include "IndexDialog.h"
 #include "IndexStrip.h"
 #include "Languages.h"
 #include "MainWindow.h"
 #include "PreferencesDialog.h"
+#include "ProfileReport.h"
+#include "ProfileView.h"
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 
@@ -86,6 +92,17 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             window.show();
             if (!window.openCatalog(catalog)) return 0;
             window.statusBar()->showMessage(kShownCatalog);
+            // The cameras are listed under their make in the filter panel: open them, so the pictures show it.
+            if (auto* panel = window.findChild<FilterPanel*>()) {
+                // The Camera group is the first one: open it and the makes under it.
+                if (auto* tree = panel->findChild<QTreeWidget*>(); tree && tree->topLevelItemCount() > 0) {
+                    QTreeWidgetItem* top = tree->topLevelItem(0);
+                    top->setExpanded(true);
+                    for (int k = 0; k < top->childCount(); ++k) top->child(k)->setExpanded(true);
+                }
+                QApplication::processEvents();
+                save(*panel, QDir(dir).filePath(QStringLiteral("filters.png")), written);
+            }
             auto* tabs = window.findChild<QTabWidget*>();
             const char* names[] = {"counts", "cross", "profile", "quality", "compare"};
             for (int i = 0; tabs && i < tabs->count() && i < 5; ++i) {
@@ -100,6 +117,17 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                     QApplication::processEvents();   // the page is rebuilt: let it be laid out before the picture
                     save(window, QDir(dir).filePath(QStringLiteral("periods.png")), written);
                     box->setChecked(false);
+                }
+                // The same page as a PDF report, to look at (not a picture of the help).
+                if (auto* page = qobject_cast<ProfileView*>(tabs->widget(2))) {
+                    ReportInfo info;
+                    info.title = QStringLiteral("Profile");
+                    info.catalog = QStringLiteral("demo");
+                    info.scope = QStringLiteral("All the photos of the catalog");
+                    info.date = QLocale().toString(QDate::currentDate(), QLocale::LongFormat);
+                    info.program = QStringLiteral("Sillage");
+                    info.pageFormat = QStringLiteral("Page %1 of %2");
+                    if (writeProfilePdf(QDir(dir).filePath(QStringLiteral("profile.pdf")), info, page->reportBlocks()) > 0) ++written;
                 }
                 // The same page with the contexts side by side: the second box.
                 const auto boxes = tabs->widget(2)->findChildren<QGroupBox*>();

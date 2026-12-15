@@ -17,6 +17,7 @@ struct DimName {
     const char* name;
 };
 const DimName kDims[] = {
+    {Dim::Make, QT_TRANSLATE_NOOP("Labels", "Make")},
     {Dim::Camera, QT_TRANSLATE_NOOP("Labels", "Camera")},
     {Dim::Lens, QT_TRANSLATE_NOOP("Labels", "Lens")},
     {Dim::FileType, QT_TRANSLATE_NOOP("Labels", "File type")},
@@ -138,7 +139,7 @@ QString choiceName(Choice choice) {
 
 QVector<Choice> countChoices() {
     QVector<Choice> out;
-    for (Dim d : {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Year, Dim::Month, Dim::Rating, Dim::Rejected, Dim::Picked,
+    for (Dim d : {Dim::Camera, Dim::Make, Dim::Lens, Dim::FileType, Dim::Year, Dim::Month, Dim::Rating, Dim::Rejected, Dim::Picked,
                   Dim::Edited, Dim::Developed, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword,
                   Dim::ExposureProgram, Dim::PictureStyle, Dim::FileKind, Dim::LensKind})
         out.append(choiceOf(d));
@@ -154,9 +155,15 @@ QVector<Choice> axisChoices() {
 }
 
 QVector<Dim> filterDims() {
-    return {Dim::Camera, Dim::Lens, Dim::FileType, Dim::Context, Dim::Subject, Dim::Rating,
-            Dim::Rejected, Dim::Picked, Dim::Edited, Dim::Developed, Dim::Source, Dim::ColorLabel, Dim::ExposureProgram,
-            Dim::PictureStyle, Dim::FileKind, Dim::LensKind};
+    // By theme: the camera, the lens, the shot, the files, the subject, the judgement of the photographer, the work done.
+    // The make is not here: the Camera filter holds it (the cameras under their make).
+    return {Dim::Camera,
+            Dim::Lens, Dim::LensKind,
+            Dim::ExposureProgram, Dim::PictureStyle,
+            Dim::FileType, Dim::FileKind,
+            Dim::Context, Dim::Subject,
+            Dim::Rating, Dim::Rejected, Dim::Picked, Dim::ColorLabel,
+            Dim::Edited, Dim::Developed, Dim::Source};
 }
 
 QString dimName(Dim dim) {
@@ -257,6 +264,21 @@ QString categoryLabel(Dim dim, const std::string& key) {
     }
     if (dim == Dim::ExposureProgram || dim == Dim::FileKind || dim == Dim::LensKind) return keyLabel(key);
     return text;
+}
+
+QString filterText(const Filter& filter) {
+    QStringList parts;
+    for (const auto& entry : filter.categories) {
+        QStringList values;
+        for (const std::string& key : entry.second) values << categoryLabel(entry.first, key);
+        if (!values.isEmpty()) parts << QStringLiteral("%1: %2").arg(dimName(entry.first), values.join(QStringLiteral(", ")));
+    }
+    if (filter.yearFrom || filter.yearTo) {
+        const QString from = filter.yearFrom ? QString::number(*filter.yearFrom) : QString();
+        const QString to = filter.yearTo ? QString::number(*filter.yearTo) : QString();
+        parts << QCoreApplication::translate("Labels", "Years: %1").arg(from == to ? from : from + QStringLiteral("-") + to);
+    }
+    return parts.join(QStringLiteral("; "));
 }
 
 QString formatMeasure(Measure measure, double value) {

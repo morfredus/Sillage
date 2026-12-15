@@ -32,6 +32,7 @@ class BarChart : public QWidget {
 public:
     explicit BarChart(QWidget* parent = nullptr);
     void setBars(QVector<Bar> bars);
+    const QVector<Bar>& bars() const { return bars_; }
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 

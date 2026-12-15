@@ -35,6 +35,8 @@ QVector<Measure> measures();
 // A value of a category as a person reads it: a month name, Yes or No, else the engine's own text.
 QString keyLabel(const std::string& key);
 QString categoryLabel(Dim dim, const std::string& key);
+// What a filter keeps, in words: "Camera: X-T5, Z6; Years: 2019-2024". Empty when it keeps everything.
+QString filterText(const Filter& filter);
 
 // The fields and groups of the data quality report, named as the engine names them ("taken_at", "development").
 QString fieldName(const std::string& field);

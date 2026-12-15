@@ -5,6 +5,54 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.14.0-beta.4] - 2026-12-15
+
+### Added
+
+- **The make of the camera.** A new grouping, **Make** ("Nikon", "Fujifilm"), in the counts and the cross table, and the
+  **Camera** filter is now two levels: the make, then its cameras (ticking a make ticks its cameras). The camera stays the
+  model, so no camera is counted twice. The make is read from what the files say, in a person's words ("NIKON CORPORATION"
+  gives "Nikon"), and a photo that lost its make (an export) takes the one of the other photos of the same model. The cameras
+  whose make no photo gives are together under "Unknown make", at the end. Nothing to re-read: the catalog already held the make.
+
+- **The make in the profile**: the Equipment part lists the makes, models confused, with the years they were used in (next to
+  the cameras and the lenses), and the two-column tables of the profile (two periods, contexts) have a "Most used make" line.
+  The data of the profile in the interface of the engine has a new `makes` list.
+
+- **The filters are in the order of their theme**: the camera, the lens (and prime or zoom), the shot (exposure mode, picture
+  style), the files (type, files of the shot), the context and subject, the rating, flag and color label, then the work done
+  (edited, developed, metadata source). Same filters, only the order changes.
+
+- **A catalog read with fewer details is offered a new reading.** The catalog now remembers the set of tags its photos were
+  read with (a "read level"; this version is level 1, so nothing is asked yet). When a later version reads more (serial
+  numbers, say), a catalog read at a lower level gets one question at the next launch: read every photo again now, or not.
+  The answer is kept, so the question is not asked at every launch; Index, Reindex everything stays available. The catalog
+  moves to schema 9 (a small `meta` table); a first pass over an empty catalog, or a full pass over every folder, stamps it.
+
+- **Export of the profile as a PDF report** (File, Export the profile as PDF, Ctrl+Shift+E, on the Profile tab): A4 pages with a
+  title band (catalog, date, filters kept), each part of the profile with its charts and the line that says on how many shots
+  it stands, and the page number at the foot. A title is never left alone at the foot of a page and a chart is never cut. The
+  colours are those of a light page and the font a plain sans-serif, whatever the theme and the font of the window.
+
+- **Export of the table as CSV** (File, Export the table as CSV, Ctrl+E): the counts (every value), the cross table, the
+  data quality and the comparison; the profile is a page and is not exported. The numbers are numbers, blank where no photo
+  has the information. A setting (Language and appearance, CSV export) chooses the format: international (comma, decimal
+  point) or French (semicolon, decimal comma, UTF-8 with a byte order mark so that Excel reads the accents); without a choice
+  it follows the language. A text that a spreadsheet would run as a formula ("=...", "@...") is written with a leading apostrophe.
+
+### Fixed
+
+- **One lens written in several ways was counted as several lenses.** Case, spaces and the way the numbers are written
+  ("24-70mm" and "24.0-70.0 mm") no longer make two lenses; the spelling the most photos carry is the one shown. Two names that
+  differ by a letter ("f/2.8G" and "f/2.8E") stay two lenses, as they are. A lens that the same model reports under two quite
+  different names (an ID in one file, a model in another) is not merged yet: it needs a real example. Nothing to re-read.
+
+### Documentation
+
+- The help (English and French) tells the two-level Camera filter, the export as CSV and as a PDF report, the make in the profile
+  and the order of the filters; a picture of the filter panel (the cameras under their make) is new, and every picture of the
+  help was taken again.
+
 ## [0.14.0-beta.3] - 2026-12-15
 
 ### Added

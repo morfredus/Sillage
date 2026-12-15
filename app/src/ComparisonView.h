@@ -3,6 +3,7 @@
 
 #include <QWidget>
 
+#include "CsvTable.h"
 #include "sillage/engine.h"
 
 class QLabel;
@@ -19,6 +20,7 @@ class ComparisonView : public QWidget {
 public:
     explicit ComparisonView(QWidget* parent = nullptr);
     void show(const Engine* engine);
+    CsvTable exportTable() const { return exported_; }
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -28,6 +30,7 @@ private:
     void retranslate();
 
     const Engine* engine_ = nullptr;
+    CsvTable exported_;
     FilterPanel* panelA_ = nullptr;
     FilterPanel* panelB_ = nullptr;
     QLabel* titleA_ = nullptr;

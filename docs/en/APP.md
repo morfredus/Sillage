@@ -70,7 +70,7 @@ the one a request from outside (see "Right-click menu") works on when none is op
 
 ## Menus and settings
 
-- **File**: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Show the catalog in its folder, Quit (Ctrl+Q). The
+- **File**: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Export the table as CSV (Ctrl+E), Export the profile as PDF (Ctrl+Shift+E), Show the catalog in its folder, Quit (Ctrl+Q). The
   same Quit sits as an icon button (no text, its tooltip names it) at the top right of the menu bar, in the style of
   the other programs of the family.
 - **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched

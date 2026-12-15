@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include <sqlite3.h>
 
+#include <algorithm>
 #include <cctype>
 #include <map>
 #include <unordered_map>
@@ -169,9 +170,41 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             ? ", COALESCE(f.latitude, lf.gps_latitude), COALESCE(f.longitude, lf.gps_longitude), "
               "CASE WHEN f.latitude IS NOT NULL AND f.longitude IS NOT NULL THEN 'file' ELSE lf.gps_source END"
             : ", f.latitude, f.longitude, CASE WHEN f.latitude IS NOT NULL AND f.longitude IS NOT NULL THEN 'file' END";
+    // The make of each camera model: a model is of one make, so the make the photos of that model carry (the most frequent one,
+    // when files disagree) is given to every photo of the model, including the exports that lost it. Keyed by the model as the
+    // engine names it, so "NIKON D700" and "D700" meet.
+    std::unordered_map<std::string, std::string> makeOfModel;
+    {
+        std::unordered_map<std::string, std::map<std::string, std::int64_t>> votes;
+        Stmt mq(db, "SELECT camera_model, make, COUNT(*) FROM files WHERE state = 'present' AND camera_model IS NOT NULL "
+                    "AND make IS NOT NULL AND TRIM(make) <> '' GROUP BY camera_model, make");
+        while (mq.ok() && mq.next()) {
+            const std::string brand = text::makeName(mq.text(1));
+            if (!brand.empty()) votes[text::cameraName(mq.text(0))][brand] += mq.integer(2);
+        }
+        for (const auto& model : votes) {
+            const auto best = std::max_element(model.second.begin(), model.second.end(),
+                                               [](const auto& a, const auto& b) { return a.second < b.second; });
+            makeOfModel[model.first] = best->first;
+        }
+    }
+    // One lens written in several ways ("24-70mm" and "24.0-70.0 mm", another case, another spacing) is one lens: the spelling
+    // the most photos carry is the one shown. Nothing is changed in the catalog.
+    std::unordered_map<std::string, std::string> lensShown;
+    {
+        std::unordered_map<std::string, std::pair<std::int64_t, std::string>> best;
+        Stmt lq(db, "SELECT lens, COUNT(*) FROM files WHERE state = 'present' AND lens IS NOT NULL AND TRIM(lens) <> '' GROUP BY lens");
+        while (lq.ok() && lq.next()) {
+            auto& slot = best[text::lensKey(lq.text(0))];
+            if (lq.integer(1) > slot.first || (lq.integer(1) == slot.first && lq.text(0) < slot.second)) slot = {lq.integer(1), lq.text(0)};
+        }
+        for (const auto& entry : best) lensShown[entry.first] = text::trim(entry.second.second);
+    }
     // The raw tags ExifTool returned come last: the habits fields (exposure mode, picture style, compensation) are read from them.
     const int rawIdx = gpsBase + (options.gps ? 3 : 0);
     sql += ", f.raw_exif";
+    const int makeIdx = rawIdx + 1;
+    sql += ", f.make";
     sql += " FROM files f LEFT JOIN folder_contexts c ON c.directory = f.directory";
     if ((library || options.gps) && version >= 7) sql += " LEFT JOIN library_files lf ON lf.file_id = f.id";
     if (library)
@@ -196,7 +229,17 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             p.takenAt = t ? Value<std::int64_t>::known(*t) : Value<std::int64_t>::unusable();
         }
         p.camera = q.isNull(1) ? q.str(1) : Value<std::string>::known(text::cameraName(q.text(1)));  // "NIKON D700" and "D700" are one camera
+        if (!q.isNull(1)) {
+            const auto brand = makeOfModel.find(text::cameraName(q.text(1)));
+            if (brand != makeOfModel.end()) p.make = Value<std::string>::known(brand->second);
+        } else if (!q.isNull(makeIdx) && !text::makeName(q.text(makeIdx)).empty()) {
+            p.make = Value<std::string>::known(text::makeName(q.text(makeIdx)));  // a make with no model: the make alone
+        }
         p.lens = q.str(2);
+        if (!q.isNull(2)) {
+            const auto shown = lensShown.find(text::lensKey(q.text(2)));
+            if (shown != lensShown.end()) p.lens = Value<std::string>::known(shown->second);
+        }
         p.fileType = q.str(3);
         p.focalLength = q.dbl(4);
         p.focalLength35 = q.dbl(5);

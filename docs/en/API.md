@@ -107,7 +107,7 @@ stands on (`known`, `total`); a value nobody has is `null`, never 0.
 - **Rhythm**: `by_year` (ascending), `by_month` (`1` to `12`), `by_weekday` (`mon` to `sun`) and `by_hour` (`00` to
   `23`), with their empty buckets kept so that a quiet month reads as a gap; `active_days` and
   `shots_per_active_day` (the median).
-- **Equipment**: `cameras` and `lenses`, the eight most used, each with `shots`, `first_year` and `last_year`.
+- **Equipment**: `cameras`, `makes` (the cameras with their models confused) and `lenses`, the eight most used, each with `shots`, `first_year` and `last_year`.
 - **Subjects and contexts**: `subjects` and `contexts`, counted like any category, over the shots.
 - **Observations**: `observations`, a list of figures the practice shows, each with `kind`, `subject`, `value`, `share`
   (0 to 1), `expected` (the share if the shots were spread evenly, 0 when there is no such reference) and `shots` (what the

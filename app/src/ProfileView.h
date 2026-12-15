@@ -3,6 +3,7 @@
 
 #include <QWidget>
 
+#include "ProfileReport.h"
 #include "sillage/engine.h"
 
 class QComboBox;
@@ -19,6 +20,8 @@ class ProfileView : public QWidget {
 public:
     explicit ProfileView(QWidget* parent = nullptr);
     void show(const Engine* engine, const Filter& filter);
+    // The page as the PDF report takes it: what the widgets show, in order (empty before a catalog is open).
+    QVector<ReportBlock> reportBlocks() const { return blocks_; }
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -27,6 +30,7 @@ private:
     void refresh();
     void retranslate();
     void fillYears();
+    void record(QWidget* w);
     Filter periodFilter(const QComboBox* from, const QComboBox* to) const;
 
     const Engine* engine_ = nullptr;
@@ -43,6 +47,7 @@ private:
     QGroupBox* contexts_ = nullptr;  // the contexts compared on the page, side by side
     QLabel* contextsNote_ = nullptr;
     QWidget* content_ = nullptr;
+    QVector<ReportBlock> blocks_;
     QVBoxLayout* contentLayout_ = nullptr;
 };
 

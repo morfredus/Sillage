@@ -68,6 +68,7 @@ void ComparisonView::changeEvent(QEvent* event) {
 }
 
 void ComparisonView::refresh() {
+    exported_.clear();
     table_->setRowCount(0);
     if (!engine_ || !engine_->dataset()) {
         caption_->setText(tr("Open a catalog (File, Open catalog) to start."));
@@ -81,6 +82,8 @@ void ComparisonView::refresh() {
     const Stat* statsA[] = {nullptr, &a.focalLength, &a.aperture, &a.iso, &a.shutterSpeed, &a.rating, &a.edited, &a.rejected, &a.picked, &a.keyword};
     const Stat* statsB[] = {nullptr, &b.focalLength, &b.aperture, &b.iso, &b.shutterSpeed, &b.rating, &b.edited, &b.rejected, &b.picked, &b.keyword};
     table_->setRowCount(static_cast<int>(labels.size()));
+    exported_.append({tr("Measure"), tr("Group A"), tr("Group B")});
+    for (int row = 0; row < labels.size(); ++row) exported_.append({labels[row], valuesA[row], valuesB[row]});
     for (int row = 0; row < labels.size(); ++row) {
         table_->setItem(row, 0, new QTableWidgetItem(labels[row]));
         auto* left = new QTableWidgetItem(valuesA[row]);

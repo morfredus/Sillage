@@ -202,6 +202,44 @@ int main(int argc, char** argv) {
     CHECK(!rest.yearFrom.has_value() && rest.yearTo && *rest.yearTo == 2021);
     CHECK(second.setFilter(back).isEmpty());                   // a filter whose values all exist names nothing
     CHECK_EQ(FilterPanel::savedNames().size(), 2);
+    // The cameras sit under their make when the catalog knows it: a make is a box that ticks its cameras, a camera with
+    // no known make stays right under the title.
+    {
+        DatasetBuilder mb;
+        for (const char* cam : {"X-T5", "X-T5", "X-T3"}) {
+            Photo p = shot("2022-01-01", cam);
+            p.make = Value<std::string>::known("Fujifilm");
+            mb.add(p);
+        }
+        Photo canon = shot("2022-02-01", "EOS R");
+        canon.make = Value<std::string>::known("Canon");
+        mb.add(canon);
+        mb.add(shot("2022-03-01", "Mystery"));
+        Engine me;
+        me.load(mb.build());
+        FilterPanel mp;
+        mp.setEngine(&me);
+        auto* mt = mp.findChild<QTreeWidget*>();
+        QTreeWidgetItem* cams = topOf(mt, "Camera");
+        CHECK(cams != nullptr);
+        QTreeWidgetItem* fuji = nullptr;
+        QTreeWidgetItem* unknown = nullptr;
+        for (int i = 0; i < cams->childCount(); ++i) {
+            if (cams->child(i)->text(0).startsWith("Fujifilm")) fuji = cams->child(i);
+            if (cams->child(i)->text(0).startsWith("Unknown make")) unknown = cams->child(i);
+        }
+        CHECK(fuji != nullptr && fuji->childCount() == 2);
+        CHECK(fuji->text(0).contains("(3)"));                  // the photos of its two cameras
+        CHECK(unknown != nullptr && unknown->childCount() == 1);   // "Mystery" has no make: under "Unknown make", last
+        CHECK(cams->child(cams->childCount() - 1) == unknown);
+        fuji->setCheckState(0, Qt::Checked);                   // ticking the make ticks its cameras
+        const Filter fm = mp.filter();
+        CHECK_EQ(fm.categories.at(Dim::Camera).size(), 2u);
+        CHECK(me.count(fm, Dim::Year).total == 3u);
+        CHECK(topOf(mt, "Camera")->text(0).contains("(2)"));   // the title counts cameras, not makes
+        mp.reset();
+        CHECK(mp.filter().categories.empty());
+    }
     QSettings().clear();
     return TEST_RESULT();
 }

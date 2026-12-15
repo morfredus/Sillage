@@ -45,6 +45,7 @@ public:
             case Dim::PictureStyle: return d_.pictureStyle.state(i);
             case Dim::FileKind: return d_.fileKind.state(i);
             case Dim::LensKind: return d_.lensKind.state(i);
+            case Dim::Make: return d_.make.state(i);
         }
         return State::Absent;
     }
@@ -71,6 +72,7 @@ public:
             case Dim::PictureStyle: return d_.pictureStyle.code(i);
             case Dim::FileKind: return d_.fileKind.code(i);
             case Dim::LensKind: return d_.lensKind.code(i);
+            case Dim::Make: return d_.make.code(i);
             default: return 0;
         }
     }
@@ -94,6 +96,7 @@ public:
             case Dim::PictureStyle: return dictLabel(d_.pictureStyle.dictionary(), k);
             case Dim::FileKind: return dictLabel(d_.fileKind.dictionary(), k);
             case Dim::LensKind: return dictLabel(d_.lensKind.dictionary(), k);
+            case Dim::Make: return dictLabel(d_.make.dictionary(), k);
             case Dim::Folder: {
                 const auto it = d_.folderLabels.find(static_cast<std::int32_t>(k));
                 return it != d_.folderLabels.end() ? it->second : "#" + std::to_string(k);
@@ -122,6 +125,7 @@ public:
             case Dim::PictureStyle: dictKeys(d_.pictureStyle.dictionary(), text, out); break;
             case Dim::FileKind: dictKeys(d_.fileKind.dictionary(), text, out); break;
             case Dim::LensKind: dictKeys(d_.lensKind.dictionary(), text, out); break;
+            case Dim::Make: dictKeys(d_.make.dictionary(), text, out); break;
             case Dim::Folder:
                 for (const auto& entry : d_.folderLabels) {
                     if (entry.second == text) {
@@ -943,6 +947,7 @@ Profile profile(const Dataset& data, const Selection& sel) {
     fillRhythm(data, shots, p);
     fillConcentration(data, shots, p);
     p.cameras = gearSpans(data, shots, data.camera, 8);
+    p.makes = gearSpans(data, shots, data.make, 8);
     p.lenses = gearSpans(data, shots, data.lens, 8);
     p.contexts = countBy(data, shots, Dim::Context);
     p.subjects = countBy(data, shots, Dim::Subject);

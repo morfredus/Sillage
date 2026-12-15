@@ -8,7 +8,9 @@
 #include <QDir>
 #include <QEvent>
 #include <QFileDialog>
+#include <QFile>
 #include <QFileInfo>
+#include <QStandardPaths>
 #include <QLabel>
 #include <QLocale>
 #include <QMenuBar>
@@ -31,6 +33,9 @@
 #include "ContextRulesEditor.h"
 #include "ComparisonView.h"
 #include "CountsView.h"
+#include "CsvTable.h"
+#include "Labels.h"
+#include "ProfileReport.h"
 #include "FilterPanel.h"
 #include "FoldersDialog.h"
 #include "HelpWindow.h"
@@ -127,6 +132,8 @@ void MainWindow::buildMenus() {
     recentMenu_ = fileMenu_->addMenu(QString());
     connect(recentMenu_, &QMenu::aboutToShow, this, &MainWindow::updateRecentMenu);
     fileMenu_->addSeparator();
+    exportAction_ = fileMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::Key_E), this, &MainWindow::exportCsv);
+    exportPdfAction_ = fileMenu_->addAction(QString(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_E), this, &MainWindow::exportPdf);
     showFolderAction_ = fileMenu_->addAction(QString(), this, [this] {
         if (!catalog_.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(catalog_).absolutePath()));
     });
@@ -204,6 +211,10 @@ void MainWindow::retranslate() {
     newAction_->setText(tr("&New catalog..."));
     openAction_->setText(tr("&Open catalog..."));
     recentMenu_->setTitle(tr("Open &recent"));
+    exportAction_->setText(tr("&Export the table as CSV..."));
+    exportAction_->setToolTip(tr("The table of the tab shown (the profile is a page, not a table). The format, international or French, is chosen in the settings."));
+    exportPdfAction_->setText(tr("Export the &profile as PDF..."));
+    exportPdfAction_->setToolTip(tr("The profile page as a report to read or to print."));
     showFolderAction_->setText(tr("Show the catalog in its &folder"));
     quitAction_->setText(tr("&Quit"));
     indexMenu_->setTitle(tr("&Index"));
@@ -352,6 +363,9 @@ void MainWindow::updateEnabled() {
     foldersAction_->setEnabled(open && idle);
     contextsAction_->setEnabled(open);
     showFolderAction_->setEnabled(open);
+    // The profile is a page of figures and sentences, not a table: nothing to export there.
+    exportAction_->setEnabled(open && tabs_->currentWidget() != profile_);
+    exportPdfAction_->setEnabled(open && tabs_->currentWidget() == profile_);
     resetFiltersAction_->setEnabled(open);
     savedFiltersMenu_->setEnabled(open);
 }
@@ -362,8 +376,60 @@ void MainWindow::updateView() {
     const int tab = tabs_->currentIndex();
     const bool onComparison = tab == tabs_->indexOf(comparison_);
     if (tab >= 0 && tab < 5) tabActions_[tab]->setChecked(true);
+    updateEnabled();
     filtersAction_->setEnabled(!onComparison);
     filters_->setVisible(!onComparison && filtersAction_->isChecked());
+}
+
+// The table of the tab shown, as a file a spreadsheet opens.
+void MainWindow::exportCsv() {
+    CsvTable table;
+    QString name;
+    QWidget* tab = tabs_->currentWidget();
+    if (tab == counts_) table = counts_->exportTable(), name = QStringLiteral("counts");
+    else if (tab == matrix_) table = matrix_->exportTable(), name = QStringLiteral("cross-table");
+    else if (tab == quality_) table = quality_->exportTable(), name = QStringLiteral("data-quality");
+    else if (tab == comparison_) table = comparison_->exportTable(), name = QStringLiteral("comparison");
+    if (table.size() < 2) {
+        QMessageBox::information(this, tr("Export"), tr("There is nothing to export in this tab."));
+        return;
+    }
+    const QString start = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QStringLiteral("/sillage-") + name + QStringLiteral(".csv");
+    const QString path = QFileDialog::getSaveFileName(this, tr("Export the table"), start, tr("CSV files (*.csv)"));
+    if (path.isEmpty()) return;
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(csvBytes(table, csvFormat())) < 0) {
+        QMessageBox::warning(this, tr("Export"), tr("The file could not be written: %1").arg(file.errorString()));
+        return;
+    }
+    statusBar()->showMessage(tr("Exported: %1").arg(QDir::toNativeSeparators(path)));
+}
+
+// The profile page as a report: the same figures and charts, laid out on A4 pages.
+void MainWindow::exportPdf() {
+    const QVector<ReportBlock> blocks = profile_->reportBlocks();
+    if (blocks.size() < 3) {
+        QMessageBox::information(this, tr("Export"), tr("There is nothing to export in this tab."));
+        return;
+    }
+    const QString name = QFileInfo(catalog_).completeBaseName();
+    const QString start = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QStringLiteral("/sillage-profile.pdf");
+    const QString path = QFileDialog::getSaveFileName(this, tr("Export the profile"), start, tr("PDF files (*.pdf)"));
+    if (path.isEmpty()) return;
+    ReportInfo info;
+    info.title = tr("Profile");
+    info.catalog = name;
+    const QString scope = filterText(filters_->filter());
+    info.scope = scope.isEmpty() ? tr("All the photos of the catalog") : tr("Photos kept: %1").arg(scope);
+    info.date = QLocale().toString(QDate::currentDate(), QLocale::LongFormat);
+    info.program = QStringLiteral("Sillage ") + QString::fromLatin1(sillage::version());
+    info.pageFormat = tr("Page %1 of %2");
+    QString error;
+    if (writeProfilePdf(path, info, blocks, &error) == 0) {
+        QMessageBox::warning(this, tr("Export"), tr("The file could not be written: %1").arg(error));
+        return;
+    }
+    statusBar()->showMessage(tr("Exported: %1").arg(QDir::toNativeSeparators(path)));
 }
 
 void MainWindow::watchedFolders() {
@@ -400,7 +466,30 @@ void MainWindow::openPreferences(bool contexts) {
     refresh();
 }
 
+// A catalog read by a version that kept fewer details of the photos: once per catalog and level, after the person's yes.
+// The answer is kept either way, so the question is not asked at every launch; the menu (Index, Reindex everything) stays.
+bool MainWindow::offerReread() {
+    if (strip_->running() || catalog_.isEmpty() || !hasWatchedFolders(catalog_)) return false;
+    std::string error;
+    auto db = Database::open(catalog_.toStdString(), Database::Mode::ReadOnly, &error);
+    if (!db || !Catalog(*db).needsReread()) return false;
+    QVariantMap asked = QSettings().value(QStringLiteral("rereadAsked")).toMap();
+    if (asked.value(catalog_).toInt() >= kReadLevel) return false;
+    asked[catalog_] = kReadLevel;
+    QSettings().setValue(QStringLiteral("rereadAsked"), asked);
+    if (QMessageBox::question(this, tr("Read the photos again"),
+                              tr("This catalog was read by an older version of Sillage, which kept fewer details of the photos. "
+                                 "Read every photo again so that this version can use them? It can take a long time, and you can "
+                                 "keep working. Otherwise, Index, Reindex everything does it whenever you like.")) != QMessageBox::Yes)
+        return false;
+    IndexRequest request = savedIndexRequest(catalog_);
+    request.full = true;
+    strip_->start(request);
+    return true;
+}
+
 void MainWindow::startAutoIndexUpdate() {
+    if (offerReread()) return;
     if (!autoIndexUpdate() || strip_->running() || catalog_.isEmpty() || !hasWatchedFolders(catalog_)) return;
     strip_->start(savedIndexRequest(catalog_));
 }

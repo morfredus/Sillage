@@ -13,7 +13,7 @@ struct sqlite3;
 
 namespace sillage {
 
-inline constexpr int kSchemaVersion = 8;
+inline constexpr int kSchemaVersion = 9;
 
 class Database {
 public:

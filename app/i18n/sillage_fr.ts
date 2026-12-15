@@ -183,6 +183,74 @@
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
+    <message>
+        <source>&amp;Export the table as CSV...</source>
+        <translation>&amp;Exporter le tableau en CSV...</translation>
+    </message>
+    <message>
+        <source>The table of the tab shown (the profile is a page, not a table). The format, international or French, is chosen in the settings.</source>
+        <translation>Le tableau de l'onglet affiché (le profil est une page, pas un tableau). Le format, international ou français, se choisit dans les préférences.</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <source>There is nothing to export in this tab.</source>
+        <translation>Il n'y a rien à exporter dans cet onglet.</translation>
+    </message>
+    <message>
+        <source>Export the table</source>
+        <translation>Exporter le tableau</translation>
+    </message>
+    <message>
+        <source>CSV files (*.csv)</source>
+        <translation>Fichiers CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>Le fichier n'a pas pu être écrit : %1</translation>
+    </message>
+    <message>
+        <source>Exported: %1</source>
+        <translation>Exporté : %1</translation>
+    </message>
+    <message>
+        <source>Read the photos again</source>
+        <translation>Relire les photos</translation>
+    </message>
+    <message>
+        <source>This catalog was read by an older version of Sillage, which kept fewer details of the photos. Read every photo again so that this version can use them? It can take a long time, and you can keep working. Otherwise, Index, Reindex everything does it whenever you like.</source>
+        <translation>Ce catalogue a été lu par une ancienne version de Sillage, qui gardait moins de détails sur les photos. Relire chaque photo pour que cette version puisse s'en servir ? Cela peut prendre du temps, et vous pouvez continuer à travailler. Sinon, Indexation, Tout réindexer le fait quand vous voulez.</translation>
+    </message>
+    <message>
+        <source>Export the &amp;profile as PDF...</source>
+        <translation>Exporter le &amp;profil en PDF...</translation>
+    </message>
+    <message>
+        <source>The profile page as a report to read or to print.</source>
+        <translation>La page du profil, en rapport à lire ou à imprimer.</translation>
+    </message>
+    <message>
+        <source>Export the profile</source>
+        <translation>Exporter le profil</translation>
+    </message>
+    <message>
+        <source>PDF files (*.pdf)</source>
+        <translation>Fichiers PDF (*.pdf)</translation>
+    </message>
+    <message>
+        <source>All the photos of the catalog</source>
+        <translation>Toutes les photos du catalogue</translation>
+    </message>
+    <message>
+        <source>Photos kept: %1</source>
+        <translation>Photos retenues : %1</translation>
+    </message>
+    <message>
+        <source>Page %1 of %2</source>
+        <translation>Page %1 sur %2</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::PreferencesDialog</name>
@@ -369,6 +437,22 @@
     <message>
         <source>ExifTool not found: choose the program above, or install it (exiftool.org).</source>
         <translation>ExifTool introuvable : choisir le programme ci-dessus, ou l'installer (exiftool.org).</translation>
+    </message>
+    <message>
+        <source>CSV export</source>
+        <translation>Export CSV</translation>
+    </message>
+    <message>
+        <source>The format of the files that File, Export the table as CSV writes.</source>
+        <translation>Le format des fichiers qu'écrit Fichier, Exporter le tableau en CSV.</translation>
+    </message>
+    <message>
+        <source>International: comma between the cells, decimal point</source>
+        <translation>International : virgule entre les cellules, point décimal</translation>
+    </message>
+    <message>
+        <source>French: semicolon between the cells, decimal comma (opens in Excel)</source>
+        <translation>Français : point-virgule entre les cellules, virgule décimale (s'ouvre dans Excel)</translation>
     </message>
 </context>
 <context>
@@ -907,6 +991,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>The filter &quot;%1&quot; cannot be read: %2</source>
         <translation>Le filtre « %1 » ne peut pas être lu : %2</translation>
     </message>
+    <message>
+        <source>Unknown make</source>
+        <translation>Marque inconnue</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::CountsView</name>
@@ -929,6 +1017,18 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>%1 photos. Known: %2, missing: %3, unreadable: %4.</source>
         <translation>%1 photos. Connues : %2, manquantes : %3, illisibles : %4.</translation>
+    </message>
+    <message>
+        <source>Photos</source>
+        <translation>Photos</translation>
+    </message>
+    <message>
+        <source>Missing</source>
+        <translation>Manquantes</translation>
+    </message>
+    <message>
+        <source>Unreadable</source>
+        <translation>Illisibles</translation>
     </message>
 </context>
 <context>
@@ -991,6 +1091,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>%1 photos. Missing: no file (photo or sidecar) gives the information. Unreadable: a file has it, but it cannot be read or does not follow the format.</source>
         <translation>%1 photos. Manquante : aucun fichier (photo ou sidecar) ne donne l'information. Illisible : un fichier la contient, mais elle ne peut pas être lue ou n'est pas conforme.</translation>
+    </message>
+    <message>
+        <source>Known share (%)</source>
+        <translation>Part connue (%)</translation>
     </message>
 </context>
 <context>
@@ -1295,6 +1399,14 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>A figure is stated only when the context and the rest each stand on at least 30 shots: a median that differs, a most used item that changed, or a share that moved by five points or more. The other filters of the panel apply to every column. The engine never says what a context is: the names are yours.</source>
         <translation>Un chiffre n'est énoncé que lorsque le contexte et le reste reposent chacun sur au moins 30 prises de vue : une médiane qui diffère, un élément le plus utilisé qui a changé, ou une part qui a bougé de cinq points ou plus. Les autres filtres du panneau s'appliquent à chaque colonne. Le moteur ne dit jamais ce qu'est un contexte : les noms sont les vôtres.</translation>
     </message>
+    <message>
+        <source>Most used make</source>
+        <translation>Marque la plus utilisée</translation>
+    </message>
+    <message>
+        <source>Makes, models confused, with the years they were used in</source>
+        <translation>Marques, modèles confondus, avec les années où elles ont servi</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::ComparisonView</name>
@@ -1328,6 +1440,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
 </context>
 <context>
     <name>Labels</name>
+    <message>
+        <source>Make</source>
+        <translation>Marque</translation>
+    </message>
     <message>
         <source>Camera</source>
         <translation>Boîtier</translation>
@@ -1619,6 +1735,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>%1 EV</source>
         <translation>%1 IL</translation>
+    </message>
+    <message>
+        <source>Years: %1</source>
+        <translation>Années : %1</translation>
     </message>
 </context>
 <context>

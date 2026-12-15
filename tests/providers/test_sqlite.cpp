@@ -30,7 +30,7 @@ int main() {
         CHECK(db->migrate(&err));
         CHECK_EQ(db->schemaVersion(), kSchemaVersion);
         CHECK(db->migrate(&err));   // already there: nothing to do, nothing replayed
-        CHECK_EQ(db->schemaVersion(), 8);
+        CHECK_EQ(db->schemaVersion(), 9);
 
         // folders: 1 watched, 2 left out of the analyses
         CHECK(db->exec("INSERT INTO folders (id, path, root_path, label, added_at, analytics_excluded) VALUES "
@@ -107,7 +107,7 @@ int main() {
         // A read-only base cannot be written.
         std::string e2;
         CHECK(!db->exec("DELETE FROM files", &e2));
-        CHECK(!db->migrate(&e2) || db->schemaVersion() == 8);
+        CHECK(!db->migrate(&e2) || db->schemaVersion() == 9);
     }
 
     // A newer base is refused; an older one loads without the library and says so
@@ -156,6 +156,56 @@ int main() {
         cat.touchSeen(1, "t");
         CHECK(cat.failedWrites() >= 3);
         CHECK_EQ(cat.addFolder("/p/a", "/p", "", true, "t") > 0 ? 1 : 0, 1);   // an existing folder is still found without a write
+    }
+
+    // The make: a model is of one make, so an export that lost the make takes it from the other photos of the model, and the
+    // name written by the camera ("NIKON CORPORATION") is the one a person reads ("Nikon")
+    {
+        auto db = Database::open((dir / "make.db").string(), Database::Mode::ReadWrite, &err);
+        CHECK(db && db->migrate(&err));
+        CHECK(db->exec("INSERT INTO folders (id, path, root_path, added_at) VALUES (1,'/p/a','/p','t')", &err));
+        CHECK(db->exec("INSERT INTO files (id, folder_id, path, directory, filename, size, mtime, state, first_seen_at, last_seen_at, last_indexed_at, "
+                       "make, camera_model) VALUES "
+                       "(1,1,'/p/a/1.nef','/p/a','1.nef',1,1,'present','t','t','t','NIKON CORPORATION','NIKON D700'), "
+                       "(2,1,'/p/a/2.jpg','/p/a','2.jpg',1,1,'present','t','t','t',NULL,'D700'), "
+                       "(3,1,'/p/a/3.raf','/p/a','3.raf',1,1,'present','t','t','t','FUJIFILM','X-T3'), "
+                       "(4,1,'/p/a/4.jpg','/p/a','4.jpg',1,1,'present','t','t','t',NULL,'Unseen Model'), "
+                       "(5,1,'/p/a/5.jpg','/p/a','5.jpg',1,1,'present','t','t','t','SONY',NULL), "
+                       "(6,1,'/p/a/6.jpg','/p/a','6.jpg',1,1,'present','t','t','t',NULL,NULL)", &err));
+        CHECK(db->exec("INSERT INTO files (id, folder_id, path, directory, filename, size, mtime, state, first_seen_at, last_seen_at, last_indexed_at, "
+                       "lens) VALUES "
+                       "(7,1,'/p/a/7.nef','/p/a','7.nef',1,1,'present','t','t','t','AF-S Nikkor 24-70mm f/2.8G ED'), "
+                       "(8,1,'/p/a/8.nef','/p/a','8.nef',1,1,'present','t','t','t','AF-S Nikkor 24-70mm f/2.8G ED'), "
+                       "(9,1,'/p/a/9.jpg','/p/a','9.jpg',1,1,'present','t','t','t','AF-S NIKKOR 24.0-70.0 mm F/2.8G ED'), "
+                       "(10,1,'/p/a/10.jpg','/p/a','10.jpg',1,1,'present','t','t','t','AF-S Nikkor 24-70mm f/2.8E ED')", &err));
+        const LoadResult r = loadDataset(*db);
+        CHECK(r.error.empty() && r.dataset);
+        // The read level: a catalog that was never stamped is at level 1 (read before the level existed); it needs to be read
+        // again only when photos are there and a later program reads more tags.
+        {
+            Catalog cat(*db);
+            CHECK_EQ(cat.readLevel(), 1);
+            CHECK(!cat.needsReread(1) && cat.needsReread(2));
+            cat.setReadLevel(2);
+            CHECK_EQ(cat.readLevel(), 2);
+            CHECK(!cat.needsReread(2) && cat.needsReread(3));
+        }
+        const Dataset& d = *r.dataset;
+        CHECK_EQ(d.rows(), 10u);
+        // one lens in three spellings is one lens, shown as the most used spelling; the "E" version is another lens
+        CHECK_EQ(d.lens.text(6), std::string("AF-S Nikkor 24-70mm f/2.8G ED"));
+        CHECK_EQ(d.lens.text(8), std::string("AF-S Nikkor 24-70mm f/2.8G ED"));
+        CHECK_EQ(d.lens.text(9), std::string("AF-S Nikkor 24-70mm f/2.8E ED"));
+        CHECK_EQ(d.lens.dictionary().size(), 2u);                                                       // all undated: in the order of the files
+        CHECK_EQ(d.camera.text(0), std::string("D700"));
+        CHECK_EQ(d.camera.text(1), std::string("D700"));                              // one camera for the two spellings
+        CHECK_EQ(d.make.text(0), std::string("Nikon"));
+        CHECK_EQ(d.make.text(1), std::string("Nikon"));                               // the export lost its make: the model's is used
+        CHECK_EQ(d.make.text(2), std::string("Fujifilm"));
+        CHECK(d.make.state(3) == State::Absent);                                      // no photo of that model says its make
+        CHECK_EQ(d.make.text(4), std::string("Sony"));                                // a make with no model: the make alone
+        CHECK(d.camera.state(4) == State::Absent);
+        CHECK(d.make.state(5) == State::Absent);
     }
 
     // Folders: listed, set aside softly, watched again

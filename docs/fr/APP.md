@@ -76,8 +76,8 @@ quand aucun n'est ouvert.
 
 ## Menus et préférences
 
-- **Fichier** : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Afficher le
-  catalogue dans son dossier, Quitter (Ctrl+Q). Le même Quitter est un bouton à icône (sans texte, son info-bulle le
+- **Fichier** : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Exporter le
+  tableau en CSV (Ctrl+E), Exporter le profil en PDF (Ctrl+Maj+E), Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le même Quitter est un bouton à icône (sans texte, son info-bulle le
   nomme) en haut à droite de la barre de menus, dans le style des autres programmes de la famille.
 - **Indexation** : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I),
   Dossiers surveillés.

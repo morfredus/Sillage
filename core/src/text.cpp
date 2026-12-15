@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "sillage/text.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdint>
 
@@ -231,6 +232,70 @@ std::string cameraName(std::string_view model) {
         if (first != make) continue;
         const std::string rest = trim(std::string_view(name).substr(space));
         return rest.empty() ? name : rest;
+    }
+    return name;
+}
+
+std::string lensKey(std::string_view lens) {
+    const std::string f = fold(lens);
+    std::string out;
+    for (std::size_t i = 0; i < f.size(); ++i) {
+        const char c = f[i];
+        if (c == ' ' || c == '\t') continue;  // spaces never tell two lenses apart
+        // "24.0" and "70.00" are 24 and 70: a zero decimal part goes, when a digit stands before it and none after.
+        if (c == '.' && i > 0 && f[i - 1] >= '0' && f[i - 1] <= '9') {
+            std::size_t j = i + 1;
+            while (j < f.size() && f[j] == '0') ++j;
+            if (j > i + 1 && (j == f.size() || f[j] < '0' || f[j] > '9')) {
+                i = j - 1;
+                continue;
+            }
+        }
+        out += c;
+    }
+    return out;
+}
+
+std::string makeName(std::string_view make) {
+    std::string name = trim(make);
+    if (name.empty()) return name;
+    const std::string low = lowerAscii(name);
+    const auto starts = [&low](const char* p) { return low.rfind(p, 0) == 0; };
+    struct Known {
+        const char* prefix;
+        const char* shown;
+    };
+    // Longer prefixes first: "konica minolta" before "minolta", "om digital" and "om system" before the rest.
+    static const Known known[] = {{"konica minolta", "Konica Minolta"}, {"om digital", "OM System"}, {"om system", "OM System"},
+                                  {"fuji", "Fujifilm"}, {"nikon", "Nikon"}, {"canon", "Canon"}, {"sony", "Sony"}, {"olympus", "Olympus"},
+                                  {"pentax", "Pentax"}, {"ricoh", "Ricoh"}, {"panasonic", "Panasonic"}, {"leica", "Leica"},
+                                  {"samsung", "Samsung"}, {"sigma", "Sigma"}, {"kodak", "Kodak"}, {"minolta", "Minolta"},
+                                  {"casio", "Casio"}, {"hasselblad", "Hasselblad"}, {"apple", "Apple"}, {"google", "Google"},
+                                  {"dji", "DJI"}, {"gopro", "GoPro"}};
+    for (const Known& k : known)
+        if (starts(k.prefix)) return k.shown;
+    // Unknown make: the company words at the end go, then the capitals if there is nothing else but capitals.
+    static const char* const company[] = {"corporation", "corp.", "corp", "company", "co.", "co", "ltd.", "ltd", "inc.", "inc", "imaging"};
+    for (bool cut = true; cut;) {
+        cut = false;
+        while (!name.empty() && (name.back() == ',' || name.back() == ' ')) name.pop_back();
+        const std::string l = lowerAscii(name);
+        for (const char* w : company) {
+            const std::string word = std::string(" ") + w;
+            if (l.size() > word.size() && l.compare(l.size() - word.size(), word.size(), word) == 0) {
+                name.resize(name.size() - word.size());
+                cut = true;
+                break;
+            }
+        }
+    }
+    const bool allCapitals = std::none_of(name.begin(), name.end(), [](char c) { return c >= 'a' && c <= 'z'; });
+    if (allCapitals && name.size() > 3) {
+        bool start = true;
+        for (char& c : name) {
+            if (c >= 'A' && c <= 'Z') c = start ? c : static_cast<char>(c - 'A' + 'a');
+            start = c == ' ' || c == '-';
+        }
     }
     return name;
 }

@@ -111,6 +111,11 @@ int main() {
     CHECK(countingReports >= 2 && indexingReports >= 3);
     CHECK_EQ(firstTotal, 3);
     CHECK(!totalMoved && !folderOverrun && !seenBackwards);
+    // The first pass of an empty catalog read every photo at the current level: nothing to read again, until a later version
+    // reads more tags (a level above this one).
+    CHECK_EQ(cat.readLevel(), kReadLevel);
+    CHECK(!cat.needsReread());
+    CHECK(cat.needsReread(kReadLevel + 1));
     {
         const LoadResult l = loadDataset(*db);
         CHECK(l.dataset && l.dataset->rows() == 3u);
