@@ -89,6 +89,9 @@ void IndexJob::run() {
     options.progress = [this](const IndexProgress& p) {
         IndexProgressInfo info;
         info.counting = p.phase == "counting";
+        info.library = p.phase == "library";
+        info.libraryDone = p.libraryDone;
+        info.libraryTotal = p.libraryTotal;
         info.seen = p.filesSeen;
         info.total = p.filesTotal;
         info.foldersDone = p.foldersDone;

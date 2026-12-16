@@ -26,7 +26,7 @@ Les fichiers source portent `SPDX-License-Identifier: GPL-3.0-only OR LicenseRef
 | Gratuit et open source, compatible GPL (par exemple sous AGPL) | GPL | aucune |
 | Gratuit, sous licence permissive (MIT, Apache 2.0) | licence commerciale, accordée gratuitement | aucune |
 | Gratuit mais fermé | licence commerciale, accordée gratuitement sur demande | aucune |
-| **Vendu** (achat unique) ou **proposé par abonnement** | licence commerciale | à convenir |
+| **Vendu** (achat unique) ou **proposé par abonnement** | licence commerciale | prix unique ou redevance dégressive, voir [COMMERCIAL-LICENSE.fr.md](COMMERCIAL-LICENSE.fr.md) |
 | Usage personnel, interne, pédagogique ou de recherche | GPL | aucune |
 
 La contrepartie est due dès que l'utilisateur final doit payer pour accéder à une fonctionnalité qui

@@ -21,7 +21,7 @@ struct ReportInfo {
     QString catalog;     // the name of the catalog
     QString scope;       // what the photos were narrowed to ("All photos", "Camera: X-T5; 2019-2024")
     QString date;        // when the report was made, already written
-    QString program;     // "Sillage 0.14.0-beta.4"
+    QString program;     // "Sillage 0.15.0-beta.1"
     QString pageFormat;  // "Page %1 of %2"
 };
 

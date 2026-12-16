@@ -25,7 +25,7 @@ Source files carry `SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-
 | Free and open source, GPL-compatible (for example under the AGPL) | GPL | none |
 | Free, under a permissive license (MIT, Apache 2.0) | commercial license, granted free of charge | none |
 | Free but closed source | commercial license, granted free of charge on request | none |
-| **Sold** (one-time purchase) or **offered by subscription** | commercial license | to agree |
+| **Sold** (one-time purchase) or **offered by subscription** | commercial license | one-time fee or sliding royalty, see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) |
 | Personal, internal, educational or research use | GPL | none |
 
 The contribution is due as soon as the end user has to pay to reach a feature that includes the

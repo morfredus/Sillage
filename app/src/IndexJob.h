@@ -46,6 +46,9 @@ struct IndexProgressInfo {
     qint64 folderSeen = 0;     // the same for the folder in hand
     qint64 folderTotal = 0;
     QString folder;
+    bool library = false;      // the sidecars are being read: no more photos are counted, but the pass is working
+    qint64 libraryDone = 0;
+    qint64 libraryTotal = 0;
 };
 
 struct IndexSummary {

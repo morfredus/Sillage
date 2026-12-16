@@ -227,6 +227,7 @@ int main() {
             a.iso = Value<double>::known(200);
             a.exposureProgram = Value<std::string>::known("aperture_priority");
             a.editedAny = Value<bool>::known(i < 4);  // 10%
+            a.developed = Value<bool>::known(i < 8);  // 20%
             c.add(a);
         }
         for (int i = 0; i < 40; ++i) {
@@ -235,6 +236,7 @@ int main() {
             b2.iso = Value<double>::known(200);  // unchanged: not stated
             b2.exposureProgram = Value<std::string>::known("manual");
             b2.editedAny = Value<bool>::known(i < 20);  // 50%
+            b2.developed = Value<bool>::known(i < 30);  // 75%
             c.add(b2);
         }
         for (int i = 0; i < 5; ++i) c.add(shot("2023-05-04 10:00:00", "Cam C", "Lens C", 50));   // too few to say anything
@@ -258,6 +260,7 @@ int main() {
         CHECK(get("main_lens") && get("main_lens")->subjectBefore == "Prime 35" && get("main_lens")->subjectAfter == "Zoom 24-70");
         CHECK(get("exposure_mode") && get("exposure_mode")->subjectBefore == "aperture_priority" && get("exposure_mode")->subjectAfter == "manual");
         CHECK(get("edited") && get("edited")->before > 0.099 && get("edited")->before < 0.101 && get("edited")->after == 0.5);
+        CHECK(get("developed") && get("developed")->before > 0.199 && get("developed")->before < 0.201 && get("developed")->after == 0.75);
         // A side with too few shots says nothing, and two identical periods change nothing.
         CHECK(compareProfiles(period(2022, 2022), period(2023, 2023)).empty());
         CHECK(compareProfiles(period(2022, 2022), period(2022, 2022)).empty());

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "Labels.h"
 
+#include <map>
+
 #include <cmath>
 
 #include <QCoreApplication>
@@ -255,8 +257,27 @@ QString keyLabel(const std::string& key) {
     return QString::fromStdString(key);
 }
 
+namespace {
+std::map<std::string, std::string> gCameraMake;  // model -> make, of the catalog now open
+}
+
+void setCameraMakes(const Dataset& d) {
+    gCameraMake.clear();
+    for (std::size_t i = 0; i < d.rows(); ++i)
+        if (d.camera.known(i) && d.make.known(i)) gCameraMake.emplace(d.camera.text(i), d.make.text(i));
+}
+
+QString cameraLabel(const std::string& model) {
+    const QString text = QString::fromStdString(model);
+    const auto it = gCameraMake.find(model);
+    if (it == gCameraMake.end()) return text;
+    const QString make = QString::fromStdString(it->second);
+    return text.startsWith(make, Qt::CaseInsensitive) ? text : make + QLatin1Char(' ') + text;
+}
+
 QString categoryLabel(Dim dim, const std::string& key) {
     const QString text = QString::fromStdString(key);
+    if (dim == Dim::Camera) return cameraLabel(key);
     if (dim == Dim::Month) return QLocale().monthName(text.toInt(), QLocale::ShortFormat);
     if (dim == Dim::Rejected || dim == Dim::Picked || dim == Dim::Edited || dim == Dim::Developed) {
         if (key == "true") return tr("Yes");

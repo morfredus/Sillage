@@ -100,6 +100,9 @@ void IndexStrip::setRunning(bool running) {
 
 void IndexStrip::start(const IndexRequest& request) {
     if (running()) return;
+    clock_.start();
+    samples_.clear();
+    sidecarPhase_ = false;
     catalog_ = QDir::cleanPath(request.catalog);
     lastResult_.clear();
     counter_->setText(tr("Starting..."));
@@ -132,6 +135,24 @@ void IndexStrip::cancelAndWait() {
     thread_ = nullptr;
 }
 
+QString IndexStrip::remainingText(qint64 seconds) {
+    if (seconds < 60) return tr("less than a minute");
+    const qint64 minutes = (seconds + 30) / 60;
+    if (minutes < 60) return tr("about %1 min").arg(minutes);
+    return tr("about %1 h %2 min").arg(minutes / 60).arg(minutes % 60, 2, 10, QLatin1Char('0'));
+}
+
+QString IndexStrip::timeLeft(qint64 done, qint64 total) {
+    // The pace of the last minute, not of the whole pass: a folder already read goes by fast and one to read goes slowly.
+    if (!clock_.isValid() || total <= done) return {};
+    const qint64 now = clock_.elapsed();
+    samples_.append({now, done});
+    while (samples_.size() > 2 && now - samples_.front().first > 60000) samples_.removeFirst();
+    const qint64 span = now - samples_.front().first, moved = done - samples_.front().second;
+    if (span < 5000 || moved <= 0) return {};   // too early to say anything
+    return remainingText((total - done) * span / moved / 1000);
+}
+
 void IndexStrip::onProgress(const IndexProgressInfo& info) {
     // Also the way to show a pass in progress without a job (the help picture).
     details_->show();
@@ -147,10 +168,23 @@ void IndexStrip::onProgress(const IndexProgressInfo& info) {
         current_->setText(metrics.elidedText(QDir::toNativeSeparators(info.folder), Qt::ElideMiddle, room));
         return;
     }
+    if (info.library) {
+        // The photos are all read; the sidecars are matched now, which takes a while on a big library.
+        if (!sidecarPhase_) {
+            sidecarPhase_ = true;
+            samples_.clear();
+        }
+        bar_->setRange(0, static_cast<int>(std::max<qint64>(1, info.libraryTotal)));
+        bar_->setValue(static_cast<int>(std::min(info.libraryDone, std::max<qint64>(1, info.libraryTotal))));
+        counter_->setText(tr("Reading the sidecars... %1 / %2 photos").arg(locale.toString(info.libraryDone), locale.toString(info.libraryTotal)));
+        if (const QString left = timeLeft(info.libraryDone, info.libraryTotal); !left.isEmpty()) counter_->setText(tr("%1 (%2 left)").arg(counter_->text(), left));
+        return;
+    }
     bar_->setRange(0, 100);
     if (info.total > 0) {
         bar_->setValue(static_cast<int>(std::min<qint64>(100, info.seen * 100 / info.total)));
         counter_->setText(tr("%1 / %2 photos processed").arg(locale.toString(info.seen), locale.toString(info.total)));
+        if (const QString left = timeLeft(info.seen, info.total); !left.isEmpty()) counter_->setText(tr("%1 (%2 left)").arg(counter_->text(), left));
     } else {
         bar_->setValue(0);
         counter_->setText(tr("%1 photos processed").arg(locale.toString(info.seen)));

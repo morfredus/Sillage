@@ -9,6 +9,7 @@
 #include <QVector>
 
 #include "sillage/analysis.h"
+#include "sillage/dataset.h"
 
 namespace sillage::app {
 
@@ -35,6 +36,10 @@ QVector<Measure> measures();
 // A value of a category as a person reads it: a month name, Yes or No, else the engine's own text.
 QString keyLabel(const std::string& key);
 QString categoryLabel(Dim dim, const std::string& key);
+// The make of each camera of the catalog now open, so that a camera reads "Nikon Z6" wherever it is listed. Called when a catalog loads.
+void setCameraMakes(const Dataset& dataset);
+// A camera with its make in front, unless the model already starts with it ("Canon EOS R5" stays so).
+QString cameraLabel(const std::string& model);
 // What a filter keeps, in words: "Camera: X-T5, Z6; Years: 2019-2024". Empty when it keeps everything.
 QString filterText(const Filter& filter);
 

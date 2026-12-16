@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cctype>
 #include <map>
+#include <regex>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -62,6 +64,19 @@ std::string lowerUtf8(const std::string& s) {
 }
 
 using sqlite_internal::Stmt;
+
+// A phone has several cameras ("Pixel 7 Pro back camera 6.81mm f/1.85", "Pixel 7 Pro front camera ...", "Samsung Galaxy S8 Rear Camera"):
+// they are one piece of equipment, named after the phone. Any other lens keeps its name.
+std::string lensGroupName(const std::string& lens) {
+    static const std::regex phone(R"(^\s*(.+?)\s+(?:back|rear|front)\s+camera\b)", std::regex::icase);
+    std::smatch m;
+    return std::regex_search(lens, m, phone) ? text::trim(m[1].str()) : lens;
+}
+
+// A serial number that can tell a lens from another: "0", "00000000" or a few characters are placeholders some bodies write.
+bool usableSerial(const std::string& s) {
+    return s.size() >= 5 && s.find_first_not_of("0 -") != std::string::npos;
+}
 
 }  // namespace
 
@@ -190,15 +205,60 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     }
     // One lens written in several ways ("24-70mm" and "24.0-70.0 mm", another case, another spacing) is one lens: the spelling
     // the most photos carry is the one shown. Nothing is changed in the catalog.
+    // Two names that share a lens serial number (the lens ID of one program, the model of another) are one lens as well; the serial
+    // comes from the tags kept with each photo (read level 2), so a catalog read before has none and only the spellings meet.
     std::unordered_map<std::string, std::string> lensShown;
     {
-        std::unordered_map<std::string, std::pair<std::int64_t, std::string>> best;
-        Stmt lq(db, "SELECT lens, COUNT(*) FROM files WHERE state = 'present' AND lens IS NOT NULL AND TRIM(lens) <> '' GROUP BY lens");
-        while (lq.ok() && lq.next()) {
-            auto& slot = best[text::lensKey(lq.text(0))];
-            if (lq.integer(1) > slot.first || (lq.integer(1) == slot.first && lq.text(0) < slot.second)) slot = {lq.integer(1), lq.text(0)};
+        struct Row {
+            std::string text, serial, id;
+            std::int64_t n;
+        };
+        std::vector<Row> rows;
+        Stmt lq(db, "SELECT lens, CASE WHEN json_valid(raw_exif) THEN CAST(json_extract(raw_exif, '$.LensSerialNumber') AS TEXT) END, "
+                    "CASE WHEN json_valid(raw_exif) THEN CAST(json_extract(raw_exif, '$.LensID') AS TEXT) END, COUNT(*) "
+                    "FROM files WHERE state = 'present' AND lens IS NOT NULL AND TRIM(lens) <> '' GROUP BY 1, 2, 3");
+        while (lq.ok() && lq.next())
+            rows.push_back({lensGroupName(lq.text(0)), lq.isNull(1) ? std::string() : text::trim(lq.text(1)),
+                            lq.isNull(2) ? std::string() : lensGroupName(text::trim(lq.text(2))), lq.integer(3)});
+        std::unordered_map<std::string, std::string> parent;  // the lens keys, joined by a shared serial
+        const auto root = [&parent](std::string k) {
+            while (parent.count(k) && parent[k] != k) k = parent[k];
+            return k;
+        };
+        std::unordered_map<std::string, std::string> bySerial;  // serial -> a lens key that carries it
+        for (const Row& row : rows) {
+            const std::string key = text::lensKey(row.text);
+            parent.emplace(key, key);
+            // The lens ID ExifTool works out (the name of the lens in its own list) and the model the body writes are two names of one
+            // lens when they are written differently: Nikon bodies write the third-party lenses so. Dashes are no name.
+            if (!row.id.empty() && text::trim(row.text).find_first_not_of('-') != std::string::npos) {
+                const std::string idKey = text::lensKey(row.id);
+                parent.emplace(idKey, idKey);
+                if (root(idKey) != root(key)) parent[root(key)] = root(idKey);
+            }
+            if (!usableSerial(row.serial)) continue;
+            const auto seen = bySerial.emplace(row.serial, key);
+            if (!seen.second) parent[root(key)] = root(seen.first->second);
         }
-        for (const auto& entry : best) lensShown[entry.first] = text::trim(entry.second.second);
+        std::unordered_map<std::string, std::map<std::string, std::int64_t>> spellings;  // joined lens -> spelling -> photos
+        for (const Row& row : rows) spellings[root(text::lensKey(row.text))][row.text] += row.n;
+        // The name shown: one that ExifTool also gives as the lens ID of a photo (its own full name for the lens) when there is one,
+        // else the spelling most photos carry. A Nikon JPEG says "35.0 mm f/1.8" where the RAW gives "AF-S DX Nikkor 35mm f/1.8G".
+        std::unordered_map<std::string, std::set<std::string>> idKeys;
+        for (const Row& row : rows)
+            if (!row.id.empty()) idKeys[root(text::lensKey(row.text))].insert(text::lensKey(row.id));
+        std::unordered_map<std::string, std::string> shownOf;
+        for (const auto& group : spellings) {
+            const auto& ids = idKeys[group.first];
+            const auto better = [&ids](const auto& a, const auto& b) {  // is b preferred to a?
+                const bool aId = ids.count(text::lensKey(a.first)) != 0, bId = ids.count(text::lensKey(b.first)) != 0;
+                if (aId != bId) return bId;
+                return a.second < b.second || (a.second == b.second && a.first > b.first);
+            };
+            const auto best = std::max_element(group.second.begin(), group.second.end(), better);
+            shownOf[group.first] = text::trim(best->first);
+        }
+        for (const auto& entry : parent) lensShown[entry.first] = shownOf[root(entry.first)];
     }
     // The raw tags ExifTool returned come last: the habits fields (exposure mode, picture style, compensation) are read from them.
     const int rawIdx = gpsBase + (options.gps ? 3 : 0);
@@ -236,8 +296,11 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             p.make = Value<std::string>::known(text::makeName(q.text(makeIdx)));  // a make with no model: the make alone
         }
         p.lens = q.str(2);
-        if (!q.isNull(2)) {
-            const auto shown = lensShown.find(text::lensKey(q.text(2)));
+        // "----" is what Sony bodies write when no lens talks to them (an adapted or manual lens): no lens is stated, which is not a
+        // lens named "----".
+        if (!q.isNull(2) && text::trim(q.text(2)).find_first_not_of('-') == std::string::npos) p.lens = Value<std::string>::absent();
+        else if (!q.isNull(2)) {
+            const auto shown = lensShown.find(text::lensKey(lensGroupName(q.text(2))));
             if (shown != lensShown.end()) p.lens = Value<std::string>::known(shown->second);
         }
         p.fileType = q.str(3);

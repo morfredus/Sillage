@@ -5,6 +5,56 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.15.0-beta.1] - 2026-12-16
+
+### Added
+
+- **The make in front of the camera**: wherever a camera is listed (counts, cross table, charts, the profile, the text of a
+  filter), it reads with its make, "Nikon Z6", unless the model already starts with it ("Canon EOS R5"). In the Camera filter the
+  make is the group, so the models under it stay plain. The key of the camera does not change: filters, exports of the engine and
+  the API still use the model.
+
+- **A lens and its lens ID are one lens.** A Nikon body writes a third-party lens under a model ("TAMRON AF 16-300mm F3.5-6.3 Di II
+  VC PZD B016N") and ExifTool works out its name from its own list (the lens ID, "Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)"):
+  the two were counted as two lenses. When the lens ID of a photo is written differently from its model, both names are now one
+  lens, shown under the most used. Nothing to re-read.
+
+- **The cameras of a phone are one piece of equipment.** "Pixel 7 Pro back camera 6.81mm f/1.85", "Pixel 7 Pro back camera
+  1.95mm f/2.2" and the front camera are listed as one lens named after the phone, "Pixel 7 Pro" (same for "Samsung Galaxy S8
+  Rear Camera"). The most used lens of the profile is then a lens, not one of the three cameras of a phone.
+
+- **The name shown for a lens that goes by several names** is, when there is one, the full name ExifTool gives (the lens ID), then
+  the most used spelling: "AF-S DX Nikkor 35mm f/1.8G" instead of "35.0 mm f/1.8", the name a Nikon JPEG carries.
+
+- **"----" is no lens.** Sony bodies write "----" as the lens when no lens talks to them (an adapted or manual lens): such a
+  photo now has no lens stated, instead of a lens named "----". Nothing to re-read: the catalog is read as it is.
+
+- **The time left during an indexing pass.** The band shows "(about 12 min left)" next to the count of photos, and while the
+  sidecars are read. It comes from the pace of the last minute, not of the whole pass, so a folder already read does not make
+  the next one look fast; nothing is shown in the first seconds, when the pace is not known.
+
+- **Import and export of the context rules** as a JSON file (Settings, Contexts: Import... and Export...), to move them to
+  another computer. Importing replaces the list being edited; it is kept only when the window is accepted.
+
+- **The share developed among the changes between two periods** (the `profile_changes` operation and the Profile page): it is
+  stated when it moved by five points or more, like the share edited, and apart from it (a photo can be developed and not touched).
+
+- **Serial numbers, to tell one lens from another.** The body and lens serial numbers are now read (and kept with the other
+  raw tags, so no new column and no schema change). Two lens names that share a lens serial number, like the lens ID written
+  by one program and the model written by another, are counted as one lens, shown under the most used name. A placeholder serial
+  ("0", "00000000", fewer than five characters) joins nothing. The cameras are not split by body: the serial of the body is only kept.
+  The read level moves to 2, so a catalog read before is offered a new reading at the next launch: until it is read again, only
+  the spellings meet, as before.
+
+### Changed
+
+- **Commercial license terms**: one-time fee tiers and a sliding royalty (see COMMERCIAL-LICENSE.md).
+- **A progress at the end of an indexing pass**, while the sidecars are read.
+
+### Documentation
+
+- The help (English and French) tells the make in front of the camera, the lenses joined by name, lens ID, serial number and phone, the time left of an indexing pass, the import and export of the context rules and the share developed among the changes; every picture of the help was taken again.
+
 ## [0.14.0-beta.4] - 2026-12-15
 
 ### Added

@@ -6,14 +6,15 @@ What is planned, in no fixed order. French version: [TODO.fr.md](TODO.fr.md).
 
 In the order told to the forum, no dates:
 
-1. **Make of the camera**: done in 0.14.0-beta.4 (Make category, Camera filter in two levels). Left: show the make next to the
-   model in the tables and charts.
+1. **Make of the camera**: done in 0.14.0-beta.4 (Make category, Camera filter in two levels). The make reads in front of the model in
+   the tables and charts since 0.15.0-beta.1.
 2. **Duplicate lenses**: spelling differences (case, spaces, number format) are merged since 0.14.0-beta.4 (`lensKey`). Left: a
    lens named differently by the LensID and by the LensModel, or with the make in front. Wait for a real `exiftool -G1 -a -s` of a raw and
    its exported JPEG before deciding what to fold.
 3. **Serial numbers** (body, lens) as an extra hint when present, never a mandatory key. They need the tags `SerialNumber` and
-   `LensSerialNumber` read again. The offer of a re-read at launch is done (read level, 0.14.0-beta.4); what is left is to
-   ask for the tags, raise `kReadLevel` to 2, and decide what the serial is used for (the same lens under two names).
+   `LensSerialNumber` read again. Done in 0.15.0-beta.1: the tags are read
+   (read level 2) and two lens names that share a serial number are one lens. Left: the body serial is only kept (two bodies of
+   the same model are not told apart).
 4. **CSV export**: done in 0.14.0-beta.4 for the counts, the cross table, the data quality and the comparison, with the
    international or French format in the settings. The profile is a page, not a table: it has its own
    PDF report (same version). Left: the choice of the separator beyond those two formats, if someone asks.
@@ -63,7 +64,7 @@ Still open:
   Compatibility with morfPhoto still has to be validated; someone who uses Sillage is unlikely to use morfPhoto and
   morfAnalytics as well, so it is not a constraint on the design.
 - **A hierarchy** (a parent context) only if the use justifies it: the rules file carries a version number for that.
-- **Import and export of the rules** as a JSON file, to move them to another machine.
+- **Import and export of the rules** as a JSON file: done in 0.15.0-beta.1 (Import and Export buttons of the Contexts tab).
 - Grouping `Street Photography` and `Street` stays the person's decision (a rule lists both); no automatic grouping.
 
 ## The Profile tab

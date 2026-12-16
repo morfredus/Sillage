@@ -7,6 +7,9 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
+#include <QFile>
+#include <QFileDialog>
+#include <QSaveFile>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -61,9 +64,15 @@ ContextRulesEditor::ContextRulesEditor(const Engine* engine, const ContextRules&
     down_ = new QPushButton;
     auto* ruleButtons = new QHBoxLayout;
     for (QPushButton* b : {add_, remove_, up_, down_}) ruleButtons->addWidget(b);
+    import_ = new QPushButton;
+    export_ = new QPushButton;
+    auto* fileButtons = new QHBoxLayout;
+    fileButtons->addWidget(import_);
+    fileButtons->addWidget(export_);
     auto* left = new QVBoxLayout;
     left->addWidget(list_, 1);
     left->addLayout(ruleButtons);
+    left->addLayout(fileButtons);
 
     keywordsTitle_ = new QLabel;
     chosen_ = new QLabel;
@@ -118,6 +127,8 @@ ContextRulesEditor::ContextRulesEditor(const Engine* engine, const ContextRules&
     connect(up_, &QPushButton::clicked, this, [this] { moveRule(-1); });
     connect(down_, &QPushButton::clicked, this, [this] { moveRule(1); });
     connect(pick_, &QPushButton::clicked, this, &ContextRulesEditor::showKeywordList);
+    connect(import_, &QPushButton::clicked, this, &ContextRulesEditor::chooseImport);
+    connect(export_, &QPushButton::clicked, this, &ContextRulesEditor::chooseExport);
     connect(search_, &QLineEdit::textChanged, this, &ContextRulesEditor::applyKeywordFilter);
     connect(onlyFree_, &QCheckBox::toggled, this, &ContextRulesEditor::applyKeywordFilter);
     connect(keywords_, &QListWidget::itemChanged, this, &ContextRulesEditor::keywordToggled);
@@ -145,6 +156,8 @@ void ContextRulesEditor::retranslate() {
     remove_->setText(tr("Remove"));
     up_->setText(tr("Up"));
     down_->setText(tr("Down"));
+    import_->setText(tr("Import..."));
+    export_->setText(tr("Export..."));
     keywordsTitle_->setText(tr("Keywords of the selected context:"));
     pick_->setText(tr("Choose keywords..."));
     search_->setPlaceholderText(tr("Search a keyword"));
@@ -187,6 +200,45 @@ void ContextRulesEditor::ruleRenamed(QListWidgetItem* item) {
     if (row < 0 || row >= static_cast<int>(rules_.rules.size())) return;
     rules_.rules[static_cast<std::size_t>(row)].context = item->text().trimmed().toStdString();
     refreshResult();
+}
+
+bool ContextRulesEditor::exportFile(const QString& path) const {
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    file.write(QByteArray::fromStdString(contextRulesToJson(rules_)));
+    return file.commit();
+}
+
+bool ContextRulesEditor::importFile(const QString& path, QString* error) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    ContextRules read;
+    std::string why;
+    if (!contextRulesFromJson(file.readAll().toStdString(), read, &why)) {
+        if (error) *error = fromStd(why);
+        return false;
+    }
+    rules_ = read;
+    priority_->setCurrentIndex(rules_.keywordsFirst ? 0 : 1);
+    preview_.setContextRules(rules_);
+    fillRules(rules_.rules.empty() ? -1 : 0);
+    return true;
+}
+
+void ContextRulesEditor::chooseExport() {
+    const QString path = QFileDialog::getSaveFileName(this, tr("Export the rules"), QStringLiteral("context-rules.json"), tr("Rules (*.json)"));
+    if (!path.isEmpty() && !exportFile(path)) QMessageBox::warning(this, tr("Export the rules"), tr("The file could not be written."));
+}
+
+void ContextRulesEditor::chooseImport() {
+    const QString path = QFileDialog::getOpenFileName(this, tr("Import rules"), QString(), tr("Rules (*.json)"));
+    if (path.isEmpty()) return;
+    if (!rules_.rules.empty() && QMessageBox::question(this, tr("Import rules"), tr("The rules of this list will be replaced by those of the file. Go on?")) != QMessageBox::Yes) return;
+    QString error;
+    if (!importFile(path, &error)) QMessageBox::warning(this, tr("Import rules"), tr("This file holds no usable rules: %1").arg(error));
 }
 
 void ContextRulesEditor::addRule() {

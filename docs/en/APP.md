@@ -247,7 +247,7 @@ years of the catalog, period A starts on the oldest year and period B on the lat
 are picked in does not matter. A table puts the numbers that can sit next to each other (shots, medians, the most used
 camera, lens and exposure mode, the shares edited and rejected, the average rating), and under it the changes the engine
 states between them (the `profile_changes` operation): a median that differs, a most used item that changed, a share
-edited that moved by five points or more, each only when both periods stand on at least 30 shots. The other filters of the
+edited or developed that moved by five points or more, each only when both periods stand on at least 30 shots. The other filters of the
 panel (camera, lens, flag...) apply to both periods; the page below is still the profile of the panel's selection. The exposure mode,
 the picture style and the compensation are read from the raw ExifTool tags kept in the catalog, so a catalog indexed with
 an older version must be indexed again in full to fill them. The files of a shot (RAW, JPEG or both) are told when the

@@ -263,7 +263,7 @@ les listes contiennent les années du catalogue, la période A commence à l'ann
 récente, et l'ordre dans lequel les deux années d'une plage sont choisies n'a pas d'importance. Un tableau met côte à côte
 les chiffres qui s'y prêtent (prises de vue, médianes, boîtier, objectif et mode d'exposition les plus utilisés, parts
 retouchée et rejetée, note moyenne), et dessous les changements que le moteur énonce entre elles (l'opération
-`profile_changes`) : une médiane qui diffère, un élément le plus utilisé qui a changé, une part retouchée qui a bougé de
+`profile_changes`) : une médiane qui diffère, un élément le plus utilisé qui a changé, une part retouchée ou dématricée qui a bougé de
 cinq points ou plus, chacun seulement quand les deux périodes reposent sur au moins 30 prises de vue. Les autres filtres du
 panneau (boîtier, objectif, drapeau...) s'appliquent aux deux périodes ; la page dessous reste le profil de la sélection du
 panneau. Le mode d'exposition, le style d'image et la correction sont lus dans
