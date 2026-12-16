@@ -53,6 +53,9 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName(QStringLiteral("sillage-test"));
     QCoreApplication::setApplicationName(QStringLiteral("test-indexstrip"));
     QSettings().clear();
+    CHECK(IndexStrip::remainingText(20) == QStringLiteral("less than a minute"));
+    CHECK(IndexStrip::remainingText(300) == QStringLiteral("about 5 min"));
+    CHECK(IndexStrip::remainingText(3900) == QStringLiteral("about 1 h 05 min"));
     const fs::path root = tempDir("sillage-indexstrip-test-");
 
     // ---- The band, idle: the two buttons are on, nothing is in progress.

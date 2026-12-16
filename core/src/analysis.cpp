@@ -987,6 +987,10 @@ std::vector<ProfileChange> compareProfiles(const Profile& before, const Profile&
     if (before.edited.value && after.edited.value && before.edited.known >= kMinObserved && after.edited.known >= kMinObserved &&
         std::fabs(*before.edited.value - *after.edited.value) >= 0.05)
         out.push_back({"edited", *before.edited.value, *after.edited.value, {}, {}, before.edited.known, after.edited.known});
+    // "Developed" and "edited" are two states and two figures: a photo can be developed and not touched.
+    if (before.developed.value && after.developed.value && before.developed.known >= kMinObserved && after.developed.known >= kMinObserved &&
+        std::fabs(*before.developed.value - *after.developed.value) >= 0.05)
+        out.push_back({"developed", *before.developed.value, *after.developed.value, {}, {}, before.developed.known, after.developed.known});
     return out;
 }
 

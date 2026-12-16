@@ -12,6 +12,9 @@
 #include <QTimer>
 
 #include "ContextRulesEditor.h"
+
+#include <QFile>
+#include <QTemporaryDir>
 #include "check.h"
 
 using namespace sillage;
@@ -91,6 +94,20 @@ int main(int argc, char** argv) {
     add->click();
     CHECK(rules->count() == 1 && rules->currentRow() == 0 && pick->isEnabled());
     rules->item(0)->setText(QStringLiteral("Trips"));
+    {   // the rules go to a file and come back; a file that is not rules changes nothing
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("rules.json"));
+        CHECK(dialog.exportFile(file));
+        ContextRulesEditor other(&engine, ContextRules{});
+        QString why;
+        CHECK(other.importFile(file, &why) && other.rules().rules.size() == 1 && other.rules().rules[0].context == "Trips");
+        QFile bad(dir.filePath(QStringLiteral("bad.json")));
+        CHECK(bad.open(QIODevice::WriteOnly));
+        bad.write("not rules");
+        bad.close();
+        CHECK(!other.importFile(bad.fileName(), &why) && !why.isEmpty() && other.rules().rules.size() == 1);
+        CHECK(!other.importFile(dir.filePath(QStringLiteral("none.json")), &why));
+    }
     pick->click();   // fills the list of keywords, most used first as the engine gives them
     CHECK(keywords->count() == 6);
     CHECK(keywords->item(0)->data(Qt::UserRole).toString() == QStringLiteral("Voyage"));

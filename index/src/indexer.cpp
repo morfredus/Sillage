@@ -333,9 +333,15 @@ private:
         const auto state = cat_.libraryState(folder.id);
         static const std::vector<SidecarFile> none;
         static const std::set<std::string> noImages;
+        // The slowest step after the reads, and it reported nothing: the bar sat at 100% and looked stuck.
+        progress_.phase = "library";
+        progress_.libraryDone = 0;
+        progress_.libraryTotal = static_cast<std::int64_t>(scan.files.size());
+        report();
         cat_.begin();
         int written = 0;
         for (const FileEntry& f : scan.files) {
+            if (++progress_.libraryDone % 50 == 0) report();
             if (!within(f)) continue;
             const auto st = state.find(f.path);
             if (st == state.end()) continue;
@@ -356,6 +362,7 @@ private:
             }
         }
         cat_.commit();
+        progress_.phase = "indexing";
     }
 
     void readLibraryFile(int fileId, const std::string& fingerprint, const std::vector<SidecarRef>& refs) {

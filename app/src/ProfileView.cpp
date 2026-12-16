@@ -77,11 +77,12 @@ QString years(const GearSpan& g) {
     return g.firstYear == g.lastYear ? QString::number(g.firstYear) : QStringLiteral("%1-%2").arg(g.firstYear).arg(g.lastYear);
 }
 
-QVector<Bar> gearBars(const std::vector<GearSpan>& gear) {
+QVector<Bar> gearBars(const std::vector<GearSpan>& gear, bool cameras = false) {
     QVector<Bar> out;
     for (const GearSpan& g : gear) {
         const QString y = years(g);
-        out.append({y.isEmpty() ? QString::fromStdString(g.label) : QStringLiteral("%1 (%2)").arg(QString::fromStdString(g.label), y),
+        const QString name = cameras ? cameraLabel(g.label) : QString::fromStdString(g.label);
+        out.append({y.isEmpty() ? name : QStringLiteral("%1 (%2)").arg(name, y),
                     static_cast<qint64>(g.shots)});
     }
     return out;
@@ -144,6 +145,9 @@ QString sentence(const ProfileChange& c) {
     if (c.kind == "edited")
         return plain("The share of edited shots goes from %1 (known on %2 shots) to %3 (known on %4 shots).")
             .arg(percentOf(c.before), shotsA, percentOf(c.after), shotsB);
+    if (c.kind == "developed")
+        return plain("The share of developed shots goes from %1 (known on %2 shots) to %3 (known on %4 shots).")
+            .arg(percentOf(c.before), shotsA, percentOf(c.after), shotsB);
     return {};
 }
 
@@ -153,8 +157,9 @@ QString rangeLabel(const Filter& f) {
 }
 
 // The leader of a gear list, or "no data".
-QString leaderOf(const std::vector<GearSpan>& gear) {
-    return gear.empty() ? plain("no data") : QString::fromStdString(gear.front().label).toHtmlEscaped();
+QString leaderOf(const std::vector<GearSpan>& gear, bool cameras = false) {
+    if (gear.empty()) return plain("no data");
+    return (cameras ? cameraLabel(gear.front().label) : QString::fromStdString(gear.front().label)).toHtmlEscaped();
 }
 
 // Profiles side by side (two periods, or the contexts): the figures of the page that make sense to put next to each other.
@@ -178,7 +183,7 @@ QString profileTable(const std::vector<Column>& columns) {
     html += row(plain("Shutter speed"), [](const Profile& p) { return statLabel(Measure::MedianShutterSpeed, p.shutterSpeed); });
     html += row(plain("ISO"), [](const Profile& p) { return statLabel(Measure::MedianIso, p.iso); });
     html += row(plain("Most used make"), [](const Profile& p) { return leaderOf(p.makes); });
-    html += row(plain("Most used camera"), [](const Profile& p) { return leaderOf(p.cameras); });
+    html += row(plain("Most used camera"), [](const Profile& p) { return leaderOf(p.cameras, true); });
     html += row(plain("Most used lens"), [](const Profile& p) { return leaderOf(p.lenses); });
     html += row(plain("Most used exposure mode"), mode);
     html += row(plain("Developed"), [](const Profile& p) { return percent(p.developed); });
@@ -466,7 +471,7 @@ void ProfileView::refresh() {
         add(chart(gearBars(p.makes)));
     }
     add(text(tr("Cameras, with the years they were used in")));
-    add(chart(gearBars(p.cameras)));
+    add(chart(gearBars(p.cameras, true)));
     add(text(tr("Lenses, with the years they were used in")));
     add(chart(gearBars(p.lenses)));
 

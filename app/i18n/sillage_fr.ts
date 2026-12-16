@@ -663,6 +663,38 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
 <context>
     <name>sillage::app::ContextRulesEditor</name>
     <message>
+        <source>Import...</source>
+        <translation>Importer...</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exporter...</translation>
+    </message>
+    <message>
+        <source>Export the rules</source>
+        <translation>Exporter les règles</translation>
+    </message>
+    <message>
+        <source>Import rules</source>
+        <translation>Importer des règles</translation>
+    </message>
+    <message>
+        <source>Rules (*.json)</source>
+        <translation>Règles (*.json)</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Le fichier n'a pas pu être écrit.</translation>
+    </message>
+    <message>
+        <source>The rules of this list will be replaced by those of the file. Go on?</source>
+        <translation>Les règles de cette liste seront remplacées par celles du fichier. Continuer ?</translation>
+    </message>
+    <message>
+        <source>This file holds no usable rules: %1</source>
+        <translation>Ce fichier ne contient aucune règle utilisable : %1</translation>
+    </message>
+    <message>
         <source>Contexts from keywords</source>
         <translation>Contextes depuis les mots-clés</translation>
     </message>
@@ -837,6 +869,22 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
 <context>
     <name>sillage::app::IndexStrip</name>
     <message>
+        <source>less than a minute</source>
+        <translation>moins d'une minute</translation>
+    </message>
+    <message>
+        <source>about %1 min</source>
+        <translation>environ %1 min</translation>
+    </message>
+    <message>
+        <source>about %1 h %2 min</source>
+        <translation>environ %1 h %2 min</translation>
+    </message>
+    <message>
+        <source>%1 (%2 left)</source>
+        <translation>%1 (temps restant : %2)</translation>
+    </message>
+    <message>
         <source>Update the index</source>
         <translation>Mettre à jour l'index</translation>
     </message>
@@ -871,6 +919,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>%1 / %2 photos processed</source>
         <translation>%1 / %2 photos traitées</translation>
+    </message>
+    <message>
+        <source>Reading the sidecars... %1 / %2 photos</source>
+        <translation>Lecture des sidecars... %1 / %2 photos</translation>
     </message>
     <message>
         <source>Counting the photos... %1 of %2 folders listed</source>
@@ -1354,6 +1406,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>The share of edited shots goes from %1 (known on %2 shots) to %3 (known on %4 shots).</source>
         <translation>La part de prises de vue retouchées passe de %1 (connue sur %2 prises de vue) à %3 (connue sur %4 prises de vue).</translation>
+    </message>
+    <message>
+        <source>The share of developed shots goes from %1 (known on %2 shots) to %3 (known on %4 shots).</source>
+        <translation>La part de prises de vue dématricées passe de %1 (connue sur %2 prises de vue) à %3 (connue sur %4 prises de vue).</translation>
     </message>
     <message>
         <source>No figure moves enough between the two periods to be stated.</source>

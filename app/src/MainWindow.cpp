@@ -529,6 +529,7 @@ bool MainWindow::openCatalog(const QString& path) {
         return false;
     }
     engine_.load(loaded.dataset);
+    setCameraMakes(*loaded.dataset);
     catalog_ = path;
     QSettings().setValue(QStringLiteral("lastCatalog"), path);
     rememberCatalog(path);

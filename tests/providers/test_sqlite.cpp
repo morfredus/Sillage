@@ -178,6 +178,25 @@ int main() {
                        "(8,1,'/p/a/8.nef','/p/a','8.nef',1,1,'present','t','t','t','AF-S Nikkor 24-70mm f/2.8G ED'), "
                        "(9,1,'/p/a/9.jpg','/p/a','9.jpg',1,1,'present','t','t','t','AF-S NIKKOR 24.0-70.0 mm F/2.8G ED'), "
                        "(10,1,'/p/a/10.jpg','/p/a','10.jpg',1,1,'present','t','t','t','AF-S Nikkor 24-70mm f/2.8E ED')", &err));
+        // one lens known by two names that no spelling joins (the lens ID of one program, the model of another) but one serial number
+        CHECK(db->exec("INSERT INTO files (id, folder_id, path, directory, filename, size, mtime, state, first_seen_at, last_seen_at, last_indexed_at, "
+                       "lens, raw_exif) VALUES "
+                       "(11,1,'/p/a/11.nef','/p/a','11.nef',1,1,'present','t','t','t','Sigma 35mm F1.4 DG HSM | A','{\"LensSerialNumber\":\"12345678\"}'), "
+                       "(12,1,'/p/a/12.nef','/p/a','12.nef',1,1,'present','t','t','t','Sigma 35mm F1.4 DG HSM | A','{\"LensSerialNumber\":\"12345678\"}'), "
+                       "(13,1,'/p/a/13.nef','/p/a','13.nef',1,1,'present','t','t','t','Sigma Art 35','{\"LensSerialNumber\":\"12345678\"}'), "
+                       "(14,1,'/p/a/14.nef','/p/a','14.nef',1,1,'present','t','t','t','Tamron 90mm Macro','{\"LensSerialNumber\":\"00000000\"}'), "
+                       "(15,1,'/p/a/15.nef','/p/a','15.nef',1,1,'present','t','t','t','Other 50mm','{\"LensSerialNumber\":\"00000000\"}'), "
+                       "(16,1,'/p/a/16.arw','/p/a','16.arw',1,1,'present','t','t','t','----','{\"LensID\":\"E-Mount, T-Mount, Other Lens or no lens\"}'), "
+                       "(17,1,'/p/a/17.nef','/p/a','17.nef',1,1,'present','t','t','t','TAMRON AF 16-300mm F3.5-6.3 Di II VC PZD B016N','{\"LensID\":\"Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)\"}'), "
+                       "(18,1,'/p/a/18.nef','/p/a','18.nef',1,1,'present','t','t','t','Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)','{\"LensID\":\"Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)\"}'), "
+                       "(19,1,'/p/a/19.nef','/p/a','19.nef',1,1,'present','t','t','t','Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)','{\"LensID\":\"Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)\"}'), "
+                       "(20,1,'/p/a/20.jpg','/p/a','20.jpg',1,1,'present','t','t','t','Pixel 7 Pro back camera 6.81mm f/1.85','{}'), "
+                       "(21,1,'/p/a/21.jpg','/p/a','21.jpg',1,1,'present','t','t','t','Pixel 7 Pro back camera 1.95mm f/2.2','{}'), "
+                       "(22,1,'/p/a/22.jpg','/p/a','22.jpg',1,1,'present','t','t','t','Pixel 7 Pro front camera 2.0mm f/2.2','{}'), "
+                       "(23,1,'/p/a/23.jpg','/p/a','23.jpg',1,1,'present','t','t','t','18.0-105.0 mm f/3.5-5.6','{\"LensID\":\"AF-S DX VR Zoom-Nikkor 18-105mm f/3.5-5.6G ED\"}'), "
+                       "(24,1,'/p/a/24.jpg','/p/a','24.jpg',1,1,'present','t','t','t','18.0-105.0 mm f/3.5-5.6','{\"LensID\":\"AF-S DX VR Zoom-Nikkor 18-105mm f/3.5-5.6G ED\"}'), "
+                       "(25,1,'/p/a/25.jpg','/p/a','25.jpg',1,1,'present','t','t','t','18.0-105.0 mm f/3.5-5.6','{\"LensID\":\"AF-S DX VR Zoom-Nikkor 18-105mm f/3.5-5.6G ED\"}'), "
+                       "(26,1,'/p/a/26.nef','/p/a','26.nef',1,1,'present','t','t','t','AF-S DX VR Zoom-Nikkor 18-105mm f/3.5-5.6G ED','{\"LensID\":\"AF-S DX VR Zoom-Nikkor 18-105mm f/3.5-5.6G ED\"}')", &err));
         const LoadResult r = loadDataset(*db);
         CHECK(r.error.empty() && r.dataset);
         // The read level: a catalog that was never stamped is at level 1 (read before the level existed); it needs to be read
@@ -191,12 +210,21 @@ int main() {
             CHECK(!cat.needsReread(2) && cat.needsReread(3));
         }
         const Dataset& d = *r.dataset;
-        CHECK_EQ(d.rows(), 10u);
+        CHECK_EQ(d.rows(), 26u);
         // one lens in three spellings is one lens, shown as the most used spelling; the "E" version is another lens
         CHECK_EQ(d.lens.text(6), std::string("AF-S Nikkor 24-70mm f/2.8G ED"));
         CHECK_EQ(d.lens.text(8), std::string("AF-S Nikkor 24-70mm f/2.8G ED"));
         CHECK_EQ(d.lens.text(9), std::string("AF-S Nikkor 24-70mm f/2.8E ED"));
-        CHECK_EQ(d.lens.dictionary().size(), 2u);                                                       // all undated: in the order of the files
+        CHECK_EQ(d.lens.text(10), std::string("Sigma 35mm F1.4 DG HSM | A"));                          // the same serial: one lens...
+        CHECK_EQ(d.lens.text(12), std::string("Sigma 35mm F1.4 DG HSM | A"));
+        CHECK(d.lens.text(13) != d.lens.text(14));                                                      // ...and a placeholder serial joins nothing
+        CHECK(!d.lens.known(15));                                                                       // "----": no lens stated, not a lens
+        CHECK_EQ(d.lens.text(16), d.lens.text(17));                                                     // a model and its lens ID are one lens
+        CHECK_EQ(d.lens.text(17), std::string("Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)"));        // under the most used of the two
+        CHECK_EQ(d.lens.text(19), std::string("Pixel 7 Pro"));                                          // the cameras of a phone are one piece of equipment
+        CHECK_EQ(d.lens.text(21), std::string("Pixel 7 Pro"));
+        CHECK_EQ(d.lens.text(22), std::string("AF-S DX VR Zoom-Nikkor 18-105mm f/3.5-5.6G ED"));        // the full name wins over the more used short one
+        CHECK_EQ(d.lens.dictionary().size(), 8u);                                                       // all undated: in the order of the files
         CHECK_EQ(d.camera.text(0), std::string("D700"));
         CHECK_EQ(d.camera.text(1), std::string("D700"));                              // one camera for the two spellings
         CHECK_EQ(d.make.text(0), std::string("Nikon"));

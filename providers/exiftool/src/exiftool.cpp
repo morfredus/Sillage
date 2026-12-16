@@ -18,6 +18,8 @@ namespace {
 // Several aliases for the lens and the date: not every camera names them the same way.
 const char* const kTags[] = {
     "-DateTimeOriginal", "-CreateDate", "-Make", "-Model", "-LensModel", "-LensID", "-Lens",
+    // Serial numbers (read level 2): kept with the other raw tags, used to tell that two names are one lens.
+    "-SerialNumber", "-LensSerialNumber",
     "-FocalLength#", "-FocalLengthIn35mmFormat#", "-FNumber#",
     "-ExposureTime#",  // numeric shutter speed, in seconds
     "-ShutterSpeed",   // readable shutter speed, "1/250"

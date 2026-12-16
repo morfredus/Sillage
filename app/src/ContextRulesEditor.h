@@ -32,6 +32,9 @@ public:
     ContextRules rules() const { return rules_; }
     // False, and the person told, when a context has no name: the window that keeps the rules asks before it does.
     bool validate();
+    // The rules as a JSON file, to move them to another computer; importing replaces the draft (the settings window keeps it only on OK).
+    bool exportFile(const QString& path) const;
+    bool importFile(const QString& path, QString* error = nullptr);
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -50,6 +53,8 @@ private:
     void moveRule(int by);
     void refreshResult();
     void showKeywordList();
+    void chooseExport();
+    void chooseImport();
 
     Engine preview_;  // the catalog's photos with the draft rules: what the engine says about them is shown
     ContextRules rules_;
@@ -62,6 +67,8 @@ private:
     QPushButton* remove_ = nullptr;
     QPushButton* up_ = nullptr;
     QPushButton* down_ = nullptr;
+    QPushButton* import_ = nullptr;
+    QPushButton* export_ = nullptr;
     QLabel* keywordsTitle_ = nullptr;
     QLabel* chosen_ = nullptr;
     QPushButton* pick_ = nullptr;

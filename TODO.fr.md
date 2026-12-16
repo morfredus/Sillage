@@ -6,15 +6,15 @@ Ce qui est prévu, sans ordre fixe. Version anglaise : [TODO.md](TODO.md).
 
 Dans l'ordre annoncé au forum, sans dates :
 
-1. **Marque du boîtier** : faite en 0.14.0-beta.4 (catégorie Marque, filtre Boîtier à deux niveaux). Reste : montrer la marque à
-   côté du modèle dans les tableaux et les graphiques.
+1. **Marque du boîtier** : faite en 0.14.0-beta.4 (catégorie Marque, filtre Boîtier à deux niveaux). La marque se lit devant le modèle dans
+   les tableaux et les graphiques depuis la 0.15.0-beta.1.
 2. **Objectifs en double** : les écarts d'écriture (casse, espaces, format des nombres) sont regroupés depuis la 0.14.0-beta.4
    (`lensKey`). Reste : un objectif nommé autrement par le LensID et par le LensModel, ou avec la marque devant. Attendre un vrai `exiftool -G1 -a -s` d'un RAW et
    de son JPEG exporté avant de décider quoi regrouper.
 3. **Numéros de série** (boîtier, objectif) comme indice supplémentaire quand ils existent, jamais comme clé obligatoire. Ils
-   demandent de relire les balises `SerialNumber` et `LensSerialNumber`. La proposition de relecture au lancement est faite
-   (niveau de lecture, 0.14.0-beta.4) ; reste à demander les balises, passer `kReadLevel` à 2, et décider à quoi sert le
-   numéro (le même objectif sous deux noms).
+   demandent de relire les balises `SerialNumber` et `LensSerialNumber`. Fait en 0.15.0-beta.1 : les balises sont lues
+   (niveau de lecture 2) et deux noms d'objectif qui partagent un numéro de série sont un seul objectif. Reste : le numéro du
+   boîtier n'est que gardé (deux boîtiers du même modèle ne sont pas séparés).
 4. **Export CSV** : fait en 0.14.0-beta.4 pour les comptages, le tableau croisé, la qualité des données et la comparaison,
    avec le format international ou français dans les préférences. Le profil est une page, pas un tableau : il a son propre
    rapport PDF (même version). Reste : un autre choix de séparateur si quelqu'un le demande.
@@ -68,7 +68,7 @@ Reste à faire :
   les deux existent. La compatibilité avec morfPhoto reste à valider ; quelqu'un qui utilise Sillage a peu de chances d'utiliser
   aussi morfPhoto et morfAnalytics, ce n'est donc pas une contrainte de conception.
 - **Une hiérarchie** (un contexte parent) seulement si l'usage la justifie : le fichier de règles porte un numéro de version pour cela.
-- **Import et export des règles** en fichier JSON, pour les déplacer sur une autre machine.
+- **Import et export des règles** en fichier JSON : fait en 0.15.0-beta.1 (boutons Importer et Exporter de l'onglet Contextes).
 - Regrouper `Street Photography` et `Street` reste la décision de la personne (une règle liste les deux) ; pas de regroupement automatique.
 
 ## L'onglet Profil

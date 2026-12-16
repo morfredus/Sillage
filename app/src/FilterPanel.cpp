@@ -210,7 +210,7 @@ void FilterPanel::populate() {
                         brandCount[name] += row.count;
                         parent = brand;
                     }
-                    addValue(parent, dim, row.label, categoryLabel(dim, row.label), row.count);
+                    addValue(parent, dim, row.label, QString::fromStdString(row.label), row.count);  // under its make: the make is not said twice
                 }
                 if (const auto none = brands.find(unknownMake); none != brands.end()) {
                     top->removeChild(none->second);  // the cameras of unknown make come last

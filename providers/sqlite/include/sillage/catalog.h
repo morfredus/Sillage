@@ -19,7 +19,7 @@
 namespace sillage {
 
 // The set of tags a photo is read with. Raised whenever a program reads more (a new tag in the list asked of ExifTool).
-inline constexpr int kReadLevel = 1;
+inline constexpr int kReadLevel = 2;
 
 struct FolderRow {
     int id = 0;

@@ -21,7 +21,8 @@
 namespace sillage {
 
 struct IndexProgress {
-    std::string phase;          // "counting" (every folder is listed once, before anything is read), then "indexing"
+    std::string phase;          // "counting" (every folder is listed once, before anything is read), then "indexing", then "library" (sidecars)
+    std::int64_t libraryDone = 0, libraryTotal = 0;  // during "library": the photos whose sidecars were matched so far, out of the folder's
     int foldersDone = 0, foldersTotal = 0;   // while counting: the folders listed so far
     std::int64_t filesSeen = 0;   // handled so far in the whole pass, updated after every file read
     std::int64_t filesTotal = -1; // -1 while counting; then the count of every folder, exact from the first file on

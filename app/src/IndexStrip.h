@@ -5,7 +5,9 @@
 // reading itself belongs to the engine.
 #pragma once
 
+#include <QElapsedTimer>
 #include <QFrame>
+#include <QVector>
 
 #include "IndexJob.h"
 
@@ -30,6 +32,8 @@ public:
     void cancelAndWait();
     // Shows one progress report. The thread of the pass sends them here; the help picture of a pass in progress too.
     void onProgress(const IndexProgressInfo& info);
+    // "about 12 min" for a time left, in the language of the window.
+    static QString remainingText(qint64 seconds);
 
 signals:
     void updateRequested();    // the "update" button: read what changed in the watched folders
@@ -45,6 +49,8 @@ private:
     void retranslate();
     void onFinished(const IndexSummary& summary);
     void setRunning(bool running);
+    // The time left for `total - done` items, from the pace of the last minute; empty until the pace is known.
+    QString timeLeft(qint64 done, qint64 total);
 
     QPushButton* updateButton_ = nullptr;
     QPushButton* reindexButton_ = nullptr;
@@ -58,6 +64,9 @@ private:
 
     QString catalog_;   // the catalog the pass in progress writes to
     QString lastResult_;  // how the last pass ended, shown while idle
+    QElapsedTimer clock_;                         // since the pass started
+    bool sidecarPhase_ = false;                   // the sidecars are being read: another count, so another pace
+    QVector<QPair<qint64, qint64>> samples_;      // (ms, items done) over the last minute: the pace
     QThread* thread_ = nullptr;
     IndexJob* job_ = nullptr;
 };
