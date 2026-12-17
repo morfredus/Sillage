@@ -41,6 +41,8 @@ ProviderRead readSidecarRawTherapee(std::string_view bytes, int version) {
 
     std::string section;
     bool anySection = false;
+    std::optional<bool> cropOn;
+    std::optional<double> cropW, cropH;
     for (const std::string& rawLine : text::split(bytes, '\n')) {
         const std::string line = text::trim(rawLine);
         if (line.empty() || line[0] == '#') continue;
@@ -72,6 +74,17 @@ ProviderRead readSidecarRawTherapee(std::string_view bytes, int version) {
                 if (v == "true" || v == "1") r.rejected = true;
                 else if (v == "false" || v == "0") r.rejected = false;
             }
+        } else if (section == "Crop") {
+            // The crop tool: `Enabled`, and the frame it keeps in pixels of the processed image (`W` x `H`).
+            if (key == "Enabled") {
+                const std::string v = text::lowerAscii(value);
+                if (v == "true" || v == "1") cropOn = true;
+                else if (v == "false" || v == "0") cropOn = false;
+            } else if (key == "W") {
+                cropW = text::toDouble(value);
+            } else if (key == "H") {
+                cropH = text::toDouble(value);
+            }
         } else if (section == "IPTC" && key == "Keywords") {
             // The program is not the authority on keywords (this list is the metadata it writes on export):
             // an empty list says nothing, so it does not erase what another source knows.
@@ -85,6 +98,10 @@ ProviderRead readSidecarRawTherapee(std::string_view bytes, int version) {
         }
     }
     if (!anySection) return r;  // not an INI file: no provider
+    // A switched-off crop keeps the whole frame (the program still writes the numbers). A switched-on one needs the size of the
+    // frame to be a share: the reader gives the pixels, the caller knows the image. Without the numbers, nothing is said.
+    if (cropOn && !*cropOn) r.crop = CropKept{};
+    else if (cropOn && cropW && cropH && *cropW > 0 && *cropH > 0) r.crop = CropKept{true, *cropW, *cropH};
     r.source = "rawtherapee";
     return r;
 }

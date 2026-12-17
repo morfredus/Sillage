@@ -183,6 +183,7 @@ const Column<double>& column(const Dataset& d, NumDim dim) {
         case NumDim::Iso: return d.iso;
         case NumDim::ShutterSpeed: return d.shutterSpeedS;
         case NumDim::ExposureCompensation: return d.exposureCompensation;
+        case NumDim::FocalLengthEffective: return d.focalEffective;
     }
     return d.focalLength;
 }
@@ -209,6 +210,7 @@ constexpr double kNoLimit = 1e9;
 std::vector<Range> buildDefaultRanges(NumDim dim) {
     switch (dim) {
         case NumDim::FocalLength:
+        case NumDim::FocalLengthEffective:
             return {{14, 15, "14 mm"},    {15.5, 17, "16 mm"},   {17.5, 19, "18 mm"},
                     {19, 22, "20 mm"},    {23, 25, "24 mm"},     {26, 30, "28 mm"},
                     {33, 37, "35 mm"},    {38, 42, "40 mm"},     {47, 53, "50 mm"},
@@ -244,7 +246,8 @@ const std::vector<Range>& defaultRanges(NumDim dim) {
     static const std::vector<Range> shutter = buildDefaultRanges(NumDim::ShutterSpeed);
     static const std::vector<Range> compensation = buildDefaultRanges(NumDim::ExposureCompensation);
     switch (dim) {
-        case NumDim::FocalLength: return focal;
+        case NumDim::FocalLength:
+        case NumDim::FocalLengthEffective: return focal;
         case NumDim::Aperture: return aperture;
         case NumDim::Iso: return iso;
         case NumDim::ShutterSpeed: return shutter;
@@ -450,6 +453,8 @@ Stat measure(const Dataset& data, const Selection& sel, Measure what) {
         case Measure::MedianIso: return medianStat(data.iso, sel);
         case Measure::MedianShutterSpeed: return medianStat(data.shutterSpeedS, sel);
         case Measure::MedianFocalLength35: return medianStat(data.focalLength35, sel);
+        case Measure::MedianFocalLengthEffective: return medianStat(data.focalEffective, sel);
+        case Measure::MedianFocalLength35Effective: return medianStat(data.focalEffective35, sel);
         case Measure::MedianExposureCompensation: return medianStat(data.exposureCompensation, sel);
         case Measure::AverageRating: {
             Stat s;
@@ -1064,12 +1069,20 @@ Profile profile(const Dataset& data, const Selection& sel) {
     p.rating = measure(data, shots, Measure::AverageRating);
     p.focalLength = measure(data, shots, Measure::MedianFocalLength);
     p.focalLength35 = measure(data, shots, Measure::MedianFocalLength35);
+    p.focalLengthEffective = measure(data, shots, Measure::MedianFocalLengthEffective);
+    p.focalLength35Effective = measure(data, shots, Measure::MedianFocalLength35Effective);
+    for (const std::uint32_t i : shots) {
+        if (!data.cropShare.known(i)) continue;
+        ++p.cropKnown;
+        p.cropped += data.cropShare.value(i) < 1 ? 1 : 0;
+    }
     p.aperture = measure(data, shots, Measure::MedianAperture);
     p.shutterSpeed = measure(data, shots, Measure::MedianShutterSpeed);
     p.iso = measure(data, shots, Measure::MedianIso);
     p.exposureCompensation = measure(data, shots, Measure::MedianExposureCompensation);
     p.topFocalLengths35 = topWholeFocalLengths35(data, shots, 5);
     p.focalLengths = withoutEmptyBuckets(histogram(data, shots, NumDim::FocalLength));
+    p.focalLengthsEffective = withoutEmptyBuckets(histogram(data, shots, NumDim::FocalLengthEffective));
     p.apertures = withoutEmptyBuckets(histogram(data, shots, NumDim::Aperture));
     p.shutterSpeeds = withoutEmptyBuckets(histogram(data, shots, NumDim::ShutterSpeed));
     p.isos = withoutEmptyBuckets(histogram(data, shots, NumDim::Iso));

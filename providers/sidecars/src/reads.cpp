@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 // Turning an XMP document into what a provider knows (darktable, generic XMP, Lightcraft).
+#include <algorithm>
+#include <climits>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -79,6 +83,48 @@ std::optional<bool> lightcraftEdited(const std::string& settings) {
     return otherThan(at(doc, {"treatment"}), "color") || otherThan(at(doc, {"wb", "mode"}), "asShot") ||
            otherThan(at(doc, {"geometry", "upright"}), "off") || on(at(doc, {"optics", "remove_ca"})) ||
            on(at(doc, {"enhance", "raw_details"})) || on(at(doc, {"enhance", "super_resolution"})) || on(at(doc, {"lens_blur", "enabled"}));
+}
+
+// The crop of Lightcraft: `crop.geometry.rect`, the four edges as fractions of the image (`x0`, `y0`, `x1`, `y1`). Anything else
+// (not the document this reader knows, an edge out of 0 to 1, an empty frame) leaves the crop unknown.
+std::optional<CropKept> lightcraftCrop(const std::string& settings) {
+    const json doc = json::parse(settings, nullptr, false);
+    if (!doc.is_object() || !at(doc, {"light"})) return std::nullopt;
+    double e[4];
+    int i = 0;
+    for (const char* edge : {"x0", "y0", "x1", "y1"}) {
+        const json* v = at(doc, {"crop", "geometry", "rect", edge});
+        if (!v || !v->is_number()) return std::nullopt;
+        e[i++] = v->get<double>();
+    }
+    return detail::cropOfEdges(e[0], e[1], e[2], e[3]);
+}
+
+// The crop of darktable: the last `crop` step of the history that is applied (before `history_end`, as the program does). Its
+// parameters are 24 hexadecimal bytes: four little-endian floats (the left, top, RIGHT and BOTTOM edges as fractions of the image,
+// not a width), then two integers for the ratio (verified on real files of darktable 5). A history without any crop step, or whose
+// last crop step is switched off, is a known "no crop"; a crop step this reader cannot decode leaves the crop unknown.
+std::optional<CropKept> darktableCrop(const XmpDocument& doc) {
+    if (doc.history.empty()) return std::nullopt;
+    const int end = text::toInt(doc.first("darktable:history_end")).value_or(INT_MAX);
+    const XmpDocument::HistoryStep* last = nullptr;
+    for (const XmpDocument::HistoryStep& step : doc.history)
+        if (step.operation == "crop" && step.num >= 0 && step.num < end && (!last || step.num >= last->num)) last = &step;
+    if (!last || !last->enabled) return CropKept{};
+    const std::string& hex = last->params;
+    if (hex.size() < 32) return std::nullopt;  // also a compressed block ("gz..."): not read
+    float edge[4];
+    for (int k = 0; k < 4; ++k) {
+        std::uint32_t bits = 0;
+        for (int b = 0; b < 4; ++b) {
+            const std::size_t at = static_cast<std::size_t>(k * 8 + b * 2);
+            const std::optional<int> v = detail::hexByte(hex[at], hex[at + 1]);
+            if (!v) return std::nullopt;
+            bits |= static_cast<std::uint32_t>(*v) << (8 * b);
+        }
+        std::memcpy(&edge[k], &bits, sizeof bits);
+    }
+    return detail::cropOfEdges(edge[0], edge[1], edge[2], edge[3]);
 }
 
 // XMP position: "48,51.123N", "48,51,7N" or a plain decimal.
@@ -167,6 +213,8 @@ ProviderRead readSidecarXmp(const XmpDocument& doc, int version) {
         else if (v == "false") r.edited = false;
     }
 
+    if (dt) r.crop = darktableCrop(doc);
+
     r.latitude = parseGps(doc.first("exif:GPSLatitude"));
     r.longitude = parseGps(doc.first("exif:GPSLongitude"));
     if (!r.latitude || !r.longitude) {
@@ -175,6 +223,17 @@ ProviderRead readSidecarXmp(const XmpDocument& doc, int version) {
     }
     return r;
 }
+
+std::optional<double> cropShare(const CropKept& crop, std::optional<double> frameWidth, std::optional<double> frameHeight) {
+    if (!(crop.w > 0) || !(crop.h > 0)) return std::nullopt;
+    if (!crop.pixels) return std::min(1.0, crop.w * crop.h);
+    if (!frameWidth || !frameHeight || !(*frameWidth > 0) || !(*frameHeight > 0)) return std::nullopt;
+    // The processed frame of a program is a few pixels off the one of the file (6012 x 4016 for a 6000 x 4000 raw): a crop that
+    // keeps "more than all" keeps all.
+    return std::min(1.0, crop.w * crop.h / (*frameWidth * *frameHeight));
+}
+
+double cropZoom(double share) { return share > 0 && share <= 1 ? 1.0 / std::sqrt(share) : 1.0; }
 
 ProviderRead readSidecarLightcraft(const XmpDocument& doc, int version) {
     ProviderRead r;
@@ -194,8 +253,11 @@ ProviderRead readSidecarLightcraft(const XmpDocument& doc, int version) {
             r.rejected = true;
         }  // another value: not guessed
     }
-    if (doc.has("lc:settings")) r.edited = lightcraftEdited(doc.first("lc:settings"));
-    if (r.picked || r.rejected || r.edited) r.source = "lightcraft";
+    if (doc.has("lc:settings")) {
+        r.edited = lightcraftEdited(doc.first("lc:settings"));
+        r.crop = lightcraftCrop(doc.first("lc:settings"));
+    }
+    if (r.picked || r.rejected || r.edited || r.crop) r.source = "lightcraft";
     return r;
 }
 

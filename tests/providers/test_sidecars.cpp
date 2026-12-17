@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 // Sidecar readers on small invented files: XMP (darktable and generic), Lightcraft, DxO PhotoLab,
 // matching to images, merging, and the three states of the resulting fields.
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -356,5 +357,96 @@ int main() {
     located.longitude = Value<double>::known(20.0);
     applyLibrary(located, readLibrary({}, {"xmp"}, reader, nullptr));
     CHECK(located.latitude.value == 10.0 && located.gpsSource.isKnown() && located.gpsSource.value == "file");
+
+    // The crop, read on real files (the same shot cropped in several programs, 2026-12-17): the share of the frame each one keeps.
+    {
+        const auto near = [](std::optional<double> got, double expected) { return got && std::fabs(*got - expected) < 0.0005; };
+        // ART (and RawTherapee, same keys): pixels of the processed frame, so the size of the frame is needed.
+        const ProviderRead art = readSidecarArt("[General]\nRank=0\n[Crop]\nEnabled=true\nX=821\nY=1244\nW=3183\nH=3183\nFixedRatio=true\nRatio=1:1\n", 0);
+        CHECK(art.crop && art.crop->pixels && !art.crop->isNone());
+        CHECK(!cropShare(*art.crop));                                       // the frame is not known
+        CHECK(near(cropShare(*art.crop, 6012, 4016), 0.4197));              // ART's own frame for this raw
+        CHECK(near(cropShare(*art.crop, 6000, 4000), 0.4222));              // DefaultCropSize: under 1% off
+        CHECK(std::fabs(cropZoom(*cropShare(*art.crop, 6012, 4016)) - 1.5436) < 0.001);
+        const ProviderRead artJpg = readSidecarArt("[Crop]\nEnabled=true\nX=0\nY=1715\nW=4000\nH=2250\nRatio=16:9\n", 0);
+        CHECK(near(cropShare(*artJpg.crop, 4000, 6000), 0.375));            // 16:9 cut out of a portrait 3:2: the frame turns, the product does not
+        // A switched-off crop keeps the whole frame, whatever numbers it still holds; a crop with no numbers says nothing.
+        const ProviderRead off = readSidecarRawTherapee("[Crop]\nEnabled=false\nX=-1\nY=-1\nW=4609\nH=3457\n", 0);
+        CHECK(off.crop && off.crop->isNone() && near(cropShare(*off.crop), 1.0));
+        CHECK(!readSidecarArt("[Crop]\nEnabled=true\n", 0).crop);
+        CHECK(!readSidecarArt("[General]\nRank=1\n", 0).crop);              // no crop section: unknown
+        // On and the whole frame (seen on a real .pp3: 6240 x 4160 on a 6240 x 4160 raw): a share of 1, not a crop.
+        const ProviderRead whole = readSidecarRawTherapee("[Crop]\nEnabled=true\nX=0\nY=0\nW=6240\nH=4160\n", 0);
+        CHECK(near(cropShare(*whole.crop, 6240, 4160), 1.0));
+        CHECK(near(cropShare(*whole.crop, 6000, 4000), 1.0));               // larger than the frame it is told: kept to 1
+
+        // darktable: `crop` step of the history, floats (left, top, RIGHT, BOTTOM). The raw holds two steps, the last one counts.
+        const auto dtXmp = [](int historyEnd, const char* params12, const char* enabled12) {
+            return std::string(R"(<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+ <rdf:Description rdf:about="" xmlns:darktable="http://darktable.sf.net/" darktable:xmp_version="5" darktable:history_end=")") +
+                   std::to_string(historyEnd) + R"(">
+  <darktable:history><rdf:Seq>
+   <rdf:li darktable:num="9" darktable:operation="flip" darktable:enabled="1" darktable:params="ffffffff"/>
+   <rdf:li darktable:num="11" darktable:operation="crop" darktable:enabled="1" darktable:params="a00c7d3d90cb9b3dd8f35e3fa871653f0000000000000000"/>
+   <rdf:li darktable:num="12" darktable:operation="crop" darktable:enabled=")" + enabled12 + R"(" darktable:params=")" + params12 + R"("/>
+  </rdf:Seq></darktable:history>
+ </rdf:Description></rdf:RDF></x:xmpmeta>)";
+        };
+        const char* second = "a00c7d3d91cb9b3dd8f35e3fa971653f0000000000000000";
+        const ProviderRead dtRaw = readSidecarXmp(parseXmp(dtXmp(13, second, "1")), 0);
+        CHECK(dtRaw.crop && !dtRaw.crop->pixels && near(cropShare(*dtRaw.crop), 0.6636));   // (0.871 - 0.062) x (0.896 - 0.076)
+        CHECK(near(cropShare(*dtRaw.crop), 0.6636) && std::fabs(cropZoom(*cropShare(*dtRaw.crop)) - 1.2276) < 0.001);
+        CHECK(near(cropShare(*readSidecarXmp(parseXmp(dtXmp(12, second, "1")), 0).crop), 0.6636));   // history_end cuts step 12 off: step 11 counts, same crop
+        CHECK(readSidecarXmp(parseXmp(dtXmp(13, second, "0")), 0).crop->isNone());              // the last crop step is switched off
+        CHECK(readSidecarXmp(parseXmp(dtXmp(11, second, "1")), 0).crop->isNone());              // steps 11 and 12 are beyond history_end: no crop applied
+        CHECK(!readSidecarXmp(parseXmp(dtXmp(13, "gz48eJxjZBgFowABWAbaAaNgwAEANOwADw==", "1")), 0).crop);   // compressed block: not read, unknown
+        CHECK(!readSidecarXmp(parseXmp(dtXmp(13, "f211a83e", "1")), 0).crop);                   // too short: unknown
+        CHECK(!readSidecarXmp(parseXmp(dtXmp(13, "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "1")), 0).crop);   // not hexadecimal
+        const ProviderRead dtJpg = readSidecarXmp(parseXmp(dtXmp(5, "f211a83e00000000ba61643f0000803f0000000000000000", "1")), 0);
+        CHECK(dtJpg.crop && near(cropShare(*dtJpg.crop), 1.0));                              // steps 11 and 12 are past history_end 5: none applied
+        // A darktable file with no history says nothing about the crop; a short form without any `crop` step is a known "no crop".
+        CHECK(!readSidecarXmp(parseXmp(kDarktable), 0).crop);
+
+        // DxO: `CropRect = { x, y, w, h }` under Overrides (the preset's, under Base, is the whole frame).
+        const auto dxo = [](const char* overrides) {
+            return std::string("Sidecar = { Source = { Items = { { Settings = { Base = { CropActive = true, CropAuto = true, CropRect = { 0, 0, 1, 1, } }, "
+                               "Overrides = { ") + overrides + " }, Version = \"19.8\" } } } } }";
+        };
+        const ProviderRead dxoRaw = readSidecarDop(dxo("CropRatio = 1, CropAuto = false, CropRect = { 0.31917577981948853, 0, 0.66500413417816162, 1, }"), 0);
+        CHECK(dxoRaw.crop && near(cropShare(*dxoRaw.crop), 0.6650));
+        CHECK(near(cropShare(*readSidecarDop(dxo("CropRatio = 1.29411769, CropAuto = false, CropRect = { 0, 0, 0.86059361696243286, 1, }"), 0).crop), 0.8606));
+        CHECK(readSidecarDop(dxo("Exposure = 1"), 0).crop->isNone());               // nothing in Overrides: the preset's crop, the whole frame
+        CHECK(readSidecarDop(dxo("CropActive = false"), 0).crop->isNone());         // switched off by the person
+        CHECK(!readSidecarDop(dxo("CropRect = { 0.5, 0, 0.9, 1, }"), 0).crop);     // x + w beyond the frame: not trusted
+        CHECK(!readSidecarDop("Sidecar = { Source = { Items = { { Rating = 3 } } } }", 0).crop);   // no Settings table: unknown
+
+        // Lightcraft: `crop.geometry.rect`, the four edges (the noise of 1e-16 for 0 is snapped).
+        const auto lcXmp = [](const char* rect) {
+            return parseXmp(std::string(R"(<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+ <rdf:Description rdf:about="" xmlns:lc="http://ns.lightcraft.app/lc/1.0/"><lc:settings>{"light":{},"crop":{"geometry":{"rect":)") + rect +
+                            R"(,"angle":0.0},"aspect":[500,400]}}</lc:settings></rdf:Description></rdf:RDF></x:xmpmeta>)");
+        };
+        const ProviderRead lcRaw = readSidecarLightcraft(lcXmp(R"({"x0":1.8e-16,"y0":5.1e-16,"x1":0.6606159833453386,"y1":0.7927391800144067})"), 0);
+        CHECK(lcRaw.source == "lightcraft" && lcRaw.crop && near(cropShare(*lcRaw.crop), 0.5237));
+        CHECK(near(cropShare(*readSidecarLightcraft(lcXmp(R"({"x0":0.2895186398642281,"y0":0.2474223678370738,"x1":0.9166666666666666,"y1":1.0})"), 0).crop), 0.4720));
+        CHECK(readSidecarLightcraft(lcXmp(R"({"x0":0.0,"y0":0.0,"x1":1.0,"y1":1.0})"), 0).crop->isNone());
+        CHECK(!readSidecarLightcraft(lcXmp(R"({"x0":0.6,"y0":0.0,"x1":0.2,"y1":1.0})"), 0).crop);   // an empty frame: unknown
+
+        // Merging: a real crop wins over a "no crop", even from an cropOld sidecar (ART writes a sidecar on opening, crop off).
+        ProviderRead cropNew, cropOld;
+        cropNew.source = "art"; cropNew.written = 200; cropNew.crop = CropKept{};
+        cropOld.source = "darktable"; cropOld.written = 100; cropOld.crop = CropKept{false, 0.8, 0.8};
+        const LibraryResult cropMerged = mergeReads({cropNew, cropOld}, {"art", "darktable"}, "");
+        CHECK(cropMerged.versions[0].crop && !cropMerged.versions[0].crop->isNone() && cropMerged.versions[0].sources.at("crop") == "darktable");
+        // Two real crops: the most recent one. Only "no crop" and nothing else: no crop. Nothing: unknown.
+        cropOld.written = 300;
+        CHECK(mergeReads({cropNew, cropOld}, {"art", "darktable"}, "").versions[0].sources.at("crop") == "darktable");
+        cropNew.crop = CropKept{true, 100, 100};
+        cropNew.written = 400;
+        CHECK(mergeReads({cropNew, cropOld}, {"art", "darktable"}, "").versions[0].sources.at("crop") == "art");
+        ProviderRead none = cropNew;
+        none.crop.reset();
+        CHECK(!mergeReads({none}, {"art"}, "").versions[0].crop);
+    }
     return TEST_RESULT();
 }

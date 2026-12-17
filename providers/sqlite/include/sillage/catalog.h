@@ -19,7 +19,7 @@
 namespace sillage {
 
 // The set of tags a photo is read with. Raised whenever a program reads more (a new tag in the list asked of ExifTool).
-inline constexpr int kReadLevel = 5;
+inline constexpr int kReadLevel = 6;  // 6: the size of the frame (DefaultCropSize, ImageWidth...), for the crop in pixels
 
 struct FolderRow {
     int id = 0;

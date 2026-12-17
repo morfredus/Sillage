@@ -193,12 +193,20 @@ std::vector<std::string> v8() { return {"ALTER TABLE library_versions ADD COLUMN
 // 9: what the catalog says about itself (key, value). First key: "read_level", the set of tags the photos were read with.
 std::vector<std::string> v9() { return {"CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"}; }
 
+// 10: the crop the person made, per version (Sillage only; morfPhoto does not read it). `crop_w` x `crop_h` is the part of the frame it keeps,
+// shares of the frame (0 to 1) or pixels of the processed image when `crop_pixels` is 1 (ART, RawTherapee: the frame size is then read from the
+// raw tags of the file). NULL = no sidecar said; 1 x 1 = a known "no crop".
+std::vector<std::string> v10() {
+    return {"ALTER TABLE library_versions ADD COLUMN crop_w REAL", "ALTER TABLE library_versions ADD COLUMN crop_h REAL",
+            "ALTER TABLE library_versions ADD COLUMN crop_pixels INTEGER"};
+}
+
 }  // namespace
 
 const std::vector<std::string>& migrationStatements(int version) {
     static const std::vector<std::string> empty;
-    static const std::vector<std::string> all[] = {v1(), v2(), v3(), v4(), v5(), v6(), v7(), v8(), v9()};
-    return version >= 1 && version <= 9 ? all[version - 1] : empty;
+    static const std::vector<std::string> all[] = {v1(), v2(), v3(), v4(), v5(), v6(), v7(), v8(), v9(), v10()};
+    return version >= 1 && version <= 10 ? all[version - 1] : empty;
 }
 
 }  // namespace sillage::detail

@@ -65,6 +65,24 @@ int main() {
     CHECK(zero.focalLength.state == State::Unusable && zero.focalLength35.state == State::Unusable);
     CHECK(zero.aperture.state == State::Unusable && zero.iso.state == State::Unusable && zero.shutterSpeedS.state == State::Known);
 
+    // The frame of the image, to turn a crop in pixels into a share: the default crop of a raw, else the EXIF size, else the image size.
+    const ExifRecord dng = parseExifOutput(R"([{"DefaultCropSize":"6000 4000","ImageWidth":6112,"ImageHeight":4064}])");
+    CHECK(dng.frameWidth && *dng.frameWidth == 6000 && dng.frameHeight && *dng.frameHeight == 4000);   // not the 6112 x 4064 with the margins
+    const ExifRecord jpg = parseExifOutput(R"([{"ExifImageWidth":6000,"ExifImageHeight":4000,"ImageWidth":1,"ImageHeight":1}])");
+    CHECK(jpg.frameWidth && *jpg.frameWidth == 6000 && *jpg.frameHeight == 4000);
+    const ExifRecord sized = parseExifOutput(R"([{"ImageWidth":"4609","ImageHeight":3457}])");
+    CHECK(sized.frameWidth && *sized.frameWidth == 4609 && *sized.frameHeight == 3457);
+    CHECK(!parseExifOutput(R"([{"DefaultCropSize":"6000","ImageWidth":0,"ImageHeight":4000}])").frameWidth);   // half a size, or an empty one: none
+    CHECK(!parseExifOutput(R"([{"FocalLength":42}])").frameWidth && !parseExifOutput(R"([{"FocalLength":42}])").frameHeight);
+    {
+        // The two together: the crop ART wrote for the raw (3183 x 3183) on the frame ExifTool tells (6000 x 4000).
+        const std::optional<double> share = cropShare(CropKept{true, 3183, 3183}, dng.frameWidth, dng.frameHeight);
+        CHECK(share && *share > 0.42 && *share < 0.423);
+    }
+    bool frameAsked = false;
+    for (const std::string& arg : exifArguments("x", false, false)) frameAsked = frameAsked || arg == "-DefaultCropSize#";
+    CHECK(frameAsked);
+
     // Failures
     CHECK(!parseExifOutput("").ok);
     CHECK(!parseExifOutput("not json").ok);

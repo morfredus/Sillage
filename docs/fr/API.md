@@ -112,6 +112,11 @@ jamais 0.
   boîtier et objectif les plus utilisés (groupés par boîtier), avec `make`, `camera`, `lens`, `shots`, `known`, `lowest`,
   `median`, `highest` et `top` (les trois millimètres entiers les plus utilisés), équivalent 24 × 36. Les prises de vue sans
   boîtier ou sans objectif sont écartées.
+- **Le recadrage fait par la personne** (lu dans les sidecars d'ART, RawTherapee, darktable, DxO et Lightcraft, voir SIDECARS.md) :
+  `median_focal_length_effective` et `median_focal_length_35_effective` (les focales multipliées par le zoom `1 / racine(part gardée)` ;
+  une prise de vue sans recadrage connu garde sa focale réelle), `focal_lengths_effective` (les focales réelles par plage, recadrage
+  compté), `crop_known` (les prises de vue dont un sidecar dit le recadrage, « pas de recadrage » compris) et `cropped` (parmi elles,
+  celles qui gardent moins que le cadre). Dans un jeu de données JSON la colonne est `crop_share` (de 0 à 1, 1 = pas de recadrage).
 - **Focales calculées et estimées** : `focal_computed` et `focal_estimated`, combien des prises de vue avec un équivalent 24 × 36
   connu en ont un que le boîtier n'a pas écrit (calculé par ExifTool d'après le facteur de recadrage, ou estimé par Sillage), et les
   deux mêmes comptes `computed` et `estimated` dans chaque ligne de `focal_by_lens`, `focal_by_camera` et `focal_by_make`. Une

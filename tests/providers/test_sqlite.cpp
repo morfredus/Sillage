@@ -30,7 +30,7 @@ int main() {
         CHECK(db->migrate(&err));
         CHECK_EQ(db->schemaVersion(), kSchemaVersion);
         CHECK(db->migrate(&err));   // already there: nothing to do, nothing replayed
-        CHECK_EQ(db->schemaVersion(), 9);
+        CHECK_EQ(db->schemaVersion(), kSchemaVersion);
 
         // folders: 1 watched, 2 left out of the analyses
         CHECK(db->exec("INSERT INTO folders (id, path, root_path, label, added_at, analytics_excluded) VALUES "
@@ -107,7 +107,7 @@ int main() {
         // A read-only base cannot be written.
         std::string e2;
         CHECK(!db->exec("DELETE FROM files", &e2));
-        CHECK(!db->migrate(&e2) || db->schemaVersion() == 9);
+        CHECK(!db->migrate(&e2) || db->schemaVersion() == kSchemaVersion);
     }
 
     // A newer base is refused; an older one loads without the library and says so

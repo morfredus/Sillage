@@ -30,7 +30,8 @@ constexpr DimName kDims[] = {
     {"file_kind", Dim::FileKind}, {"lens_kind", Dim::LensKind}, {"make", Dim::Make}};
 
 struct NumName { const char* name; NumDim dim; };
-constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"aperture", NumDim::Aperture},
+constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"focal_length_effective", NumDim::FocalLengthEffective},
+                             {"aperture", NumDim::Aperture},
                              {"iso", NumDim::Iso}, {"shutter_speed", NumDim::ShutterSpeed},
                              {"exposure_compensation", NumDim::ExposureCompensation}};
 
@@ -42,6 +43,8 @@ constexpr MeasureName kMeasures[] = {
     {"median_iso", Measure::MedianIso},
     {"median_shutter_speed", Measure::MedianShutterSpeed},
     {"median_focal_length_35", Measure::MedianFocalLength35},
+    {"median_focal_length_effective", Measure::MedianFocalLengthEffective},
+    {"median_focal_length_35_effective", Measure::MedianFocalLength35Effective},
     {"median_exposure_compensation", Measure::MedianExposureCompensation},
     {"average_rating", Measure::AverageRating},
     {"edited_rate", Measure::EditedRate},
@@ -277,6 +280,10 @@ json profileJson(const Profile& p) {
             {"developed_rate", statJson(p.developed)}, {"edited_rate", statJson(p.edited)}, {"rejected_rate", statJson(p.rejected)}, {"picked_rate", statJson(p.picked)},
             {"average_rating", statJson(p.rating)},
             {"median_focal_length", statJson(p.focalLength)}, {"median_focal_length_35", statJson(p.focalLength35)},
+            {"median_focal_length_effective", statJson(p.focalLengthEffective)},
+            {"median_focal_length_35_effective", statJson(p.focalLength35Effective)},
+            {"focal_lengths_effective", countsJson(p.focalLengthsEffective)},
+            {"crop_known", p.cropKnown}, {"cropped", p.cropped},
             {"median_aperture", statJson(p.aperture)}, {"median_shutter_speed", statJson(p.shutterSpeed)},
             {"median_iso", statJson(p.iso)}, {"median_exposure_compensation", statJson(p.exposureCompensation)},
             {"top_focal_lengths_35", rowsJson(p.topFocalLengths35)},
