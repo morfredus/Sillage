@@ -341,9 +341,9 @@ int main() {
     {
         DatasetBuilder builder;
         for (int i = 0; i < 12; ++i) {
-            Photo p = shot("2024-01-01 10:00:00", "Body M", "Lens", 20 + i);
-            p.focalLength35 = Value<double>::known((20 + i) * 2);
-            builder.add(p);
+            Photo ph = shot("2024-01-01 10:00:00", "Body M", "Lens", 20 + i);
+            ph.focalLength35 = Value<double>::known((20 + i) * 2);
+            builder.add(ph);
         }
         Photo bare = shot("2024-01-02 10:00:00", "Body M", "Lens", 25);
         bare.focalLength35 = Value<double>::absent();
@@ -352,33 +352,33 @@ int main() {
         zero.focalLength35 = Value<double>::known(0);   // a 0 is no value: it is estimated like an absent one
         builder.add(zero);
         for (int i = 0; i < 12; ++i) {
-            Photo p = shot("2024-01-03 10:00:00", "Phone", "Phone", 4);
-            p.focalLength35 = Value<double>::known(22);
-            builder.add(p);
+            Photo ph = shot("2024-01-03 10:00:00", "Phone", "Phone", 4);
+            ph.focalLength35 = Value<double>::known(22);
+            builder.add(ph);
         }
         Photo phone = shot("2024-01-04 10:00:00", "Phone", "Phone", 2.5);
         phone.focalLength35 = Value<double>::absent();
         builder.add(phone);
         for (int i = 0; i < 3; ++i) {
-            Photo p = shot("2024-01-05 10:00:00", "Rare", "Lens", 50);
-            p.focalLength35 = Value<double>::known(100);
-            builder.add(p);
+            Photo ph = shot("2024-01-05 10:00:00", "Rare", "Lens", 50);
+            ph.focalLength35 = Value<double>::known(100);
+            builder.add(ph);
         }
-        Photo rare = shot("2024-01-06 10:00:00", "Rare", "Lens", 50);
-        rare.focalLength35 = Value<double>::absent();
-        builder.add(rare);
+        Photo rareShot = shot("2024-01-06 10:00:00", "Rare", "Lens", 50);
+        rareShot.focalLength35 = Value<double>::absent();
+        builder.add(rareShot);
         const DatasetPtr d = builder.build();
         CHECK(d->focalLength35.known(12) && d->focalLength35.value(12) == 50 && d->focalBasis.value(12) == 2);
         CHECK(d->focalLength35.known(13) && d->focalLength35.value(13) == 60 && d->focalBasis.value(13) == 2);
         CHECK(!d->focalLength35.known(26));          // the phone is never estimated
         CHECK(!d->focalLength35.known(30));          // three shots do not make a crop factor
         CHECK_EQ(d->focalBasis.value(0), 0);
-        const Profile p = profile(*d, selectAll(*d));
-        CHECK_EQ(p.focalEstimated, std::size_t(2));
-        CHECK_EQ(p.focalComputed, std::size_t(0));
-        CHECK_EQ(p.focalByCamera[0].label, std::string("Body M"));
-        CHECK_EQ(p.focalByCamera[0].estimated, std::size_t(2));
-        CHECK_EQ(p.focalByCamera[0].known, std::size_t(14));
+        const Profile pr = profile(*d, selectAll(*d));
+        CHECK_EQ(pr.focalEstimated, std::size_t(2));
+        CHECK_EQ(pr.focalComputed, std::size_t(0));
+        CHECK_EQ(pr.focalByCamera[0].label, std::string("Body M"));
+        CHECK_EQ(pr.focalByCamera[0].estimated, std::size_t(2));
+        CHECK_EQ(pr.focalByCamera[0].known, std::size_t(14));
         // A manual prime: no focal length written, the lens declares one; a zoom declares a range and gives nothing.
         Photo prime;
         prime.focalLength = Value<double>::known(0);

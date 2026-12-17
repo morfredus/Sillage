@@ -5,7 +5,7 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
-_Local test build: 0.15.0-test.6, no release._
+_Local test build: 0.15.0-test.7, no release._
 
 ### Fixed
 
