@@ -4,6 +4,7 @@
 #include <QtGlobal>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
+#include <QLayout>
 #include <QLabel>
 #include <QPixmap>
 #include <QVBoxLayout>
@@ -39,7 +40,8 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(row);
     layout->addWidget(buttons);
-    resize(520, 0);
+    setMinimumWidth(560);
+    layout->setSizeConstraint(QLayout::SetMinimumSize);  // tall enough for the whole text: no scroll bar
 }
 
 }  // namespace sillage::app

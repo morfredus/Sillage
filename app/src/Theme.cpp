@@ -65,7 +65,7 @@ QPalette darkPalette() {
 // colours of the palette, and leaves everything else to Fusion.
 class DarkStyle : public QProxyStyle {
 public:
-    DarkStyle() : QProxyStyle(QStringLiteral("Fusion")) { setObjectName(QStringLiteral("sillage-dark")); }
+    explicit DarkStyle(const QString& base = QStringLiteral("Fusion")) : QProxyStyle(base) { setObjectName(QStringLiteral("sillage-dark")); }
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter, const QWidget* widget) const override {
         if (element != PE_IndicatorCheckBox && element != PE_IndicatorItemViewItemCheck) {
@@ -125,7 +125,9 @@ void applyTheme(const QString& requested) {
     const QString code = clean(requested);
     const Original& start = original();  // read before anything is changed
     if (code == QLatin1String("system")) {
-        if (QApplication::style()->objectName() != start.style) QApplication::setStyle(QStyleFactory::create(start.style));
+        // A dark system palette (Flatpak, Linux dark themes) has the same invisible check boxes as the dark theme.
+        if (start.palette.color(QPalette::Window).lightness() < 128) QApplication::setStyle(new DarkStyle(start.style));
+        else if (QApplication::style()->objectName() != start.style) QApplication::setStyle(QStyleFactory::create(start.style));
         QApplication::setPalette(start.palette);
     } else if (code == QLatin1String("dark")) {
         QApplication::setStyle(new DarkStyle);
