@@ -104,6 +104,26 @@ int main() {
     CHECK_EQ(row(p.lensKind, "zoom")->count, std::size_t(3));
     CHECK_EQ(p.lensKind.absent, std::size_t(1));
 
+    // Focal lengths really used, per lens and per camera: the twin is not counted twice.
+    CHECK_EQ(p.focalByLens.size(), std::size_t(3));
+    CHECK_EQ(p.focalByLens[0].label, std::string("Prime 35"));
+    CHECK_EQ(p.focalByLens[0].shots, std::size_t(8));
+    CHECK(p.focalByLens[0].lowest && *p.focalByLens[0].lowest == 35 && *p.focalByLens[0].highest == 35);
+    CHECK_EQ(p.focalByLens[0].top[0].count, std::size_t(8));
+    CHECK_EQ(p.focalByLens[1].label, std::string("Zoom 24-100"));
+    CHECK(p.focalByLens[1].lowest && *p.focalByLens[1].lowest == 24 && *p.focalByLens[1].median == 70 && *p.focalByLens[1].highest == 100);
+    CHECK_EQ(p.focalByLens[1].ranges.rows.size(), std::size_t(3));
+    CHECK_EQ(p.focalByCamera[0].label, std::string("Cam A"));
+    CHECK_EQ(p.focalByCamera[1].shots, std::size_t(4));
+
+    // Make by make: camera with lens, the camera with most shots first.
+    CHECK_EQ(p.focalByMake.size(), std::size_t(3));  // Cam A + Prime 35, Cam B + Zoom 24-100, Cam B + Rare lens
+    CHECK_EQ(p.focalByMake[0].camera, std::string("Cam A"));
+    CHECK_EQ(p.focalByMake[0].lens, std::string("Prime 35"));
+    CHECK_EQ(p.focalByMake[0].shots, std::size_t(8));
+    CHECK_EQ(p.focalByMake[1].lens, std::string("Zoom 24-100"));
+    CHECK(p.focalByMake[1].median && *p.focalByMake[1].median == 70);
+
     // Development and medians, over the shots.
     CHECK(p.edited.value && *p.edited.value == 0.25);  // 2 of the 8 shots where it is known, not of the 12
     CHECK_EQ(p.edited.known, std::size_t(8));
@@ -315,6 +335,67 @@ int main() {
         for (std::uint32_t i = 80; i < 90; ++i) none.push_back(i);
         const ProfilesByContext nothing = profilesByContext(*d, none);
         CHECK(nothing.contexts.empty() && nothing.withContext == 0 && nothing.withoutContext == 10);
+    }
+    // Estimated focal lengths: a body with interchangeable lenses that agrees on one crop factor (2x) gives it to a shot that has a
+    // focal length and no equivalent; a phone (factor 5.5) and a body with too few shots do not. Estimates are marked.
+    {
+        DatasetBuilder builder;
+        for (int i = 0; i < 12; ++i) {
+            Photo ph = shot("2024-01-01 10:00:00", "Body M", "Lens", 20 + i);
+            ph.focalLength35 = Value<double>::known((20 + i) * 2);
+            builder.add(ph);
+        }
+        Photo bare = shot("2024-01-02 10:00:00", "Body M", "Lens", 25);
+        bare.focalLength35 = Value<double>::absent();
+        builder.add(bare);
+        Photo zero = shot("2024-01-02 10:00:00", "Body M", "Lens", 30);
+        zero.focalLength35 = Value<double>::known(0);   // a 0 is no value: it is estimated like an absent one
+        builder.add(zero);
+        for (int i = 0; i < 12; ++i) {
+            Photo ph = shot("2024-01-03 10:00:00", "Phone", "Phone", 4);
+            ph.focalLength35 = Value<double>::known(22);
+            builder.add(ph);
+        }
+        Photo phone = shot("2024-01-04 10:00:00", "Phone", "Phone", 2.5);
+        phone.focalLength35 = Value<double>::absent();
+        builder.add(phone);
+        for (int i = 0; i < 3; ++i) {
+            Photo ph = shot("2024-01-05 10:00:00", "Rare", "Lens", 50);
+            ph.focalLength35 = Value<double>::known(100);
+            builder.add(ph);
+        }
+        Photo rareShot = shot("2024-01-06 10:00:00", "Rare", "Lens", 50);
+        rareShot.focalLength35 = Value<double>::absent();
+        builder.add(rareShot);
+        const DatasetPtr d = builder.build();
+        CHECK(d->focalLength35.known(12) && d->focalLength35.value(12) == 50 && d->focalBasis.value(12) == 2);
+        CHECK(d->focalLength35.known(13) && d->focalLength35.value(13) == 60 && d->focalBasis.value(13) == 2);
+        CHECK(!d->focalLength35.known(26));          // the phone is never estimated
+        CHECK(!d->focalLength35.known(30));          // three shots do not make a crop factor
+        CHECK_EQ(d->focalBasis.value(0), 0);
+        const Profile pr = profile(*d, selectAll(*d));
+        CHECK_EQ(pr.focalEstimated, std::size_t(2));
+        CHECK_EQ(pr.focalComputed, std::size_t(0));
+        CHECK_EQ(pr.focalByCamera[0].label, std::string("Body M"));
+        CHECK_EQ(pr.focalByCamera[0].estimated, std::size_t(2));
+        CHECK_EQ(pr.focalByCamera[0].known, std::size_t(14));
+        // A manual prime: no focal length written, the lens declares one; a zoom declares a range and gives nothing.
+        Photo prime;
+        prime.focalLength = Value<double>::known(0);
+        applyShootingExtras(prime, R"({"LensInfo":"25 25 1.8 1.8"})");
+        CHECK(prime.focalLength.isKnown() && prime.focalLength.value == 25 && prime.focalBasis == 2);
+        Photo zoom;
+        applyShootingExtras(zoom, R"({"LensInfo":"14 150 4 5.6"})");
+        CHECK(!zoom.focalLength.isKnown() && zoom.focalBasis == 0);
+        // The 35 mm equivalent that ExifTool computed: marked; the one the camera wrote is not.
+        Photo computed;
+        computed.focalLength35 = Value<double>::known(84);
+        applyShootingExtras(computed, R"({"FocalLength35efl":84,"ScaleFactor35efl":2})");
+        CHECK_EQ(computed.focalBasis, 1);
+        Photo written;
+        written.focalLength35 = Value<double>::known(84);
+        applyShootingExtras(written, R"({"FocalLengthIn35mmFormat":84,"FocalLength35efl":84,"ScaleFactor35efl":2})");
+        CHECK_EQ(written.focalBasis, 0);
     }
     return 0;
 }

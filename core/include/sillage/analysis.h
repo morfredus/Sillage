@@ -20,13 +20,15 @@ enum class Dim {
     Keyword,     // same
     ExposureProgram,  // manual, program, aperture_priority, shutter_priority, creative, action, portrait, landscape
     PictureStyle,     // the camera's own style or film simulation, as it names it
-    FileKind,         // raw, jpeg, raw+jpeg (a raw with its jpeg twin), jpeg_of_pair (the twin itself)
+    FileKind,         // raw, jpeg, raw+jpeg (a raw with its jpeg twin), jpeg_of_pair (the twin itself), derived (a copy an editor saved)
     LensKind,         // prime or zoom, told by the engine from the focal lengths the lens was used at
     Make              // the make of the camera ("Nikon", "Fujifilm"): the camera stays the model
 };
 
 // What a photo can be measured or bucketed by (real numbers).
-enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation };
+// `FocalLengthEffective`: the real focal length times the zoom of the crop the person made in a development program (a shot with no known
+// crop keeps its real focal length).
+enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation, FocalLengthEffective };
 
 // A bucket of values, both ends included.
 struct Range {
@@ -106,6 +108,8 @@ enum class Measure {
     MedianIso,
     MedianShutterSpeed,   // seconds
     MedianFocalLength35,  // mm, 35 mm equivalent
+    MedianFocalLengthEffective,    // mm, real, after the crop the person made
+    MedianFocalLength35Effective,  // mm, 35 mm equivalent, after the crop the person made
     MedianExposureCompensation,  // EV
     AverageRating,        // over the rated photos
     EditedRate,           // 0..1, over the photos where the edited state is known
@@ -170,7 +174,7 @@ Summary summarize(const Dataset& data, const Selection& selection);
 // or zoom, raw or jpeg, which picture style, and how much of it they develop afterwards. One pass, the same counting
 // as everywhere else, every number with the denominator it stands on.
 //
-// A raw and its jpeg twin are one shot: the twin (file kind "jpeg_of_pair") is left out of every number here, so a
+// A raw and its jpeg twin are one shot: the twin (file kind "jpeg_of_pair"), like a copy digiKam saved ("derived"), is left out of every number here, so a
 // shot is never counted twice. `photos` is the size of the selection, `shots` what is left.
 struct CameraStyles {
     std::string camera;
@@ -183,6 +187,31 @@ struct GearSpan {
     std::string label;
     std::size_t shots = 0;
     int firstYear = 0, lastYear = 0;  // 0 when no shot of it has a known date
+};
+
+// The focal lengths a lens or a camera was really used at, 35 mm equivalent, over its shots with a known one.
+// `lowest`, `median` and `highest` are empty when none is known. `top` is the whole millimetres most used (at most 5),
+// `ranges` the usual focal lengths of the format (the default buckets, empty ones left out).
+struct FocalUsage {
+    std::string label;
+    std::size_t shots = 0;  // the shots of this lens or camera
+    std::size_t known = 0;  // of which with a known 35 mm equivalent focal length
+    // Of those, the shots whose focal length the camera did not write as such: computed by ExifTool from the crop factor of the
+    // sensor, or estimated (from the focal length the lens declares, or from the crop factor of the camera's other photos).
+    std::size_t computed = 0, estimated = 0;
+    std::optional<double> lowest, median, highest;
+    std::vector<CountRow> top;
+    Counts ranges;
+};
+
+// What one camera is used at with one lens: the focal lengths (35 mm equivalent) of their shared shots. `top` is the
+// three whole millimetres most used. `make` is empty when the make is unknown.
+struct FocalPairing {
+    std::string make, camera, lens;
+    std::size_t shots = 0, known = 0;
+    std::size_t computed = 0, estimated = 0;  // as in `FocalUsage`
+    std::optional<double> lowest, median, highest;
+    std::vector<CountRow> top;
 };
 
 // A figure of the practice the page can state in one sentence. It is neutral: what it is about, how many of the shots it
@@ -211,6 +240,11 @@ struct Profile {
     std::size_t shots = 0;
     Stat developed, edited, rejected, picked, rating;  // development habits
     Stat focalLength, focalLength35, aperture, shutterSpeed, iso, exposureCompensation;  // medians
+    // After the crop the person made in a development program: the same two medians, and the real focal lengths by range, with the crop
+    // counted. `cropKnown`: shots whose crop state is known (a sidecar says); `cropped`: of those, the ones that keep less than the frame.
+    Stat focalLengthEffective, focalLength35Effective;
+    Counts focalLengthsEffective;
+    std::size_t cropKnown = 0, cropped = 0;
     std::vector<CountRow> topFocalLengths35;  // whole millimetres, 35 mm equivalent, at most 5
     Counts focalLengths, apertures, shutterSpeeds, isos, compensations;  // default buckets, empty ones left out
     Counts exposureProgram, lensKind, fileKind, pictureStyle;
@@ -229,9 +263,19 @@ struct Profile {
     Stat topFocalShare;
     std::size_t focalLengthsUsed = 0;
 
+    // Of the shots with a known 35 mm equivalent, those whose focal length the camera did not write as such (see `FocalUsage`).
+    std::size_t focalComputed = 0, focalEstimated = 0;
+
     // Equipment and the years it was used in, the most used first, at most 8 each.
     // `makes` is the cameras with their models confused ("Nikon", not "D700" and "D850").
     std::vector<GearSpan> cameras, lenses, makes;
+
+    // The focal lengths really used (35 mm equivalent) by each of the eight lenses and cameras with most shots.
+    std::vector<FocalUsage> focalByLens, focalByCamera;
+
+    // The same, camera with lens, make by make: the eight makes with most shots, each with its twelve most used
+    // pairings, grouped by camera (the camera with most shots first).
+    std::vector<FocalPairing> focalByMake;
 
     // What the figures say, in a fixed order, only where there are enough shots to say it (see `Observation`).
     std::vector<Observation> observations;

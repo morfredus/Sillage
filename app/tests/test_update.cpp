@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QEventLoop>
 #include <QSettings>
 #include <QTcpServer>
@@ -134,6 +135,53 @@ int main(int argc, char** argv) {
         CHECK(platformFor(QStringLiteral("macos"), QStringLiteral("arm64"), dir, false).os.empty());
         QDir(dir).removeRecursively();
     }
+
+    // AppImageUpdate: found in the folders given (the command line, or its AppImage), and run on the AppImage with the environment of the one that
+    // runs this program taken out. A shell script stands for the tool. AppImages are a Linux matter: the test needs `sh`, the executable bit and
+    // POSIX paths, so it is not run on Windows (where nothing is ever offered: there is no AppImage).
+#ifdef Q_OS_LINUX
+    {
+        const QString dir = QDir::tempPath() + QStringLiteral("/sillage-test-appimageupdate");
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir + QStringLiteral("/empty"));
+        const auto script = [&dir](const QString& name, const QString& body, bool executable = true) {
+            QFile f(dir + QLatin1Char('/') + name);
+            if (!f.open(QIODevice::WriteOnly)) return QString();
+            f.write(("#!/bin/sh\n" + body + "\n").toUtf8());
+            f.close();
+            if (executable) f.setPermissions(f.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther);
+            return f.fileName();
+        };
+        CHECK(findAppImageUpdateTool({dir + QStringLiteral("/empty"), dir + QStringLiteral("/missing")}).isEmpty());
+        script(QStringLiteral("appimageupdatetool"), QStringLiteral("exit 0"), false);                                   // not executable: not a tool
+        CHECK(findAppImageUpdateTool({dir}).isEmpty());
+        const QString tool = script(QStringLiteral("appimageupdatetool-x86_64.AppImage"), QStringLiteral("echo \"args: $@\"; echo \"env: [$APPIMAGE][$APPDIR]\"; echo done; exit 0"));
+        CHECK(findAppImageUpdateTool({dir + QStringLiteral("/empty"), dir}) == tool);                                     // the AppImage of the tool
+        const QString plain = script(QStringLiteral("appimageupdatetool"), QStringLiteral("exit 3"));
+        CHECK(findAppImageUpdateTool({dir}) == plain);                                                                    // the command line first
+        CHECK(appImageToolDirs(QStringLiteral("/home/me/Apps/sillage.AppImage")).contains(QStringLiteral("/home/me/Apps")));
+        CHECK(runningAppImage().isEmpty() || QFileInfo(runningAppImage()).isFile());
+
+        qputenv("APPIMAGE", "/mnt/sillage.AppImage");
+        qputenv("APPDIR", "/tmp/.mount_x");
+        const InPlaceResult ok = runAppImageUpdate(nullptr, tool, QStringLiteral("/home/me/sillage.AppImage"));
+        CHECK(ok.ok && ok.started);
+        CHECK(ok.output.contains(QStringLiteral("args: /home/me/sillage.AppImage")));
+        CHECK(ok.output.contains(QStringLiteral("env: [][]")));      // nothing of this AppImage leaks into the tool
+        const InPlaceResult failed = runAppImageUpdate(nullptr, plain, QStringLiteral("/x.AppImage"));
+        CHECK(!failed.ok && failed.started);                           // an exit code that is not 0
+        const InPlaceResult none = runAppImageUpdate(nullptr, dir + QStringLiteral("/nothing-here"), QStringLiteral("/x.AppImage"));
+        CHECK(!none.ok && !none.started && !none.output.isEmpty());   // it could not be run
+        const QString slow = script(QStringLiteral("slow-tool"), QStringLiteral("echo start; sleep 30"));
+        const InPlaceResult stopped = runAppImageUpdate(nullptr, slow, QStringLiteral("/x.AppImage"), 300);
+        CHECK(!stopped.ok && stopped.output.contains(QStringLiteral("start")));   // given up after the time allowed
+        qunsetenv("APPIMAGE");
+        qunsetenv("APPDIR");
+        QDir(dir).removeRecursively();
+    }
+#else
+    CHECK(runningAppImage().isEmpty());   // no AppImage runs this program: no button, whatever the machine holds
+#endif
 
     // The daily check: on by default, once a day, and off when the person switched it off.
     UpdateSettings s = updateSettings();

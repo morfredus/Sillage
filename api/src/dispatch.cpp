@@ -30,7 +30,8 @@ constexpr DimName kDims[] = {
     {"file_kind", Dim::FileKind}, {"lens_kind", Dim::LensKind}, {"make", Dim::Make}};
 
 struct NumName { const char* name; NumDim dim; };
-constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"aperture", NumDim::Aperture},
+constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"focal_length_effective", NumDim::FocalLengthEffective},
+                             {"aperture", NumDim::Aperture},
                              {"iso", NumDim::Iso}, {"shutter_speed", NumDim::ShutterSpeed},
                              {"exposure_compensation", NumDim::ExposureCompensation}};
 
@@ -42,6 +43,8 @@ constexpr MeasureName kMeasures[] = {
     {"median_iso", Measure::MedianIso},
     {"median_shutter_speed", Measure::MedianShutterSpeed},
     {"median_focal_length_35", Measure::MedianFocalLength35},
+    {"median_focal_length_effective", Measure::MedianFocalLengthEffective},
+    {"median_focal_length_35_effective", Measure::MedianFocalLength35Effective},
     {"median_exposure_compensation", Measure::MedianExposureCompensation},
     {"average_rating", Measure::AverageRating},
     {"edited_rate", Measure::EditedRate},
@@ -250,6 +253,26 @@ json profileChangesJson(const std::vector<ProfileChange>& changes) {
     return a;
 }
 
+json focalUsageJson(const std::vector<FocalUsage>& usage) {
+    json a = json::array();
+    for (const FocalUsage& u : usage) {
+        const auto num = [](const std::optional<double>& v) { return v ? json(*v) : json(nullptr); };
+        a.push_back({{"label", u.label}, {"shots", u.shots}, {"known", u.known}, {"computed", u.computed}, {"estimated", u.estimated}, {"lowest", num(u.lowest)}, {"median", num(u.median)},
+                     {"highest", num(u.highest)}, {"top", rowsJson(u.top)}, {"ranges", countsJson(u.ranges)}});
+    }
+    return a;
+}
+
+json focalPairingsJson(const std::vector<FocalPairing>& pairings) {
+    json a = json::array();
+    for (const FocalPairing& f : pairings) {
+        const auto num = [](const std::optional<double>& v) { return v ? json(*v) : json(nullptr); };
+        a.push_back({{"make", f.make}, {"camera", f.camera}, {"lens", f.lens}, {"shots", f.shots}, {"known", f.known}, {"computed", f.computed}, {"estimated", f.estimated},
+                     {"lowest", num(f.lowest)}, {"median", num(f.median)}, {"highest", num(f.highest)}, {"top", rowsJson(f.top)}});
+    }
+    return a;
+}
+
 json profileJson(const Profile& p) {
     json styles = json::array();
     for (const CameraStyles& c : p.stylesByCamera) styles.push_back({{"camera", c.camera}, {"shots", c.shots}, {"styles", rowsJson(c.styles)}});
@@ -257,6 +280,10 @@ json profileJson(const Profile& p) {
             {"developed_rate", statJson(p.developed)}, {"edited_rate", statJson(p.edited)}, {"rejected_rate", statJson(p.rejected)}, {"picked_rate", statJson(p.picked)},
             {"average_rating", statJson(p.rating)},
             {"median_focal_length", statJson(p.focalLength)}, {"median_focal_length_35", statJson(p.focalLength35)},
+            {"median_focal_length_effective", statJson(p.focalLengthEffective)},
+            {"median_focal_length_35_effective", statJson(p.focalLength35Effective)},
+            {"focal_lengths_effective", countsJson(p.focalLengthsEffective)},
+            {"crop_known", p.cropKnown}, {"cropped", p.cropped},
             {"median_aperture", statJson(p.aperture)}, {"median_shutter_speed", statJson(p.shutterSpeed)},
             {"median_iso", statJson(p.iso)}, {"median_exposure_compensation", statJson(p.exposureCompensation)},
             {"top_focal_lengths_35", rowsJson(p.topFocalLengths35)},
@@ -270,7 +297,10 @@ json profileJson(const Profile& p) {
             {"by_weekday", countsJson(p.byWeekday)}, {"by_hour", countsJson(p.byHour)},
             {"active_days", p.activeDays}, {"shots_per_active_day", statJson(p.shotsPerActiveDay)},
             {"top_focal_share", statJson(p.topFocalShare)}, {"focal_lengths_used", p.focalLengthsUsed},
+            {"focal_computed", p.focalComputed}, {"focal_estimated", p.focalEstimated},
             {"cameras", gearJson(p.cameras)}, {"makes", gearJson(p.makes)}, {"lenses", gearJson(p.lenses)},
+            {"focal_by_lens", focalUsageJson(p.focalByLens)}, {"focal_by_camera", focalUsageJson(p.focalByCamera)},
+            {"focal_by_make", focalPairingsJson(p.focalByMake)},
             {"observations", observationsJson(p.observations)},
             {"contexts", countsJson(p.contexts)}, {"subjects", countsJson(p.subjects)}};
 }

@@ -163,10 +163,16 @@ jobs:
         run: |
           # exiftool.org tells its current version in ver.txt; the package is exiftool-<version>_64.zip (Perl included), hosted on SourceForge.
           # Invoke-WebRequest, not Invoke-RestMethod: that one turns "13.60" into the number 13.6.
-          $ver = (Invoke-WebRequest https://exiftool.org/ver.txt).Content.Trim()
+          # A runner sometimes cannot reach exiftool.org or SourceForge for a while: a few tries, spaced out, before giving up.
+          $ver = $null
+          foreach ($try in 1..4) {
+            try { $ver = (Invoke-WebRequest https://exiftool.org/ver.txt -TimeoutSec 30).Content.Trim(); break }
+            catch { Write-Host "ver.txt, try ${try}: $($_.Exception.Message)"; if ($try -lt 4) { Start-Sleep -Seconds (15 * $try) } }
+          }
+          if (-not $ver) { throw "exiftool.org did not answer (ver.txt)." }
           # curl.exe follows SourceForge's redirects to the mirror and fails on an HTTP error; the zip signature is checked
           # so that a web page saved in place of the package stops here with a clear message, not in Expand-Archive.
-          curl.exe -fsSL -o exiftool.zip "https://sourceforge.net/projects/exiftool/files/exiftool-${ver}_64.zip/download"
+          curl.exe -fsSL --retry 4 --retry-delay 15 --retry-all-errors --connect-timeout 30 -o exiftool.zip "https://sourceforge.net/projects/exiftool/files/exiftool-${ver}_64.zip/download"
           if ($LASTEXITCODE -ne 0) { throw "ExifTool $ver could not be downloaded from SourceForge." }
           $head = [System.IO.File]::ReadAllBytes("exiftool.zip")[0..1]
           if ($head[0] -ne 0x50 -or $head[1] -ne 0x4B) { throw "exiftool.zip is not a zip file (size $((Get-Item exiftool.zip).Length) bytes)." }

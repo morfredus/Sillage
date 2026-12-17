@@ -21,6 +21,54 @@ In the order told to the forum, no dates:
 5. **Shutter count**, with care: the value is frozen in the file at the time of the shot (MakerNotes, a field of each make, not
    written by every camera, and some count the mechanical shutter only). If it comes, it is shown as "read on the last known
    photo of each camera", only where it exists, never as the camera's own counter.
+6. **Focal length after the crop** (asked on pixls.us, 2026-12-17): someone who crops a 70 mm shot wants it counted at the
+   focal length it really frames, and still wants to see the real one. Not done: the engine reads the focal length and its 35 mm
+   equivalent (crop factor of the *sensor*) from the EXIF, and the crop of a sidecar only serves the "edited" state.
+   Test files: `01-Test-Sillage` (same shot, a raw DNG and its JPEG, cropped in six programs). Read on 2026-12-17:
+   - **The idea**: an *effective* focal length = real focal length x the linear zoom of the crop, shown next to the real one (a
+     switch "real / effective"), never instead of it. A photo with no known crop keeps its real focal length. The zoom is
+     `1 / sqrt(share of the frame kept)`, where the share is width kept x height kept: it needs no image orientation, and it
+     is the exact figure for a crop that keeps the ratio. For a crop that changes the ratio (3:2 to 1:1 or 16:9) the width, the
+     diagonal and the area give different answers (the 1:1 crop of the ART raw: 1.26, 1.54 or 1.61): the area is the
+     compromise proposed, to settle and to say in the help.
+   - **ART (`.arp`)**: done by the test. `[Crop]` with `Enabled=true`, `X`, `Y`, `W`, `H` in pixels of the *processed* image, in
+     the turned frame (a portrait shot has `W` up to 4000), plus `Ratio` (`1:1`, `16:9`...). It needs the full size: for the raw,
+     ART's frame is 6012 x 4016 (its own `.arp` says so when the crop is off), not the 6112 x 4064 of `ImageWidth` nor the
+     6000 x 4000 of `DefaultCropSize`: take `DefaultCropSize` and accept an error under 1%, or `ImageWidth` for a JPEG. A real
+     `.pp3` also has `Enabled=true` with `W`/`H` equal to the full frame, and a disabled crop keeps numbers (`X=-1`): count a
+     crop only when it keeps less than the frame.
+   - **RawTherapee (`.pp3`)**: same keys as ART, not tested with a real crop in these files.
+   - **darktable (`.xmp`)**: done by the test. `darktable:history`, operation `crop` (`modversion` 3), `params` = 24 hexadecimal
+     bytes: four little-endian floats `cx`, `cy`, `cw`, `ch` (left, top, **right** and **bottom** edges as fractions of the image,
+     not a width), then two integers (ratio). Seen: `0.062 0.076 0.871 0.896` for the raw, `0.328 0 0.892 1` for the JPEG. No
+     image size needed. Rules: the history holds the crop **twice** in the raw (entries 11 and 12): the last enabled one before
+     `history_end` wins; a crop with edges 0, 0, 1, 1 is none.
+   - **DxO (`.dop`)**: done by the test. Under `Settings.Overrides`: `CropRect = { x, y, w, h }` (fractions, inferred and checked
+     on the ratio: `0.319 0 0.665 1` with `CropRatio = 1` gives a square on a 6000 x 4000 frame; `0 0 0.861 1` with 1.294 gives
+     1.29) and `CropAuto = false`. `Settings.Base` holds `0 0 1 1` with `CropAuto = true`: no crop. No image size needed.
+   - **Lightcraft**: done by the test (`crop.geometry.rect`, `x0 y0 x1 y1`; the `.xmp` is written once its option is on).
+   - **DigiKam**: done by the test (2026-12-17, read level 7). Not in the sidecar: its `.DNG.xmp` has no crop, the Image Editor crops
+     **destructively** and saves a new file (`Crop DigiKam_v1.JPG`, 4452 x 3339, EXIF unchanged: still 18.3 mm). The crop is in the
+     **embedded** XMP of that file, `digiKam:ImageHistory` (XML): a `digikam:RatioCrop` filter (`x`, `y`, `width`, `height` in pixels:
+     682, 347, 4452, 3339) after a `digikam:RawConverter` one, and a `type="original"` entry that names the source file (with its
+     absolute path, never kept). Read with `XMP-digiKam:ImageHistory`; the share is the last crop over the frame of the **original** (the
+     history does not say it: ExifTool's frame of the original in the library), the crop of the saved file is given to the original,
+     and the file is "derived" (left out of the profile, like a JPEG twin). Unknown when the original is not in the library, the crop does not
+     fit its frame, or a resize or a free rotation comes before the crop. Not verified: other filters of digiKam that change the frame (only
+     `Crop`/`RatioCrop` seen), and the exact size of the frame its raw conversion uses (6000 x 4000 assumed, from `DefaultCropSize`: a share
+     3% off at worst against 6112 x 4064).
+   - **Luminar**: no sidecar, the crop is in its own catalog: not readable, to say in the help.
+   - The EXIF of every file also says `Crop: Off` (tag `XMP-grkit`, written by the camera): it is the camera's own crop mode,
+     not the person's crop.
+   - **Where**: a crop share per photo in the sidecar read (merged like the other fields: the latest sidecar wins), a column in
+     the dataset, a second focal length series in the charts. The catalog format changes, so it goes with a version bump.
+   Done on 2026-12-17: the readers of ART, RawTherapee, darktable, DxO and Lightcraft, the merge (a real crop wins over a "no crop"),
+   `cropShare` and `cropZoom`, tested on values read from these files and run on the files themselves (the eight shares come out as
+   expected). Also done, same day: the frame size (`DefaultCropSize`, else the EXIF size, else
+   `ImageWidth`, read level 6; the frame of a DNG at 6000 x 4000 against ART's 6012 x 4016 gives a share 0.6% off). Done the same day: the column in the dataset, the catalog (schema 10, no longer shared with morfPhoto), the API, the profile page
+   (the effective medians and the focal lengths by range, side by side with the real ones, only where a crop is known). Then the comparison table of the profile, the help page and the raw + JPEG pair (the RAW takes the crop of its
+   JPEG twin). Left: a real / effective switch in the other charts (the dimension is there, the charts of the Counts and Matrix tabs can pick it), the rule for a
+   crop that changes the ratio (area for now). Done after that: DigiKam (read level 7). Then ask the person on pixls.us for his own sidecars.
 
 ## Vocabulary of the cataloguers
 

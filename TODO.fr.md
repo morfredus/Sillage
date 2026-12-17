@@ -22,6 +22,58 @@ Dans l'ordre annoncé au forum, sans dates :
    champ propre à chaque marque, pas écrit par tous les boîtiers, et certains ne comptent que l'obturateur mécanique). Si elle
    vient, elle sera montrée comme « relevée sur la dernière photo connue de chaque boîtier », là où elle existe, jamais comme le
    compteur du boîtier.
+6. **Focale après recadrage** (demandée sur pixls.us, 2026-12-17) : quelqu'un qui recadre une photo prise à 70 mm voudrait la
+   voir comptée à la focale qu'elle cadre vraiment, tout en gardant la focale réelle visible. Pas fait : le moteur lit la focale et son
+   équivalent 24 × 36 (facteur de recadrage du *capteur*) dans l'EXIF, et le recadrage d'un sidecar ne sert qu'à l'état « retouchée ».
+   Fichiers d'essai : `01-Test-Sillage` (la même prise de vue, un raw DNG et son JPEG, recadrée dans six programmes). Lu le 2026-12-17 :
+   - **L'idée** : une focale *effective* = focale réelle x le zoom linéaire du recadrage, montrée à côté de la focale réelle (un
+     interrupteur « réelle / effective »), jamais à sa place. Une photo sans recadrage connu garde sa focale réelle. Le zoom vaut
+     `1 / racine(part du cadre gardée)`, la part étant largeur gardée x hauteur gardée : il ne demande pas l'orientation de l'image,
+     et c'est le chiffre exact pour un recadrage qui garde le format. Pour un recadrage qui change le format (3:2 vers 1:1 ou
+     16:9), la largeur, la diagonale et la surface donnent des réponses différentes (le recadrage 1:1 du raw d'ART : 1,26, 1,54 ou
+     1,61) : la surface est le compromis proposé, à trancher et à dire dans l'aide.
+   - **ART (`.arp`)** : fait par l'essai. `[Crop]` avec `Enabled=true`, `X`, `Y`, `W`, `H` en pixels de l'image *traitée*, dans le
+     cadre tourné (une photo verticale a `W` jusqu'à 4000), plus `Ratio` (`1:1`, `16:9`...). Il faut la taille entière : pour le raw,
+     le cadre d'ART fait 6012 x 4016 (son propre `.arp` le dit quand le recadrage est coupé), pas les 6112 x 4064 d'`ImageWidth` ni
+     les 6000 x 4000 de `DefaultCropSize` : prendre `DefaultCropSize` et accepter une erreur sous 1 %, ou `ImageWidth` pour un
+     JPEG. Un vrai `.pp3` a aussi `Enabled=true` avec `W`/`H` égaux au cadre entier, et un recadrage coupé garde des nombres
+     (`X=-1`) : ne compter un recadrage que s'il garde moins que le cadre.
+   - **RawTherapee (`.pp3`)** : mêmes clés qu'ART, pas essayé avec un vrai recadrage dans ces fichiers.
+   - **darktable (`.xmp`)** : fait par l'essai. `darktable:history`, opération `crop` (`modversion` 3), `params` = 24 octets
+     hexadécimaux : quatre flottants petit-boutistes `cx`, `cy`, `cw`, `ch` (bords gauche, haut, **droit** et **bas** en fraction de
+     l'image, pas une largeur), puis deux entiers (le format). Vu : `0,062 0,076 0,871 0,896` pour le raw, `0,328 0 0,892 1` pour le
+     JPEG. Pas de taille d'image à connaître. Règles : l'historique porte le recadrage **deux fois** dans le raw (entrées 11 et 12) :
+     la dernière active avant `history_end` l'emporte ; des bords 0, 0, 1, 1 ne sont pas un recadrage.
+   - **DxO (`.dop`)** : fait par l'essai. Sous `Settings.Overrides` : `CropRect = { x, y, l, h }` (fractions, déduit et vérifié sur
+     le format : `0,319 0 0,665 1` avec `CropRatio = 1` donne un carré sur un cadre de 6000 x 4000 ; `0 0 0,861 1` avec 1,294 donne
+     1,29) et `CropAuto = false`. `Settings.Base` porte `0 0 1 1` avec `CropAuto = true` : pas de recadrage. Pas de taille d'image
+     à connaître.
+   - **Lightcraft** : fait par l'essai (`crop.geometry.rect`, `x0 y0 x1 y1` ; le `.xmp` est écrit une fois son option active).
+   - **DigiKam** : fait par le test (2026-12-17, niveau de lecture 7). Pas dans le sidecar : son `.DNG.xmp` n'a aucun recadrage, l'éditeur
+     d'images recadre de façon **destructive** et enregistre un nouveau fichier (`Crop DigiKam_v1.JPG`, 4452 x 3339, EXIF inchangé :
+     toujours 18,3 mm). Le recadrage est dans le XMP **embarqué** de ce fichier, `digiKam:ImageHistory` (XML) : un filtre
+     `digikam:RatioCrop` (`x`, `y`, `width`, `height` en pixels : 682, 347, 4452, 3339) après un filtre `digikam:RawConverter`, et une entrée
+     `type="original"` qui nomme le fichier source (avec son chemin absolu, jamais gardé). Lu avec `XMP-digiKam:ImageHistory` ; la part est
+     celle du dernier recadrage sur le cadre de l'**original** (l'historique ne le dit pas : le cadre qu'ExifTool donne de l'original dans la
+     photothèque), le recadrage du fichier enregistré est donné à l'original, et le fichier est « derived » (écarté du profil, comme
+     un JPEG jumeau). Inconnu quand l'original n'est pas dans la photothèque, que le recadrage ne tient pas dans son cadre, ou qu'un
+     redimensionnement ou une rotation libre précède le recadrage. Non vérifié : d'autres filtres de digiKam qui changent le cadre (seuls
+     `Crop` et `RatioCrop` vus), et la taille exacte du cadre de sa conversion du raw (6000 x 4000 supposé, d'après `DefaultCropSize` : une
+     part au pire 3 % à côté contre 6112 x 4064).
+   - **Luminar** : pas de sidecar, le recadrage est dans son propre catalogue : illisible, à dire dans l'aide.
+   - L'EXIF de tous les fichiers dit aussi `Crop: Off` (balise `XMP-grkit`, écrite par l'appareil) : c'est le mode de recadrage
+     de l'appareil, pas celui de la personne.
+   - **Où** : une part recadrée par photo dans la lecture du sidecar (fusionnée comme les autres champs : le sidecar le plus récent
+     l'emporte), une colonne dans le jeu de données, une seconde série de focales dans les graphiques. Le format du catalogue change,
+     donc cela va avec un changement de version.
+   Fait le 2026-12-17 : les lecteurs d'ART, RawTherapee, darktable, DxO et Lightcraft, la fusion (un vrai recadrage l'emporte sur un
+   « pas de recadrage »), `cropShare` et `cropZoom`, testés sur des valeurs lues dans ces fichiers et lancés sur les fichiers eux-mêmes
+   (les huit parts sortent comme prévu). Fait aussi le même jour : la taille du cadre (`DefaultCropSize`, sinon la taille EXIF, sinon
+   `ImageWidth`, niveau de lecture 6 ; le cadre d'un DNG à 6000 x 4000 contre les 6012 x 4016 d'ART donne une part à 0,6 % près).
+   Fait le même jour : la colonne dans le jeu de données, le catalogue (schéma 10, plus partagé avec morfPhoto), l'API, la page Profil
+   (les médianes effectives et les focales par plage, à côté des réelles, seulement là où un recadrage est connu). Puis le tableau de comparaison du profil, la page d'aide et la paire raw + JPEG (le RAW reprend le recadrage de son
+   jumeau JPEG). Reste : un interrupteur réelle / effective dans les autres graphiques (la dimension est là, les graphiques des onglets Comptes et
+   Matrice peuvent la choisir), la règle pour un recadrage qui change le format (la surface pour l'instant). Fait ensuite : DigiKam (niveau de lecture 7). Ensuite demander ses propres sidecars à la personne de pixls.us.
 
 ## Vocabulaire des catalogueurs
 

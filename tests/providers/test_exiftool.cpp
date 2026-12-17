@@ -53,6 +53,86 @@ int main() {
     CHECK(!alias.model);                                          // blank is not a value
     CHECK(alias.iso && *alias.iso == 200);                        // rounded half away from zero
 
+    // An Olympus raw has no 35 mm focal length of its own: ExifTool's computed one is used, the written one wins when there is one.
+    const ExifRecord orf = parseExifOutput(R"([{"FocalLength":42,"FocalLength35efl":84.13,"ScaleFactor35efl":2.003}])");
+    CHECK(orf.focalLength35 && *orf.focalLength35 == 84.13);
+    const ExifRecord both = parseExifOutput(R"([{"FocalLength":42,"FocalLengthIn35mmFormat":84,"FocalLength35efl":84.13,"ScaleFactor35efl":2.003}])");
+    CHECK(both.focalLength35 && *both.focalLength35 == 84);
+    // Without a crop factor the computed value is the real focal length again: no equivalent. A written 0 is no value either.
+    CHECK(!parseExifOutput(R"([{"FocalLength":4.6,"FocalLength35efl":4.6}])").focalLength35);
+    Photo zero;
+    applyExif(zero, parseExifOutput(R"([{"FocalLength":0,"FocalLengthIn35mmFormat":0,"FNumber":0,"ExposureTime":0.01,"ISO":0}])"));
+    CHECK(zero.focalLength.state == State::Unusable && zero.focalLength35.state == State::Unusable);
+    CHECK(zero.aperture.state == State::Unusable && zero.iso.state == State::Unusable && zero.shutterSpeedS.state == State::Known);
+
+    // The frame of the image, to turn a crop in pixels into a share: the default crop of a raw, else the EXIF size, else the image size.
+    const ExifRecord dng = parseExifOutput(R"([{"DefaultCropSize":"6000 4000","ImageWidth":6112,"ImageHeight":4064}])");
+    CHECK(dng.frameWidth && *dng.frameWidth == 6000 && dng.frameHeight && *dng.frameHeight == 4000);   // not the 6112 x 4064 with the margins
+    const ExifRecord jpg = parseExifOutput(R"([{"ExifImageWidth":6000,"ExifImageHeight":4000,"ImageWidth":1,"ImageHeight":1}])");
+    CHECK(jpg.frameWidth && *jpg.frameWidth == 6000 && *jpg.frameHeight == 4000);
+    const ExifRecord sized = parseExifOutput(R"([{"ImageWidth":"4609","ImageHeight":3457}])");
+    CHECK(sized.frameWidth && *sized.frameWidth == 4609 && *sized.frameHeight == 3457);
+    CHECK(!parseExifOutput(R"([{"DefaultCropSize":"6000","ImageWidth":0,"ImageHeight":4000}])").frameWidth);   // half a size, or an empty one: none
+    CHECK(!parseExifOutput(R"([{"FocalLength":42}])").frameWidth && !parseExifOutput(R"([{"FocalLength":42}])").frameHeight);
+    {
+        // The two together: the crop ART wrote for the raw (3183 x 3183) on the frame ExifTool tells (6000 x 4000).
+        const std::optional<double> share = cropShare(CropKept{true, 3183, 3183}, dng.frameWidth, dng.frameHeight);
+        CHECK(share && *share > 0.42 && *share < 0.423);
+    }
+    bool frameAsked = false;
+    for (const std::string& arg : exifArguments("x", false, false)) frameAsked = frameAsked || arg == "-DefaultCropSize#";
+    CHECK(frameAsked);
+
+    // digiKam: the history it writes in the file it saves (read level 7). The crop is in it, in pixels of the image it cropped; the absolute path of
+    // the original is never kept. The history below is the one digiKam wrote for the raw cropped to 4452 x 3339.
+    {
+        const auto answer = [](const std::string& xml) {  // an ExifTool answer holding this history, the XML escaped as JSON
+            std::string s;
+            for (const char c : xml) s += c == '"' ? std::string("\\\"") : c == '\n' ? std::string("\\n") : c == '\\' ? std::string("\\\\") : std::string(1, c);
+            return R"([{"SourceFile":"x","FocalLength":18.3,"ImageHistory":")" + s + R"("}])";
+        };
+        const std::string head = R"(<?xml version="1.0"?>
+<history version="1">
+    <file uuid="58a7" type="original">
+        <fileParams fileName="Crop DigiKam.DNG" filePath="/home/someone/Photos/Crop Digikam/" fileSize="35225008"/>
+    </file>
+    <filter filterName="digikam:RawConverter" filterVersion="1"><params><param name="RAWQuality" value="0"/><param name="whiteBalance" value="1"/></params></filter>
+)";
+        const std::string crop = R"(    <filter filterName="digikam:RatioCrop" filterVersion="1"><params>
+        <param name="height" value="3339"/><param name="width" value="4452"/><param name="x" value="682"/><param name="y" value="347"/></params></filter>
+)";
+        const ExifRecord saved = parseExifOutput(answer(head + crop + "</history>"));
+        CHECK(saved.ok && saved.rawJson.find("ImageHistory") == std::string::npos && saved.rawJson.find("someone") == std::string::npos);   // no path kept
+        const std::optional<DigiKamHistory> h = digikamHistory(saved.rawJson);
+        CHECK(h && h->original == "Crop DigiKam.DNG" && h->crop && h->size);
+        CHECK(h && (*h->crop)[0] == 682 && (*h->crop)[1] == 347 && (*h->crop)[2] == 4452 && (*h->crop)[3] == 3339);
+        CHECK(h && h->size->first == 4452 && h->size->second == 3339);
+        // Two crops in a row: the share is of the last (the second is made in the image the first left), the frame check is of the first.
+        const std::string second = R"(    <filter filterName="digikam:Crop" filterVersion="1"><params>
+        <param name="height" value="2000"/><param name="width" value="3000"/><param name="x" value="100"/><param name="y" value="50"/></params></filter>
+)";
+        const std::optional<DigiKamHistory> two = digikamHistory(parseExifOutput(answer(head + crop + second + "</history>")).rawJson);
+        CHECK(two && two->crop && (*two->crop)[2] == 4452 && two->size && two->size->first == 3000 && two->size->second == 2000);
+        // A history with no crop names its original and nothing else; a colour filter after the crop changes nothing.
+        const std::optional<DigiKamHistory> none = digikamHistory(parseExifOutput(answer(head + "</history>")).rawJson);
+        CHECK(none && none->original == "Crop DigiKam.DNG" && !none->crop && !none->size);
+        CHECK(digikamHistory(parseExifOutput(answer(head + crop + R"(<filter filterName="digikam:BCGFilter"><params><param name="contrast" value="1"/></params></filter></history>)")).rawJson)->crop);
+        // A resize before the crop: its pixels are no longer those of the original, no crop is said. After it: nothing changes.
+        const std::string resize = R"(    <filter filterName="digikam:ResizeImage"><params><param name="width" value="3000"/><param name="height" value="2000"/></params></filter>
+)";
+        const std::optional<DigiKamHistory> resizedFirst = digikamHistory(parseExifOutput(answer(head + resize + crop + "</history>")).rawJson);
+        CHECK(resizedFirst && resizedFirst->original == "Crop DigiKam.DNG" && !resizedFirst->crop);
+        CHECK(digikamHistory(parseExifOutput(answer(head + crop + resize + "</history>")).rawJson)->crop);
+        // A crop with a parameter missing, an original with no name, a path in the name, and a file of another program: nothing invented.
+        CHECK(!digikamHistory(parseExifOutput(answer(head + R"(<filter filterName="digikam:RatioCrop"><params><param name="x" value="1"/></params></filter></history>)")).rawJson)->crop);
+        CHECK(!digikamHistory(parseExifOutput(answer(R"(<history><file type="original"><fileParams filePath="/p/"/></file></history>)")).rawJson));
+        CHECK(digikamHistory(parseExifOutput(answer(R"(<history><file type="original"><fileParams fileName="C:\a\b &amp; c.NEF"/></file></history>)")).rawJson)->original == "b & c.NEF");
+        CHECK(!digikamHistory(R"({"FocalLength":42})") && !digikamHistory("") && !digikamHistory("garbage"));
+        bool historyAsked = false;
+        for (const std::string& arg : exifArguments("x", false, false)) historyAsked = historyAsked || arg == "-XMP-digiKam:ImageHistory";
+        CHECK(historyAsked);
+    }
+
     // Failures
     CHECK(!parseExifOutput("").ok);
     CHECK(!parseExifOutput("not json").ok);

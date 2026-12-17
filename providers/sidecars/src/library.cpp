@@ -165,6 +165,7 @@ LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vect
         std::string editedSource, notEditedSource;
         bool anyRejected = false, anyNotRejected = false;
         std::string rejectedSource, notRejectedSource;
+        bool realCrop = false;
 
         // First provider (by priority) whose value is not empty.
         const auto take = [&v](auto& target, const auto& value, const char* field, const std::string& source) {
@@ -211,6 +212,16 @@ LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vect
                 } else {
                     anyNotEdited = true;
                     if (notEditedSource.empty()) notEditedSource = r.source;
+                }
+            }
+            // Crop: a real crop in one sidecar wins over a "no crop" in another (ART writes a sidecar as soon as a photo is opened,
+            // with the crop off, even if it was cropped in another program); among real crops, the first by rank or date.
+            if (r.crop) {
+                const bool real = !r.crop->isNone();
+                if (!v.crop || (real && !realCrop)) {
+                    v.crop = r.crop;
+                    v.sources["crop"] = r.source;
+                    realCrop = real;
                 }
             }
             // Position: the first provider that has one (never the image's own EXIF: the caller keeps it).

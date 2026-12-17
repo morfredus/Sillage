@@ -5,6 +5,71 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.16.0-beta.1] - 2026-12-17
+
+### Added
+
+- **The crop of a development is read from the sidecars** (first step of the focal length after the crop, asked on pixls.us): ART and
+  RawTherapee (`[Crop]`, in pixels), darktable (the last `crop` step of the history before `history_end`), DxO PhotoLab (`CropRect` of
+  `Settings.Overrides`) and Lightcraft (`crop.geometry.rect`). Each gives the share of the frame it keeps; a switched-off crop is a known
+  "no crop"; a real crop in one sidecar wins over a "no crop" in another. Checked on a shot cropped in the four programs (`ProviderRead.crop`,
+  `cropShare`, `cropZoom`).
+- **The focal length after the crop** is kept in the catalog and shown. Schema 10 (Sillage's own: it no longer follows morfPhoto) adds the crop
+  to each version of the library; the dataset loads it (a crop in pixels is turned into a share with the frame of the image) and derives the
+  focal lengths a shot really frames. The profile tells how many shots were cropped, the medians after the crop, and the real focal lengths by
+  range with the crop counted, only where a sidecar tells a crop; the comparison and the matrices get the dimension "Focal length (after crop)"
+  and two measures. A shot with no known crop keeps its real focal length. The API: `focal_length_effective`, `median_focal_length_effective`,
+  `median_focal_length_35_effective`, `crop_known`, `cropped`. Sidecars are read again once (the library digest changed), to find the crops. The comparison table of the profile gets the 35 mm equivalent after the crop (only when a column has cropped shots), the help explains it ("Focal length after the crop"), and a RAW whose own sidecars say nothing about the crop takes the one of its JPEG twin.
+- **Update in place for the AppImage** (Linux): when Sillage runs from an AppImage and `appimageupdatetool` (the command line of AppImageUpdate,
+  or its AppImage) is on the machine, the new-version window gets an "Update in place" button next to the browser ones. The tool reads the
+  update information embedded in the AppImage (`gh-releases-zsync`, latest release not marked "pre-release") and fetches only what changed; the
+  new file is written next to the current one, and the program says how it went. Sillage does not speak zsync itself, nothing is downloaded
+  without the tool, the file is not checked by Sillage, and without the tool the window is what it was. Tested with a script that stands for the
+  tool (found in the folders given, run with the environment of the AppImage taken out, an exit code, a missing tool, a time-out); not tried
+  with the real AppImageUpdate.
+- **The crop made in digiKam is read** (read level 7). Its image editor never changes a file: it saves a new one ("name_v1.JPG") and
+  writes what it did in its XMP, `digiKam:ImageHistory`, with the file it started from and the filters in order (`digikam:RatioCrop` and
+  `digikam:Crop`: `x`, `y`, `width`, `height` in pixels). The crop is the original's: its share is that of the last crop over the frame
+  of the original (its raw tags). The saved file is a copy of a shot already in the library, so its file kind is the new "derived" ("Copy saved
+  by an editor") and the profile leaves it out like the JPEG twin of a RAW; a RAW takes the crop made on its JPEG twin. Nothing is guessed:
+  an original that is not in the library, a crop that does not fit its frame, or a resize or a free rotation before the crop gives no share.
+  The absolute path the history holds is never kept (only the name of the original). Checked on the shot of `01-Test-Sillage` cropped to
+  4452 x 3339 in digiKam: the original takes a share of 0.62 and the shot is counted once.
+- **The size of the frame is read** (read level 6) to turn the crop in pixels of ART and RawTherapee into a share: `DefaultCropSize` for
+  a raw (6000 x 4000 where `ImageWidth` says 6112 x 4064 with the margins of the sensor), else `ExifImageWidth`/`ExifImageHeight`, else
+  `ImageWidth`/`ImageHeight` (`ExifRecord.frameWidth`/`frameHeight`). Raising the read level makes the program offer to read the catalogs again.
+
+- **The focal lengths really used, lens by lens and camera by camera**: the profile now says, for each of the eight lenses
+  and cameras with most shots, the lowest, median and highest focal length it was used at, the whole millimetres most used
+  and how its shots spread over the usual focal lengths, all in 24 x 36 equivalent. In the API: `focal_by_lens`, `focal_by_camera`.
+
+- **A table of the focal lengths make by make**: for each make, which camera is used with which lens, and at which focal lengths
+  (range, median, most used, 24 x 36 equivalent), so that a body that sits at 50 mm and another at 90 mm stand out. In the
+  API: `focal_by_make`.
+
+### Fixed
+
+- **Check boxes in a dark system theme** (Flatpak, dark Linux themes) were dark on dark: the readable box of the dark theme is now also used when the system palette is dark. Search boxes get a visible edge and a lighter placeholder in the dark theme. The About window opens tall enough to show all its text, without a scroll bar.
+
+- **The 35 mm focal length of Olympus raws**: an Olympus raw does not write it, so the "35 mm equivalent" figures (profile,
+  focal lengths by lens and camera) counted only the JPEG twins. ExifTool's computed value (`FocalLength35efl`) is now used when
+  the file has none and gives a crop factor (without one it only repeats the real focal length, which is no equivalent). This also
+  fills the Fujifilm raws. The read level goes to 5, so a catalog read before is offered a full re-read the next time it is
+  opened (Index, Reindex everything does it whenever you like).
+
+- **Focal lengths Sillage computes or estimates are marked.** An asterisk (*) in the profile says that some shots of a lens, a
+  camera or a make have a 35 mm equivalent the camera did not write: computed by ExifTool from the crop factor, or estimated by
+  Sillage. Estimated: the focal length a manual prime declares (Panasonic with a 7Artisans lens, for instance), and the crop factor of a
+  camera with interchangeable lenses seen on its other photos (at least 10 photos that agree, a factor up to 2.8: phones and compacts
+  are never estimated). The Help explains the rules; the API gives `focal_computed`, `focal_estimated`.
+
+- **The ISO of Kodak cameras**: Kodak writes the ISO in its own maker note, not in the usual place. It is now read there when the usual
+  place is empty.
+
+- **A 0 is no value**: a focal length, an f-number, a shutter speed or an ISO of 0 (what a body writes when a manual or adapted
+  lens does not talk to it) was counted as a known 0 and pulled the medians down. It is now unusable, so it shows in the data
+  quality and in no median.
+
 ## [0.15.0-beta.1] - 2026-12-16
 
 ### Added

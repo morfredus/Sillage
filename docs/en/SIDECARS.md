@@ -81,3 +81,23 @@ cannot be read". Statistics use known values only, so neither state is ever coun
 `test_sidecars` runs the readers on invented files. A second check, run by hand, compares them with morfPhoto's
 original reader (Qt) on a real library: both read every sidecar of the same folders and their results are
 compared image by image (sidecars found, readable or not, merged versions, sources, position).
+
+## The crop
+
+Four of the providers also tell the crop the person made, as the **share of the frame it keeps** (1 = no crop). The engine does not
+store it in the catalog yet; the readers and the merge are in place (`ProviderRead.crop`, `cropShare`, `cropZoom`).
+
+| Provider | Where | Notes |
+|---|---|---|
+| `art`, `rawtherapee` | `[Crop]`: `Enabled`, `W`, `H` | pixels of the processed image, so the full size of the frame is needed to make a share (ART's frame for a 6000 x 4000 raw is 6012 x 4016: the difference is under 1%). `Enabled=false` is a known "no crop" even if numbers remain |
+| `darktable` | `darktable:history`, step `crop`, 24 hexadecimal bytes | four little-endian floats: left, top, **right**, **bottom** edges. The last enabled `crop` step before `history_end` counts; a history with no `crop` step is "no crop"; a compressed block is not read |
+| `dxo` | `Settings.Overrides.CropRect = { x, y, w, h }` | fractions of the frame (not four edges). Without a crop in `Overrides`, the preset's (`Base`), normally the whole frame; `CropActive = false` is "no crop" |
+| `lightcraft` | `lc:settings`, `crop.geometry.rect` | `x0`, `y0`, `x1`, `y1`, fractions of the frame |
+
+The zoom of a crop is `1 / sqrt(share)`: exact when the crop keeps the ratio, a compromise when it changes it. DigiKam crops into a new file, not in a sidecar: the history it writes in the XMP of that file
+(`digiKam:ImageHistory`, read level 7) holds the crop in pixels of the image it cropped and names the original. The saved file is
+a copy ("derived") of a shot of the library: left out of the profile, and its crop becomes the original's, over the frame of the
+original (no original in the library, a crop outside its frame, or a resize or a free rotation before the crop: unknown). The path of the
+original in the history is never kept. A raw converted by digiKam may not have exactly the frame ExifTool tells for it (a
+default crop of 6000 x 4000 against 6112 x 4064 with the margins of the sensor): the share can be off by a few percent. Luminar writes
+no sidecar for a crop, so nothing is known for its photos.

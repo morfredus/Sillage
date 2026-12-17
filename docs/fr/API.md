@@ -85,8 +85,8 @@ Mesures : `count`, `median_focal_length`, `median_aperture`, `median_iso`, `medi
 ### Profil
 
 `profile` décrit une pratique à partir des métadonnées des photos retenues, en un seul passage et avec le même
-comptage que toute autre opération. Un RAW et son JPEG jumeau (`file_kind` `jpeg_of_pair`) sont une seule prise de
-vue : le jumeau est écarté de tous les chiffres, `photos` est la taille de la sélection et `shots` ce qui reste. Chaque
+comptage que toute autre opération. Un RAW et son JPEG jumeau (`file_kind` `jpeg_of_pair`), comme une copie enregistrée par digiKam à partir d'un autre fichier (`derived`), sont une seule prise de
+vue : la copie est écartée de tous les chiffres, `photos` est la taille de la sélection et `shots` ce qui reste. Chaque
 statistique donne les photos sur lesquelles elle repose (`known`, `total`) ; une valeur que personne n'a est `null`,
 jamais 0.
 
@@ -105,6 +105,22 @@ jamais 0.
   avec leurs cases vides conservées pour qu'un mois calme se lise comme un trou ; `active_days` et
   `shots_per_active_day` (la médiane).
 - **Matériel** : `cameras` et `lenses`, les huit plus utilisés, chacun avec `shots`, `first_year` et `last_year`.
+- **Focales réellement utilisées** : `focal_by_lens` et `focal_by_camera`, les huit ayant le plus de prises de vue, avec `label`,
+  `shots`, `known` (celles qui ont une focale), `lowest`, `median`, `highest` (équivalent 24 × 36, `null` si aucune n'est connue),
+  `top` (les cinq millimètres entiers les plus utilisés) et `ranges` (les focales usuelles du format, comptées comme `focal_lengths`).
+- **Focales par marque** : `focal_by_make`, les huit marques ayant le plus de prises de vue, chacune avec ses douze couples
+  boîtier et objectif les plus utilisés (groupés par boîtier), avec `make`, `camera`, `lens`, `shots`, `known`, `lowest`,
+  `median`, `highest` et `top` (les trois millimètres entiers les plus utilisés), équivalent 24 × 36. Les prises de vue sans
+  boîtier ou sans objectif sont écartées.
+- **Le recadrage fait par la personne** (lu dans les sidecars d'ART, RawTherapee, darktable, DxO et Lightcraft, voir SIDECARS.md) :
+  `median_focal_length_effective` et `median_focal_length_35_effective` (les focales multipliées par le zoom `1 / racine(part gardée)` ;
+  une prise de vue sans recadrage connu garde sa focale réelle), `focal_lengths_effective` (les focales réelles par plage, recadrage
+  compté), `crop_known` (les prises de vue dont un sidecar dit le recadrage, « pas de recadrage » compris) et `cropped` (parmi elles,
+  celles qui gardent moins que le cadre). Dans un jeu de données JSON la colonne est `crop_share` (de 0 à 1, 1 = pas de recadrage).
+- **Focales calculées et estimées** : `focal_computed` et `focal_estimated`, combien des prises de vue avec un équivalent 24 × 36
+  connu en ont un que le boîtier n'a pas écrit (calculé par ExifTool d'après le facteur de recadrage, ou estimé par Sillage), et les
+  deux mêmes comptes `computed` et `estimated` dans chaque ligne de `focal_by_lens`, `focal_by_camera` et `focal_by_make`. Une
+  focale, une ouverture, une vitesse ou un ISO de 0 ou moins est illisible, jamais connu.
 - **Sujets et contextes** : `subjects` et `contexts`, comptés comme n'importe quelle catégorie, sur les prises de vue.
 - **Observations** : `observations`, une liste de chiffres que la pratique montre, chacun avec `kind`, `subject`, `value`,
   `share` (0 à 1), `expected` (la part si les prises de vue étaient réparties uniformément, 0 quand cette référence n'a pas de

@@ -7,6 +7,7 @@
 #include <functional>
 #include <iterator>
 #include <map>
+#include <tuple>
 #include <set>
 #include <unordered_map>
 
@@ -182,6 +183,7 @@ const Column<double>& column(const Dataset& d, NumDim dim) {
         case NumDim::Iso: return d.iso;
         case NumDim::ShutterSpeed: return d.shutterSpeedS;
         case NumDim::ExposureCompensation: return d.exposureCompensation;
+        case NumDim::FocalLengthEffective: return d.focalEffective;
     }
     return d.focalLength;
 }
@@ -208,6 +210,7 @@ constexpr double kNoLimit = 1e9;
 std::vector<Range> buildDefaultRanges(NumDim dim) {
     switch (dim) {
         case NumDim::FocalLength:
+        case NumDim::FocalLengthEffective:
             return {{14, 15, "14 mm"},    {15.5, 17, "16 mm"},   {17.5, 19, "18 mm"},
                     {19, 22, "20 mm"},    {23, 25, "24 mm"},     {26, 30, "28 mm"},
                     {33, 37, "35 mm"},    {38, 42, "40 mm"},     {47, 53, "50 mm"},
@@ -243,7 +246,8 @@ const std::vector<Range>& defaultRanges(NumDim dim) {
     static const std::vector<Range> shutter = buildDefaultRanges(NumDim::ShutterSpeed);
     static const std::vector<Range> compensation = buildDefaultRanges(NumDim::ExposureCompensation);
     switch (dim) {
-        case NumDim::FocalLength: return focal;
+        case NumDim::FocalLength:
+        case NumDim::FocalLengthEffective: return focal;
         case NumDim::Aperture: return aperture;
         case NumDim::Iso: return iso;
         case NumDim::ShutterSpeed: return shutter;
@@ -449,6 +453,8 @@ Stat measure(const Dataset& data, const Selection& sel, Measure what) {
         case Measure::MedianIso: return medianStat(data.iso, sel);
         case Measure::MedianShutterSpeed: return medianStat(data.shutterSpeedS, sel);
         case Measure::MedianFocalLength35: return medianStat(data.focalLength35, sel);
+        case Measure::MedianFocalLengthEffective: return medianStat(data.focalEffective, sel);
+        case Measure::MedianFocalLength35Effective: return medianStat(data.focalEffective35, sel);
         case Measure::MedianExposureCompensation: return medianStat(data.exposureCompensation, sel);
         case Measure::AverageRating: {
             Stat s;
@@ -794,6 +800,8 @@ void fillConcentration(const Dataset& d, const Selection& shots, Profile& p) {
         if (d.focalLength35.known(i)) {
             ++perMm[std::llround(d.focalLength35.value(i))];
             ++known;
+            p.focalComputed += d.focalBasis.value(i) == 1 ? 1 : 0;
+            p.focalEstimated += d.focalBasis.value(i) == 2 ? 1 : 0;
         }
     }
     p.topFocalShare.total = shots.size();
@@ -837,6 +845,138 @@ std::vector<GearSpan> gearSpans(const Dataset& d, const Selection& shots, const 
     for (std::size_t k = 0; k < order.size() && k < most; ++k) {
         out.push_back({gear.dictionary()[static_cast<std::size_t>(order[k].first)], order[k].second.shots,
                        order[k].second.first, order[k].second.last});
+    }
+    return out;
+}
+
+// The whole millimetres most used among some focal lengths, most used first (ties: the shorter first).
+std::vector<CountRow> topWholeMm(const std::vector<double>& focals, std::size_t n) {
+    std::map<long long, std::size_t> perMm;
+    for (const double v : focals) ++perMm[std::llround(v)];
+    std::vector<std::pair<long long, std::size_t>> mm(perMm.begin(), perMm.end());
+    std::stable_sort(mm.begin(), mm.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    std::vector<CountRow> out;
+    for (std::size_t j = 0; j < mm.size() && j < n; ++j) {
+        const std::string label = std::to_string(mm[j].first) + " mm";
+        out.push_back({label, mm[j].second, Range{static_cast<double>(mm[j].first) - 0.5, static_cast<double>(mm[j].first) + 0.5, label}});
+    }
+    return out;
+}
+
+// The focal lengths (35 mm equivalent) each lens or camera was used at, the gear with most shots first.
+std::vector<FocalUsage> focalUsage(const Dataset& d, const Selection& shots, const DictColumn& gear, std::size_t most) {
+    struct Acc {
+        std::size_t shots = 0, computed = 0, estimated = 0;
+        std::vector<double> focals;
+    };
+    std::map<int, Acc> acc;
+    for (const std::uint32_t i : shots) {
+        if (!gear.known(i)) continue;
+        Acc& a = acc[gear.code(i)];
+        ++a.shots;
+        if (d.focalLength35.known(i) && d.focalLength35.value(i) > 0) {
+            a.focals.push_back(d.focalLength35.value(i));
+            a.computed += d.focalBasis.value(i) == 1 ? 1 : 0;
+            a.estimated += d.focalBasis.value(i) == 2 ? 1 : 0;
+        }
+    }
+    std::vector<std::pair<int, Acc>> order(acc.begin(), acc.end());
+    std::stable_sort(order.begin(), order.end(), [&gear](const auto& a, const auto& b) {
+        return a.second.shots != b.second.shots ? a.second.shots > b.second.shots
+                                                : gear.dictionary()[static_cast<std::size_t>(a.first)] <
+                                                      gear.dictionary()[static_cast<std::size_t>(b.first)];
+    });
+    std::vector<FocalUsage> out;
+    for (std::size_t k = 0; k < order.size() && k < most; ++k) {
+        std::vector<double>& f = order[k].second.focals;
+        FocalUsage u;
+        u.label = gear.dictionary()[static_cast<std::size_t>(order[k].first)];
+        u.shots = order[k].second.shots;
+        u.known = f.size();
+        u.computed = order[k].second.computed;
+        u.estimated = order[k].second.estimated;
+        u.ranges.total = u.shots;
+        u.ranges.known = u.known;
+        u.ranges.absent = u.shots - u.known;
+        if (!f.empty()) {
+            const auto [lo, hi] = std::minmax_element(f.begin(), f.end());
+            u.lowest = *lo;
+            u.highest = *hi;
+            u.top = topWholeMm(f, 5);
+            const std::vector<Range>& buckets = defaultRanges(NumDim::FocalLength);
+            std::vector<std::size_t> n(buckets.size(), 0);
+            for (const double v : f) {
+                const auto b = std::find_if(buckets.begin(), buckets.end(), [v](const Range& r) { return v >= r.min && v <= r.max; });
+                if (b == buckets.end()) ++u.ranges.outside;
+                else ++n[static_cast<std::size_t>(b - buckets.begin())];
+            }
+            for (std::size_t b = 0; b < buckets.size(); ++b)
+                if (n[b] > 0) u.ranges.rows.push_back({buckets[b].label, n[b], buckets[b]});
+            u.median = medianOf(f);
+        }
+        out.push_back(std::move(u));
+    }
+    return out;
+}
+
+// Which focal lengths each camera is used at with each lens, make by make. Shots without a camera or a lens say nothing here.
+std::vector<FocalPairing> focalPairings(const Dataset& d, const Selection& shots, std::size_t makes, std::size_t pairsPerMake) {
+    struct Key {
+        std::string make, camera, lens;
+        bool operator<(const Key& o) const { return std::tie(make, camera, lens) < std::tie(o.make, o.camera, o.lens); }
+    };
+    struct Acc {
+        std::size_t shots = 0, computed = 0, estimated = 0;
+        std::vector<double> focals;
+    };
+    std::map<Key, Acc> acc;
+    std::map<std::string, std::size_t> makeShots;
+    std::map<std::pair<std::string, std::string>, std::size_t> cameraShots;
+    for (const std::uint32_t i : shots) {
+        if (!d.camera.known(i) || !d.lens.known(i)) continue;
+        Key k{d.make.known(i) ? d.make.text(i) : std::string(), d.camera.text(i), d.lens.text(i)};
+        Acc& a = acc[k];
+        ++a.shots;
+        ++makeShots[k.make];
+        ++cameraShots[{k.make, k.camera}];
+        if (d.focalLength35.known(i) && d.focalLength35.value(i) > 0) {
+            a.focals.push_back(d.focalLength35.value(i));
+            a.computed += d.focalBasis.value(i) == 1 ? 1 : 0;
+            a.estimated += d.focalBasis.value(i) == 2 ? 1 : 0;
+        }
+    }
+    std::vector<std::pair<std::string, std::size_t>> order(makeShots.begin(), makeShots.end());
+    std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    if (order.size() > makes) order.resize(makes);
+    std::vector<FocalPairing> out;
+    for (const auto& m : order) {
+        std::vector<std::pair<const Key*, Acc*>> pairs;
+        for (auto& e : acc)
+            if (e.first.make == m.first) pairs.push_back({&e.first, &e.second});
+        std::stable_sort(pairs.begin(), pairs.end(), [](const auto& a, const auto& b) { return a.second->shots > b.second->shots; });
+        if (pairs.size() > pairsPerMake) pairs.resize(pairsPerMake);
+        std::stable_sort(pairs.begin(), pairs.end(), [&](const auto& a, const auto& b) {
+            const std::size_t ca = cameraShots[{m.first, a.first->camera}], cb = cameraShots[{m.first, b.first->camera}];
+            return ca != cb ? ca > cb : a.first->camera < b.first->camera;
+        });
+        for (const auto& pr : pairs) {
+            FocalPairing f;
+            f.make = pr.first->make;
+            f.camera = pr.first->camera;
+            f.lens = pr.first->lens;
+            f.shots = pr.second->shots;
+            f.known = pr.second->focals.size();
+            f.computed = pr.second->computed;
+            f.estimated = pr.second->estimated;
+            if (!pr.second->focals.empty()) {
+                const auto [lo, hi] = std::minmax_element(pr.second->focals.begin(), pr.second->focals.end());
+                f.lowest = *lo;
+                f.highest = *hi;
+                f.top = topWholeMm(pr.second->focals, 3);
+                f.median = medianOf(pr.second->focals);
+            }
+            out.push_back(std::move(f));
+        }
     }
     return out;
 }
@@ -919,7 +1059,8 @@ Profile profile(const Dataset& data, const Selection& sel) {
     Selection shots;
     shots.reserve(sel.size());
     for (const std::uint32_t i : sel) {
-        if (!(data.fileKind.known(i) && data.fileKind.text(i) == "jpeg_of_pair")) shots.push_back(i);
+        const bool twin = data.fileKind.known(i) && (data.fileKind.text(i) == "jpeg_of_pair" || data.fileKind.text(i) == "derived");
+        if (!twin) shots.push_back(i);
     }
     p.shots = shots.size();
     p.edited = measure(data, shots, Measure::EditedRate);
@@ -929,12 +1070,20 @@ Profile profile(const Dataset& data, const Selection& sel) {
     p.rating = measure(data, shots, Measure::AverageRating);
     p.focalLength = measure(data, shots, Measure::MedianFocalLength);
     p.focalLength35 = measure(data, shots, Measure::MedianFocalLength35);
+    p.focalLengthEffective = measure(data, shots, Measure::MedianFocalLengthEffective);
+    p.focalLength35Effective = measure(data, shots, Measure::MedianFocalLength35Effective);
+    for (const std::uint32_t i : shots) {
+        if (!data.cropShare.known(i)) continue;
+        ++p.cropKnown;
+        p.cropped += data.cropShare.value(i) < 1 ? 1 : 0;
+    }
     p.aperture = measure(data, shots, Measure::MedianAperture);
     p.shutterSpeed = measure(data, shots, Measure::MedianShutterSpeed);
     p.iso = measure(data, shots, Measure::MedianIso);
     p.exposureCompensation = measure(data, shots, Measure::MedianExposureCompensation);
     p.topFocalLengths35 = topWholeFocalLengths35(data, shots, 5);
     p.focalLengths = withoutEmptyBuckets(histogram(data, shots, NumDim::FocalLength));
+    p.focalLengthsEffective = withoutEmptyBuckets(histogram(data, shots, NumDim::FocalLengthEffective));
     p.apertures = withoutEmptyBuckets(histogram(data, shots, NumDim::Aperture));
     p.shutterSpeeds = withoutEmptyBuckets(histogram(data, shots, NumDim::ShutterSpeed));
     p.isos = withoutEmptyBuckets(histogram(data, shots, NumDim::Iso));
@@ -949,6 +1098,9 @@ Profile profile(const Dataset& data, const Selection& sel) {
     p.cameras = gearSpans(data, shots, data.camera, 8);
     p.makes = gearSpans(data, shots, data.make, 8);
     p.lenses = gearSpans(data, shots, data.lens, 8);
+    p.focalByLens = focalUsage(data, shots, data.lens, 8);
+    p.focalByCamera = focalUsage(data, shots, data.camera, 8);
+    p.focalByMake = focalPairings(data, shots, 8, 12);
     p.contexts = countBy(data, shots, Dim::Context);
     p.subjects = countBy(data, shots, Dim::Subject);
     fillObservations(data, shots, p);

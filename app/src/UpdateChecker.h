@@ -40,6 +40,26 @@ struct UpdateFile {
 sillage::Platform platformFor(const QString& os, const QString& arch, const QString& appDir, bool appImage);
 sillage::Platform currentPlatform();
 
+// Updating an AppImage in place (the `.zsync` of the release, which AppImageUpdate reads: only what changed is fetched). Sillage does not speak
+// zsync itself: when the program runs from an AppImage and the tool is on the machine, it can be asked to do it. The tool is the command line of
+// AppImageUpdate, `appimageupdatetool` (or the AppImage of it, `appimageupdatetool-x86_64.AppImage`), looked for in the folders given (a test
+// gives its own). Empty: none found.
+QString findAppImageUpdateTool(const QStringList& dirs);
+// The folders it is looked for in: those of the PATH, then the folder of the AppImage itself and the usual places for programs of one's own.
+QStringList appImageToolDirs(const QString& appImagePath);
+// The file of the AppImage this program runs from (the variable the AppImage runtime sets); empty when it does not run from one.
+QString runningAppImage();
+
+struct InPlaceResult {
+    bool ok = false;      // the tool ended with success
+    bool started = true;  // false: it could not be run, or the person cancelled
+    QString output;       // what it said (its two outputs together), the end of it
+};
+// Runs the tool on the AppImage and waits for it, keeping the window alive. With a `parent`, a window with a Cancel button says it works;
+// without (a test), nothing is shown. Gives up after `timeoutMs`. The environment of the AppImage is taken out of the tool's, which is an
+// AppImage of its own.
+InPlaceResult runAppImageUpdate(QWidget* parent, const QString& tool, const QString& appImage, int timeoutMs = 30 * 60 * 1000);
+
 class UpdateChecker : public QObject {
     Q_OBJECT
 public:

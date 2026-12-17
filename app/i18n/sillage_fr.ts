@@ -650,6 +650,46 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Plus tard</translation>
     </message>
     <message>
+        <source>Update in place</source>
+        <translation>Mettre à jour sur place</translation>
+    </message>
+    <message>
+        <source>AppImageUpdate (%1) fetches only what changed. The new file is not checked here: the checksums and signatures are on the release page.</source>
+        <translation>AppImageUpdate (%1) ne télécharge que ce qui a changé. Le nouveau fichier n'est pas vérifié ici : les sommes de contrôle et les signatures sont sur la page de la version.</translation>
+    </message>
+    <message>
+        <source>Updating the AppImage: only what changed is fetched...</source>
+        <translation>Mise à jour de l'AppImage : seul ce qui a changé est téléchargé...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>It took too long and was stopped.</source>
+        <translation>Cela a pris trop de temps et a été arrêté.</translation>
+    </message>
+    <message>
+        <source>The update could not be run:
+%1</source>
+        <translation>La mise à jour n'a pas pu être lancée :
+%1</translation>
+    </message>
+    <message>
+        <source>AppImageUpdate has finished. The new file is next to this one: close Sillage and start it to use the new version.
+
+%1</source>
+        <translation>AppImageUpdate a terminé. Le nouveau fichier est à côté de celui-ci : ferme Sillage et lance-le pour utiliser la nouvelle version.
+
+%1</translation>
+    </message>
+    <message>
+        <source>The update did not succeed:
+%1</source>
+        <translation>La mise à jour n'a pas abouti :
+%1</translation>
+    </message>
+    <message>
         <source>
 The Linux packages are signed: the signature and the checksums are on the release page.</source>
         <translation>
@@ -1244,8 +1284,8 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Technique</translation>
     </message>
     <message>
-        <source>Focal length: %1 (median), %2 in 35 mm equivalent&lt;br&gt;Aperture: %3&lt;br&gt;Shutter speed: %4&lt;br&gt;ISO: %5&lt;br&gt;Exposure compensation: %6</source>
-        <translation>Focale : %1 (médiane), %2 en équivalent 35 mm&lt;br&gt;Ouverture : %3&lt;br&gt;Vitesse : %4&lt;br&gt;ISO : %5&lt;br&gt;Correction d'exposition : %6</translation>
+        <source>Focal length: %1 (median), %2 in 35 mm equivalent%7&lt;br&gt;Aperture: %3&lt;br&gt;Shutter speed: %4&lt;br&gt;ISO: %5&lt;br&gt;Exposure compensation: %6</source>
+        <translation>Focale : %1 (médiane), %2 en équivalent 35 mm%7&lt;br&gt;Ouverture : %3&lt;br&gt;Vitesse : %4&lt;br&gt;ISO : %5&lt;br&gt;Correction d'exposition : %6</translation>
     </message>
     <message>
         <source>%1 of the shots with a known focal length were made at the three most used focal lengths; %2 focal lengths hold at least 2% of the shots each. A high share is a habit, a low one a wide use of the range: neither is better.</source>
@@ -1258,6 +1298,14 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Focal length (real, by range)</source>
         <translation>Focale (réelle, par plage)</translation>
+    </message>
+    <message>
+        <source>Focal length (real, after the crop, by range)</source>
+        <translation>Focale (réelle, recadrage compté, par plage)</translation>
+    </message>
+    <message>
+        <source>Crops: %1 of the %2 shots with a known crop were cropped in a development program. Once the crop is counted, the focal length is %3 (median), %4 in 35 mm equivalent. A shot with no known crop keeps its real focal length.</source>
+        <translation>Recadrages : %1 des %2 prises de vue au recadrage connu ont été recadrées dans un logiciel de développement. Une fois le recadrage compté, la focale est de %3 (médiane), %4 en équivalent 35 mm. Une prise de vue sans recadrage connu garde sa focale réelle.</translation>
     </message>
     <message>
         <source>Aperture</source>
@@ -1303,7 +1351,79 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>no picture style recorded</source>
         <translation>aucun style d'image enregistré</translation>
     </message>
+        <message>
+        <source>Focal lengths really used</source>
+        <translation>Focales réellement utilisées</translation>
+    </message>
     <message>
+        <source>35 mm equivalent, counted on the shots of each lens or camera that have a focal length.</source>
+        <translation>Équivalent 24 × 36, compté sur les prises de vue de chaque objectif ou boîtier qui ont une focale.</translation>
+    </message>
+        <message>
+        <source>Make by make: the focal lengths used with each lens on each camera</source>
+        <translation>Marque par marque : les focales utilisées avec chaque objectif sur chaque boîtier</translation>
+    </message>
+    <message>
+        <source>Unknown make</source>
+        <translation>Marque inconnue</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Boîtier</translation>
+    </message>
+    <message>
+        <source>Lens</source>
+        <translation>Objectif</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Étendue</translation>
+    </message>
+    <message>
+        <source>Median</source>
+        <translation>Médiane</translation>
+    </message>
+    <message>
+        <source>Most used</source>
+        <translation>Les plus utilisées</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 à %2</translation>
+    </message>
+    <message>
+        <source>35 mm equivalent. Shots without a camera or a lens are left out; only the most used pairings of each make are listed.</source>
+        <translation>Équivalent 24 × 36. Les prises de vue sans boîtier ou sans objectif sont écartées ; seuls les couples les plus utilisés de chaque marque sont listés.</translation>
+    </message>
+    <message>
+        <source>%1 computed*</source>
+        <translation>%1 calculées*</translation>
+    </message>
+    <message>
+        <source>%1 estimated*</source>
+        <translation>%1 estimées*</translation>
+    </message>
+            <message>
+        <source>* Focal length not written by the camera as such: computed by ExifTool from the focal length and the crop factor of the sensor, or estimated by Sillage (from the focal length a manual lens declares, or from the crop factor seen on the other photos of the same camera). %1 of the %2 shots with a 35 mm equivalent are concerned: %3 computed, %4 estimated. See the Help, Profile, "Computed and estimated focal lengths".</source>
+        <translation>* Focale que le boîtier n'a pas écrite telle quelle : calculée par ExifTool d'après la focale et le facteur de recadrage du capteur, ou estimée par Sillage (d'après la focale que déclare un objectif manuel, ou d'après le facteur de recadrage vu sur les autres photos du même boîtier). %1 des %2 prises de vue avec un équivalent 24 × 36 sont concernées : %3 calculées, %4 estimées. Voir l'aide, Profil, « Focales calculées et estimées ».</translation>
+    </message>
+<message>
+        <source>By lens</source>
+        <translation>Par objectif</translation>
+    </message>
+    <message>
+        <source>By camera</source>
+        <translation>Par boîtier</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; (%2 shots): no focal length recorded</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; (%2 prises de vue) : aucune focale enregistrée</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; (%2 shots, %3 with a focal length%8)&lt;br&gt;From %4 to %5, median %6&lt;br&gt;Most used: %7</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; (%2 prises de vue, %3 avec une focale%8)&lt;br&gt;De %4 à %5, médiane %6&lt;br&gt;Les plus utilisées : %7</translation>
+    </message>
+<message>
         <source>Equipment</source>
         <translation>Matériel</translation>
     </message>
@@ -1350,6 +1470,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Focal length (35 mm equivalent)</source>
         <translation>Focale (équivalent 35 mm)</translation>
+    </message>
+    <message>
+        <source>Focal length (35 mm equivalent, after crop)</source>
+        <translation>Focale (équivalent 35 mm, après recadrage)</translation>
     </message>
     <message>
         <source>Most used camera</source>
@@ -1573,6 +1697,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Focale</translation>
     </message>
     <message>
+        <source>Focal length (after crop)</source>
+        <translation>Focale (après recadrage)</translation>
+    </message>
+    <message>
         <source>Aperture</source>
         <translation>Ouverture</translation>
     </message>
@@ -1729,6 +1857,14 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Focale médiane (équivalent 35 mm)</translation>
     </message>
     <message>
+        <source>Median focal length (cropped)</source>
+        <translation>Focale médiane (recadrée)</translation>
+    </message>
+    <message>
+        <source>Median 35 mm equivalent (cropped)</source>
+        <translation>Équivalent 35 mm médian (recadré)</translation>
+    </message>
+    <message>
         <source>Median exposure compensation</source>
         <translation>Correction d'exposition médiane</translation>
     </message>
@@ -1779,6 +1915,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>JPEG twin of a RAW</source>
         <translation>JPEG jumeau d'un RAW</translation>
+    </message>
+    <message>
+        <source>Copy saved by an editor</source>
+        <translation>Copie enregistrée par un éditeur</translation>
     </message>
     <message>
         <source>Prime lens</source>

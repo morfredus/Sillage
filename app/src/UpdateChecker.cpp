@@ -2,6 +2,11 @@
 #include "UpdateChecker.h"
 
 #include <QCoreApplication>
+#include <QEventLoop>
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QProgressDialog>
+#include <QTimer>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -63,6 +68,76 @@ sillage::Platform currentPlatform() {
     const QString os;
 #endif
     return platformFor(os, QSysInfo::currentCpuArchitecture(), QCoreApplication::applicationDirPath(), !qEnvironmentVariableIsEmpty("APPIMAGE"));
+}
+
+QString runningAppImage() {
+    const QString path = qEnvironmentVariable("APPIMAGE");
+    return !path.isEmpty() && QFileInfo(path).isFile() ? path : QString();
+}
+
+QStringList appImageToolDirs(const QString& appImagePath) {
+    QStringList dirs = qEnvironmentVariable("PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
+    if (!appImagePath.isEmpty()) dirs << QFileInfo(appImagePath).absolutePath();
+    const QString home = QDir::homePath();
+    dirs << home + QStringLiteral("/.local/bin") << home + QStringLiteral("/Applications") << home + QStringLiteral("/bin");
+    return dirs;
+}
+
+QString findAppImageUpdateTool(const QStringList& dirs) {
+    for (const QString& dir : dirs) {
+        const QDir d(dir);
+        if (!d.exists()) continue;
+        QStringList names = {QStringLiteral("appimageupdatetool")};
+        names += d.entryList({QStringLiteral("appimageupdatetool-*.AppImage")}, QDir::Files, QDir::Name);
+        for (const QString& name : names) {
+            const QFileInfo f(d.filePath(name));
+            if (f.isFile() && f.isExecutable()) return f.absoluteFilePath();
+        }
+    }
+    return {};
+}
+
+InPlaceResult runAppImageUpdate(QWidget* parent, const QString& tool, const QString& appImage, int timeoutMs) {
+    InPlaceResult result;
+    QProcess process;
+    process.setProcessChannelMode(QProcess::MergedChannels);
+    // The tool is an AppImage of its own: nothing of the one that runs this program must leak into it.
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    for (const char* name : {"APPIMAGE", "APPDIR", "ARGV0", "OWD", "LD_LIBRARY_PATH", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH"})
+        env.remove(QString::fromLatin1(name));
+    process.setProcessEnvironment(env);
+    QEventLoop loop;
+    bool cancelled = false, timedOut = false;
+    QObject::connect(&process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), &loop, &QEventLoop::quit);
+    QObject::connect(&process, &QProcess::errorOccurred, &loop, [&](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) loop.quit();
+    });
+    QTimer timer;
+    timer.setSingleShot(true);
+    QObject::connect(&timer, &QTimer::timeout, &loop, [&] { timedOut = true; process.kill(); });
+    QProgressDialog* busy = nullptr;
+    if (parent) {
+        busy = new QProgressDialog(QCoreApplication::translate("UpdateCheck", "Updating the AppImage: only what changed is fetched..."),
+                                   QCoreApplication::translate("UpdateCheck", "Cancel"), 0, 0, parent);
+        busy->setWindowModality(Qt::WindowModal);
+        busy->setMinimumDuration(0);
+        QObject::connect(busy, &QProgressDialog::canceled, &loop, [&] { cancelled = true; process.kill(); });
+        busy->show();
+    }
+    process.start(tool, {appImage});
+    if (process.state() != QProcess::NotRunning || process.error() != QProcess::FailedToStart) {
+        timer.start(timeoutMs);
+        if (process.state() != QProcess::NotRunning) loop.exec();
+    }
+    delete busy;
+    const QString text = QString::fromLocal8Bit(process.readAll()).trimmed();
+    result.output = text.size() > 1500 ? QStringLiteral("...") + text.right(1500) : text;
+    result.started = process.error() != QProcess::FailedToStart && !cancelled;
+    result.ok = result.started && !timedOut && process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+    if (timedOut) result.output = (result.output.isEmpty() ? QString() : result.output + QLatin1Char('\n')) +
+                                  QCoreApplication::translate("UpdateCheck", "It took too long and was stopped.");
+    if (process.error() == QProcess::FailedToStart && result.output.isEmpty()) result.output = process.errorString();
+    return result;
 }
 
 UpdateChecker::UpdateChecker(QObject* parent)
@@ -134,6 +209,15 @@ void reportUpdate(QWidget* parent, bool ok, const QString& version, const QStrin
         direct = buttons->addButton(label, QDialogButtonBox::ActionRole);
         direct->setToolTip(size.isEmpty() ? file.name : QStringLiteral("%1 (%2)").arg(file.name, size));
     }
+    // Running from an AppImage with AppImageUpdate on the machine: the program can have it fetch only what changed.
+    const QString appImage = runningAppImage();
+    const QString tool = appImage.isEmpty() ? QString() : findAppImageUpdateTool(appImageToolDirs(appImage));
+    QPushButton* inPlace = nullptr;
+    if (!tool.isEmpty()) {
+        inPlace = buttons->addButton(QCoreApplication::translate("UpdateCheck", "Update in place"), QDialogButtonBox::ActionRole);
+        inPlace->setToolTip(QCoreApplication::translate("UpdateCheck",
+            "AppImageUpdate (%1) fetches only what changed. The new file is not checked here: the checksums and signatures are on the release page.").arg(tool));
+    }
     buttons->addButton(QCoreApplication::translate("UpdateCheck", "Later"), QDialogButtonBox::RejectRole);
     page->setDefault(true);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -152,7 +236,30 @@ void reportUpdate(QWidget* parent, bool ok, const QString& version, const QStrin
         layout->addWidget(note);
     }
     layout->addWidget(buttons);
-    if (dialog.exec() == QDialog::Accepted) QDesktopServices::openUrl(QUrl(wantsFile ? file.url : url));
+    bool wantsInPlace = false;
+    if (inPlace) {
+        QObject::connect(inPlace, &QPushButton::clicked, &dialog, [&] {
+            wantsInPlace = true;
+            dialog.accept();
+        });
+    }
+    if (dialog.exec() != QDialog::Accepted) return;
+    if (!wantsInPlace) {
+        QDesktopServices::openUrl(QUrl(wantsFile ? file.url : url));
+        return;
+    }
+    // The tool follows the update information of the AppImage (the latest release of the project, "pre-release" ones left out): it may find
+    // nothing newer than this copy when the version told above is one of those, and says so in its output.
+    const InPlaceResult done = runAppImageUpdate(parent, tool, appImage);
+    if (!done.started) {
+        if (!done.output.isEmpty()) QMessageBox::warning(parent, title, QCoreApplication::translate("UpdateCheck", "The update could not be run:\n%1").arg(done.output));
+        return;
+    }
+    if (done.ok)
+        QMessageBox::information(parent, title, QCoreApplication::translate("UpdateCheck",
+            "AppImageUpdate has finished. The new file is next to this one: close Sillage and start it to use the new version.\n\n%1").arg(done.output));
+    else
+        QMessageBox::warning(parent, title, QCoreApplication::translate("UpdateCheck", "The update did not succeed:\n%1").arg(done.output));
 }
 
 }  // namespace sillage::app

@@ -2,6 +2,7 @@
 #include <sqlite3.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <map>
 #include <regex>
@@ -63,6 +64,7 @@ std::string lowerUtf8(const std::string& s) {
     return out;
 }
 
+using sqlite_internal::Bind;
 using sqlite_internal::Stmt;
 
 // A phone has several cameras ("Pixel 7 Pro back camera 6.81mm f/1.85", "Pixel 7 Pro front camera ...", "Samsung Galaxy S8 Rear Camera"):
@@ -134,6 +136,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     // files. The RAW is "raw+jpeg" and its JPEG twin "jpeg_of_pair" (the profile counts a shot once); a file with no
     // twin is "raw" or "jpeg". Other formats say nothing.
     std::unordered_map<std::int64_t, std::string> fileKinds;
+    std::unordered_map<std::int64_t, std::int64_t> jpegTwinOf;  // a RAW of a pair -> the id of its JPEG
     {
         struct Item {
             std::int64_t id;
@@ -158,10 +161,46 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
                 hasRaw = hasRaw || it.type == "raw";
                 hasJpeg = hasJpeg || it.type == "jpeg";
             }
+            std::int64_t twin = 0;
+            for (const Item& it : entry.second)
+                if (it.type == "jpeg") { twin = it.id; break; }
             for (const Item& it : entry.second) {
+                if (it.type == "raw" && twin != 0) jpegTwinOf[it.id] = twin;
                 if (it.type == "raw") fileKinds[it.id] = hasJpeg ? "raw+jpeg" : "raw";
                 else if (it.type == "jpeg") fileKinds[it.id] = hasRaw ? "jpeg_of_pair" : "jpeg";
             }
+        }
+    }
+
+    // Files digiKam saved from another file of the library. Its image editor never changes a file: it saves a new one ("name_v1.JPG") and
+    // writes what it did in its XMP (read level 7). The shot is the original's and is counted once, so the saved file is "derived" (left
+    // out of the profile, like the JPEG twin of a RAW) and the crop its history tells is the original's. The share is that of the last crop
+    // over the frame of the original (its raw tags): with the original absent from the library, or a crop that does not fit its frame, the
+    // share stays unknown, never guessed. Versions are taken in the order of their names: the latest crop wins, a version with none changes nothing.
+    std::unordered_map<std::int64_t, double> digikamShare;  // an original -> the share of the frame its saved versions keep
+    if (library) {
+        struct Saved {
+            std::int64_t id;
+            std::string directory;
+            DigiKamHistory history;
+        };
+        std::vector<Saved> saved;
+        Stmt dq(db, "SELECT id, directory, raw_exif FROM files WHERE state = 'present' AND json_valid(raw_exif) "
+                    "AND json_extract(raw_exif, '$.DigiKamOriginal') IS NOT NULL ORDER BY directory, filename");
+        while (dq.ok() && dq.next())
+            if (std::optional<DigiKamHistory> h = digikamHistory(dq.text(2))) saved.push_back({dq.integer(0), dq.text(1), std::move(*h)});
+        for (const Saved& s : saved) {
+            Stmt oq(db, "SELECT id, raw_exif FROM files WHERE state = 'present' AND directory = ? AND filename = ? AND id <> ?",
+                    {Bind(s.directory), Bind(s.history.original), Bind(s.id)});
+            if (!oq.ok() || !oq.next()) continue;  // the original is not in the library: this file is a photo of its own
+            fileKinds[s.id] = "derived";
+            if (!s.history.crop || !s.history.size) continue;
+            const std::optional<std::pair<double, double>> frame = frameSize(oq.isNull(1) ? std::string() : oq.text(1));
+            if (!frame) continue;
+            const std::array<double, 4>& c = *s.history.crop;
+            if (c[0] + c[2] > frame->first + 1 || c[1] + c[3] > frame->second + 1) continue;  // the crop does not fit the frame
+            const double share = s.history.size->first * s.history.size->second / (frame->first * frame->second);
+            if (share > 0 && share <= 1) digikamShare[oq.integer(0)] = share;
         }
     }
 
@@ -177,9 +216,11 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
                "CASE WHEN pv.sources LIKE '%\"color_labels\"%' THEN 1 ELSE 0 END, "
                "CASE WHEN pv.sources LIKE '%\"keywords\"%' THEN 1 ELSE 0 END, "
                "(SELECT MAX(edited) FROM library_versions WHERE file_id = f.id), "
-               "(SELECT MAX(rating) FROM library_versions WHERE file_id = f.id), pv.picked";
+               "(SELECT MAX(rating) FROM library_versions WHERE file_id = f.id), pv.picked"
+        // The crop of the main version (schema 10): shares, or pixels of the processed image (the frame comes from the raw tags of the file).
+        + std::string(version >= 10 ? ", pv.crop_w, pv.crop_h, pv.crop_pixels" : ", NULL, NULL, NULL");
     // Position: the file's own EXIF is authoritative, a sidecar's only fills a gap.
-    const int gpsBase = library ? 26 : 15;
+    const int gpsBase = library ? 29 : 15;
     if (options.gps)
         sql += version >= 7
             ? ", COALESCE(f.latitude, lf.gps_latitude), COALESCE(f.longitude, lf.gps_longitude), "
@@ -279,6 +320,15 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         r.error = std::string("photos: ") + sqlite3_errmsg(db);
         return r;
     }
+    // The share of the frame a crop keeps: shares as they are, pixels over the frame the raw tags of the file tell (none: unknown).
+    const auto cropShareOf = [](double w, double h, bool pixels, const std::string& rawJson) -> std::optional<double> {
+        CropKept crop;
+        crop.w = w;
+        crop.h = h;
+        crop.pixels = pixels;
+        const std::optional<std::pair<double, double>> frame = frameSize(rawJson);
+        return cropShare(crop, frame ? std::optional<double>(frame->first) : std::nullopt, frame ? std::optional<double>(frame->second) : std::nullopt);
+    };
     DatasetBuilder builder;
     while (q.next()) {
         Photo p;
@@ -326,6 +376,37 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             p.editedAny = q.flag(23);
             p.ratingMax = q.i32(24);
             p.picked = q.flag(25);
+            if (!q.isNull(26) && !q.isNull(27)) {
+                // A share, or pixels: the frame of the image is told by the raw tags the photo was read with (read level 6).
+                const std::optional<double> share = cropShareOf(q.real(26), q.real(27), !q.isNull(28) && q.integer(28) != 0,
+                                                                q.isNull(rawIdx) ? std::string() : q.text(rawIdx));
+                if (share) p.cropShare = Value<double>::known(*share);
+            }
+            // A RAW whose own sidecars say nothing about the crop takes the one of its JPEG twin (the profile counts the pair once, on the RAW,
+            // and the two files frame the same shot).
+            if (!p.cropShare.isKnown()) {
+                const auto twin = jpegTwinOf.find(q.integer(14));
+                if (version >= 10 && twin != jpegTwinOf.end()) {
+                    Stmt tq(db, "SELECT v.crop_w, v.crop_h, v.crop_pixels, f.raw_exif FROM files f JOIN library_versions v ON v.file_id = f.id "
+                                "WHERE f.id = " + std::to_string(twin->second) + " AND v.crop_w IS NOT NULL AND v.crop_h IS NOT NULL "
+                                "ORDER BY v.version LIMIT 1");
+                    if (tq.ok() && tq.next()) {
+                        const std::optional<double> share = cropShareOf(tq.real(0), tq.real(1), !tq.isNull(2) && tq.integer(2) != 0,
+                                                                        tq.isNull(3) ? std::string() : tq.text(3));
+                        if (share) p.cropShare = Value<double>::known(*share);
+                    }
+                }
+            }
+            // A crop made in digiKam's image editor and saved in another file: the original's (or, for a RAW, its JPEG twin's) when no sidecar
+            // tells a real crop (a sidecar that says "no crop" does not hide it).
+            if (!digikamShare.empty() && (!p.cropShare.isKnown() || p.cropShare.value >= 0.9999)) {
+                auto saved = digikamShare.find(q.integer(14));
+                if (saved == digikamShare.end()) {
+                    const auto twin = jpegTwinOf.find(q.integer(14));
+                    if (twin != jpegTwinOf.end()) saved = digikamShare.find(twin->second);
+                }
+                if (saved != digikamShare.end()) p.cropShare = Value<double>::known(saved->second);
+            }
             if (known) {  // no library_files row: the sidecars were never read, nothing to say
                 const auto sc = sidecarSources.find(q.integer(14));
                 const std::optional<bool> dev = developedState(sc == sidecarSources.end() ? std::vector<std::string>() : sc->second);

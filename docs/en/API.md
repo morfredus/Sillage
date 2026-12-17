@@ -56,7 +56,7 @@ the same on another. A misspelled filter is an error, never an empty filter.
 
 Dimensions: `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
 `rejected`, `picked`, `edited`, `developed`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
-`lens_kind`. Numeric dimensions: `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
+`lens_kind`. Numeric dimensions: `focal_length`, `focal_length_effective` (the real focal length times the zoom of the crop the person made), `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
 
 A program that keeps a filter (the "my cameras" of a person) stores the `query` object as text: `filterToJson(filter)` writes it
 and `filterFromJson(text, filter, &error)` reads it back, with the same rules and the same errors as a request. The text that
@@ -82,14 +82,14 @@ comes back is the same, and selects the same photos.
 | `keyword_usage` | `query` | `rows` of `{keyword, photos, context}`: the keywords of the photos as written, most used first, with the context the rules give each (empty when no rule lists it) |
 
 Measures: `count`, `median_focal_length`, `median_aperture`, `median_iso`, `median_shutter_speed`,
-`median_focal_length_35`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `developed_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
+`median_focal_length_35`, `median_focal_length_effective`, `median_focal_length_35_effective`, `median_exposure_compensation`, `average_rating`, `edited_rate`, `developed_rate`, `rejected_rate`, `picked_rate`, `keyword_rate`. Rates are between 0 and 1.
 
 `keyword` and `color_label` cannot be a matrix axis: a photo would fall in several cells.
 
 ### Profile
 
 `profile` describes a practice from the metadata of the selected photos, in one pass and with the same counting as
-every other operation. A RAW and its JPEG twin (`file_kind` `jpeg_of_pair`) are one shot: the twin is left out of
+every other operation. A RAW and its JPEG twin (`file_kind` `jpeg_of_pair`), like a copy digiKam saved from another file (`derived`), are one shot: the copy is left out of
 every number, `photos` is the size of the selection and `shots` what is left. Every statistic comes with the photos it
 stands on (`known`, `total`); a value nobody has is `null`, never 0.
 
@@ -108,6 +108,21 @@ stands on (`known`, `total`); a value nobody has is `null`, never 0.
   `23`), with their empty buckets kept so that a quiet month reads as a gap; `active_days` and
   `shots_per_active_day` (the median).
 - **Equipment**: `cameras`, `makes` (the cameras with their models confused) and `lenses`, the eight most used, each with `shots`, `first_year` and `last_year`.
+- **Focal lengths really used**: `focal_by_lens` and `focal_by_camera`, the eight with most shots each, with `label`,
+  `shots`, `known` (those with a focal length), `lowest`, `median`, `highest` (35 mm equivalent, `null` when none is known),
+  `top` (the five whole millimetres most used) and `ranges` (the usual focal lengths of the format, counted like `focal_lengths`).
+- **Focal lengths by make**: `focal_by_make`, the eight makes with most shots, each with its twelve most used camera and lens
+  pairings (grouped by camera), with `make`, `camera`, `lens`, `shots`, `known`, `lowest`, `median`, `highest` and `top` (the
+  three whole millimetres most used), 35 mm equivalent. Shots without a camera or a lens are left out.
+- **The crop the person made** (read from ART, RawTherapee, darktable, DxO and Lightcraft sidecars, see SIDECARS.md): `median_focal_length_effective`
+  and `median_focal_length_35_effective` (the focal lengths times the zoom `1 / sqrt(share kept)`; a shot with no known crop keeps its
+  real focal length), `focal_lengths_effective` (the real focal lengths by range, crop counted), `crop_known` (shots whose crop a sidecar tells,
+  "no crop" included) and `cropped` (of those, the ones that keep less than the frame). In a JSON dataset the column is `crop_share`
+  (0 to 1, 1 = no crop).
+- **Computed and estimated focal lengths**: `focal_computed` and `focal_estimated`, how many of the shots with a known 35 mm equivalent
+  have one that the camera did not write (computed by ExifTool from the crop factor, or estimated by Sillage), and the same two
+  counts `computed` and `estimated` in each row of `focal_by_lens`, `focal_by_camera` and `focal_by_make`. A focal length, f-number,
+  shutter speed or ISO of 0 or less is unusable, never known.
 - **Subjects and contexts**: `subjects` and `contexts`, counted like any category, over the shots.
 - **Observations**: `observations`, a list of figures the practice shows, each with `kind`, `subject`, `value`, `share`
   (0 to 1), `expected` (the share if the shots were spread evenly, 0 when there is no such reference) and `shots` (what the

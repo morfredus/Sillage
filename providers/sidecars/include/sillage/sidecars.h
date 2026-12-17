@@ -69,8 +69,32 @@ struct XmpDocument {
     std::map<std::string, std::vector<std::string>> props;
     bool has(const std::string& key) const { return props.count(key) != 0; }
     std::string first(const std::string& key) const;
+    // darktable's development history (`darktable:history`): one entry per step, with the attributes of its `rdf:li`. Only what a reader
+    // needs is kept (the crop is read from it).
+    struct HistoryStep {
+        int num = -1;
+        std::string operation;
+        bool enabled = false;
+        std::string params;  // hexadecimal, or `gz..` for a compressed block
+    };
+    std::vector<HistoryStep> history;
 };
 XmpDocument parseXmp(std::string_view bytes);
+
+// The crop a person made in a development program: the part of the frame it keeps. `pixels` says what `w` and `h` are: shares of
+// the frame (0 to 1: darktable, DxO, Lightcraft, which need no image size), or pixels of the processed image (ART, RawTherapee:
+// the full size is then needed, see `cropShare`). `w` = `h` = 1 is a known "no crop".
+struct CropKept {
+    bool pixels = false;
+    double w = 1, h = 1;
+    bool isNone() const { return !pixels && w >= 1 && h >= 1; }
+};
+// The share of the frame a crop keeps (0 to 1; 1 = no crop). For a crop in pixels, the size of the full frame in the same units
+// (the frame of the processed image, turned or not: only the product counts); without it the answer is unknown.
+std::optional<double> cropShare(const CropKept& crop, std::optional<double> frameWidth = std::nullopt, std::optional<double> frameHeight = std::nullopt);
+// How much more a cropped photo zooms than the whole frame: the focal length it really frames is the real one times this.
+// `1 / sqrt(share)`, exact for a crop that keeps the ratio; for a crop that changes it, a compromise between the width and the diagonal.
+double cropZoom(double share);
 
 // What ONE provider knows about ONE version of a photo.
 struct ProviderRead {
@@ -81,6 +105,7 @@ struct ProviderRead {
     std::optional<int> rating;
     std::optional<bool> rejected, edited, picked;
     std::optional<double> latitude, longitude;
+    std::optional<CropKept> crop;  // unknown (empty), or what the person kept; a known "no crop" is a crop that keeps everything
     bool hasLabels = false;  // the provider KNOWS this field, even when it is empty
     int labels = 0;
     bool hasKeywords = false;
@@ -117,6 +142,7 @@ struct LibraryVersion {
     std::optional<std::string> name, title, description, creator, rights;
     std::optional<int> rating;
     std::optional<bool> rejected, edited, picked;
+    std::optional<CropKept> crop;  // a real crop in any sidecar wins over a "no crop"; among crops, the first by rank or date
     int labels = 0;
     std::vector<std::string> keywords;
     std::map<std::string, std::string> sources;  // field -> provider that gave it
