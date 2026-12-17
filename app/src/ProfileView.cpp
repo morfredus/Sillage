@@ -193,6 +193,10 @@ QString profileTable(const std::vector<Column>& columns) {
     html += QStringLiteral("</tr>");
     html += row(plain("Shots"), [](const Profile& p) { return count(p.shots); });
     html += row(plain("Focal length (35 mm equivalent)"), [](const Profile& p) { return statLabel(Measure::MedianFocalLength35, p.focalLength35); });
+    // After the crop the person made: only when one of the columns has cropped shots, as on the page.
+    if (std::any_of(columns.begin(), columns.end(), [](const Column& c) { return c.second->cropped > 0; }))
+        html += row(plain("Focal length (35 mm equivalent, after crop)"),
+                    [](const Profile& p) { return statLabel(Measure::MedianFocalLength35Effective, p.focalLength35Effective); });
     html += row(plain("Aperture"), [](const Profile& p) { return statLabel(Measure::MedianAperture, p.aperture); });
     html += row(plain("Shutter speed"), [](const Profile& p) { return statLabel(Measure::MedianShutterSpeed, p.shutterSpeed); });
     html += row(plain("ISO"), [](const Profile& p) { return statLabel(Measure::MedianIso, p.iso); });
@@ -423,6 +427,12 @@ void ProfileView::refresh() {
                       statLabel(Measure::MedianAperture, p.aperture), statLabel(Measure::MedianShutterSpeed, p.shutterSpeed),
                       statLabel(Measure::MedianIso, p.iso), statLabel(Measure::MedianExposureCompensation, p.exposureCompensation),
                       p.focalComputed + p.focalEstimated > 0 ? QStringLiteral("*") : QString())));
+    // The crop the person made in a development program (ART, RawTherapee, darktable, DxO, Lightcraft): shown only where a sidecar says so.
+    if (p.cropped > 0)
+        add(text(tr("Crops: %1 of the %2 shots with a known crop were cropped in a development program. Once the crop is counted, the focal length is %3 (median), "
+                    "%4 in 35 mm equivalent. A shot with no known crop keeps its real focal length.")
+                     .arg(count(p.cropped), count(p.cropKnown), statLabel(Measure::MedianFocalLengthEffective, p.focalLengthEffective),
+                          statLabel(Measure::MedianFocalLength35Effective, p.focalLength35Effective))));
     if (p.topFocalShare.value)
         add(text(tr("%1 of the shots with a known focal length were made at the three most used focal lengths; %2 focal lengths hold at least 2% of the shots each. "
                     "A high share is a habit, a low one a wide use of the range: neither is better.")
@@ -440,6 +450,11 @@ void ProfileView::refresh() {
         add(text(tr(h.title)));
         add(chart(barsOf(*h.counts, Dim::Year)));
         add(text(standsOn(*h.counts), true));
+        if (h.counts == &p.focalLengths && p.cropped > 0) {
+            add(text(tr("Focal length (real, after the crop, by range)")));
+            add(chart(barsOf(p.focalLengthsEffective, Dim::Year)));
+            add(text(standsOn(p.focalLengthsEffective), true));
+        }
     }
 
     // Habits

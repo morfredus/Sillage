@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "sillage/dataset.h"
@@ -26,6 +27,10 @@ struct ExifRecord {
     std::optional<double> focalLength, focalLength35, aperture, shutterSeconds, exposureCompensation;
     std::optional<int> iso, rating;
     std::optional<double> latitude, longitude;
+    // The frame of the image in pixels, to turn a crop given in pixels (ART, RawTherapee) into a share: the size the program shows
+    // for the whole picture. `DefaultCropSize` for a raw (a DNG: 6000 x 4000, where `ImageWidth` is 6112 x 4064 with the margins of the
+    // sensor), else `ExifImageWidth`/`ExifImageHeight`, else `ImageWidth`/`ImageHeight`. Both or none; turning is not told (only the product counts).
+    std::optional<double> frameWidth, frameHeight;
     // Every tag ExifTool returned except SourceFile, as a JSON object: the embedded XMP is read from
     // it afterwards, with no second reading of the image.
     std::string rawJson;
@@ -57,6 +62,10 @@ ProviderRead readEmbedded(std::string_view rawJson);
 // could not tell), a field ExifTool did not return stays Absent, a date it returned that cannot be
 // understood becomes Unusable.
 void applyExif(Photo& photo, const ExifRecord& record);
+
+// The frame of an image (width, height) from the raw tags a record kept: what `ExifRecord::frameWidth`/`frameHeight` hold. Empty when the tags
+// were not read (a photo indexed before level 6) or say no size.
+std::optional<std::pair<double, double>> frameSize(std::string_view rawJson);
 
 // The habits fields of a photo (exposure mode, picture style, exposure compensation) from the raw tags a record
 // kept. An empty text says nothing; a tag that is not there stays absent. A photo indexed before these tags were

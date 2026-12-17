@@ -48,6 +48,7 @@ struct NumName {
 };
 const NumName kNums[] = {
     {NumDim::FocalLength, QT_TRANSLATE_NOOP("Labels", "Focal length")},
+    {NumDim::FocalLengthEffective, QT_TRANSLATE_NOOP("Labels", "Focal length (after crop)")},
     {NumDim::Aperture, QT_TRANSLATE_NOOP("Labels", "Aperture")},
     {NumDim::Iso, QT_TRANSLATE_NOOP("Labels", "ISO")},
     {NumDim::ShutterSpeed, QT_TRANSLATE_NOOP("Labels", "Shutter speed")},
@@ -65,6 +66,8 @@ const MeasureName kMeasures[] = {
     {Measure::MedianIso, QT_TRANSLATE_NOOP("Labels", "Median ISO")},
     {Measure::MedianShutterSpeed, QT_TRANSLATE_NOOP("Labels", "Median shutter speed")},
     {Measure::MedianFocalLength35, QT_TRANSLATE_NOOP("Labels", "Median focal length (35 mm equivalent)")},
+    {Measure::MedianFocalLengthEffective, QT_TRANSLATE_NOOP("Labels", "Median focal length (cropped)")},
+    {Measure::MedianFocalLength35Effective, QT_TRANSLATE_NOOP("Labels", "Median 35 mm equivalent (cropped)")},
     {Measure::MedianExposureCompensation, QT_TRANSLATE_NOOP("Labels", "Median exposure compensation")},
     {Measure::AverageRating, QT_TRANSLATE_NOOP("Labels", "Average rating")},
     {Measure::EditedRate, QT_TRANSLATE_NOOP("Labels", "Share edited")},
@@ -310,6 +313,8 @@ QString formatMeasure(Measure measure, double value) {
         case Measure::MedianFocalLength:
             return tr("%1 mm").arg(locale.toString(value, 'g', 4));
         case Measure::MedianFocalLength35:
+        case Measure::MedianFocalLengthEffective:
+        case Measure::MedianFocalLength35Effective:
             return tr("%1 mm").arg(locale.toString(value, 'g', 4));
         case Measure::MedianExposureCompensation:
             return tr("%1 EV").arg(locale.toString(value, 'f', 1));

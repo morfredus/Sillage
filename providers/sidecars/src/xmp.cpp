@@ -23,6 +23,7 @@ namespace {
 
 constexpr std::size_t kMaxDepth = 256;  // a legitimate XMP is a handful of levels deep
 constexpr std::size_t kMaxBytes = 16u * 1024 * 1024;
+constexpr std::size_t kMaxHistorySteps = 20000;  // a long history is a few hundred steps
 constexpr std::string_view kRdfNs = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 
 // Canonical prefix of an XMP namespace. Documents choose their prefixes freely ("xap" for "xmp" in old
@@ -201,6 +202,18 @@ XmpDocument parseXmp(std::string_view bytes) {
             inItem = true;
             itemDepth = depth;
             itemText.clear();
+            if (propKey == "darktable:history" && doc.history.size() < kMaxHistorySteps) {
+                // One step of the development history: what the item says in its attributes.
+                XmpDocument::HistoryStep step;
+                for (const auto& a : attrs) {
+                    const std::string key = keyFor(a.first.substr(0, a.first.find('\n')), a.first.substr(a.first.find('\n') + 1));
+                    if (key == "darktable:num") step.num = text::toInt(a.second).value_or(-1);
+                    else if (key == "darktable:operation") step.operation = a.second;
+                    else if (key == "darktable:enabled") step.enabled = a.second == "1";
+                    else if (key == "darktable:params") step.params = a.second;
+                }
+                if (!step.operation.empty()) doc.history.push_back(std::move(step));
+            }
         }
     };
     const auto onText = [&](const std::string& t) {

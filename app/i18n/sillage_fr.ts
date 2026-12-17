@@ -1260,6 +1260,14 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Focale (réelle, par plage)</translation>
     </message>
     <message>
+        <source>Focal length (real, after the crop, by range)</source>
+        <translation>Focale (réelle, recadrage compté, par plage)</translation>
+    </message>
+    <message>
+        <source>Crops: %1 of the %2 shots with a known crop were cropped in a development program. Once the crop is counted, the focal length is %3 (median), %4 in 35 mm equivalent. A shot with no known crop keeps its real focal length.</source>
+        <translation>Recadrages : %1 des %2 prises de vue au recadrage connu ont été recadrées dans un logiciel de développement. Une fois le recadrage compté, la focale est de %3 (médiane), %4 en équivalent 35 mm. Une prise de vue sans recadrage connu garde sa focale réelle.</translation>
+    </message>
+    <message>
         <source>Aperture</source>
         <translation>Ouverture</translation>
     </message>
@@ -1422,6 +1430,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Focal length (35 mm equivalent)</source>
         <translation>Focale (équivalent 35 mm)</translation>
+    </message>
+    <message>
+        <source>Focal length (35 mm equivalent, after crop)</source>
+        <translation>Focale (équivalent 35 mm, après recadrage)</translation>
     </message>
     <message>
         <source>Most used camera</source>
@@ -1645,6 +1657,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Focale</translation>
     </message>
     <message>
+        <source>Focal length (after crop)</source>
+        <translation>Focale (après recadrage)</translation>
+    </message>
+    <message>
         <source>Aperture</source>
         <translation>Ouverture</translation>
     </message>
@@ -1799,6 +1815,14 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Median focal length (35 mm equivalent)</source>
         <translation>Focale médiane (équivalent 35 mm)</translation>
+    </message>
+    <message>
+        <source>Median focal length (cropped)</source>
+        <translation>Focale médiane (recadrée)</translation>
+    </message>
+    <message>
+        <source>Median 35 mm equivalent (cropped)</source>
+        <translation>Équivalent 35 mm médian (recadré)</translation>
     </message>
     <message>
         <source>Median exposure compensation</source>

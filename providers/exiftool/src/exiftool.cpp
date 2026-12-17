@@ -34,6 +34,8 @@ const char* const kTags[] = {
     // by another make (PictureMode is an exposure mode on Fujifilm and Pentax) is not read as a style.
     "-ExifIFD:ExposureProgram#", "-FujiFilm:FilmMode", "-Nikon:PictureControlName", "-Sony:CreativeStyle",
     "-Panasonic:PhotoStyle", "-Olympus:PictureMode", "-Pentax:ImageTone", "-PictureStyle",
+    // The size of the frame (read level 6): the crop of ART and RawTherapee is in pixels, so a share needs it.
+    "-DefaultCropSize#", "-ExifImageWidth#", "-ExifImageHeight#", "-ImageWidth#", "-ImageHeight#",
 };
 
 // XMP tags of the library, read only when it is enabled. Explicit groups: without them "Title" or
@@ -81,6 +83,23 @@ std::optional<int> intVar(const json& o, const char* key) {
     const std::optional<double> n = numVar(o, key);
     if (!n || !std::isfinite(*n) || std::fabs(*n) > 2e9) return std::nullopt;
     return static_cast<int>(std::llround(*n));  // half away from zero, as the original
+}
+
+// The frame of the image: the default crop of a raw ("6000 4000"), else the EXIF size, else the size of the image. A size that is not
+// two positive numbers is not a size.
+void frameOf(const json& o, ExifRecord& r) {
+    const auto positive = [](std::optional<double> w, std::optional<double> h) { return w && h && std::isfinite(*w) && std::isfinite(*h) && *w > 0 && *h > 0; };
+    if (const auto it = o.find("DefaultCropSize"); it != o.end() && it->is_string()) {
+        const std::vector<std::string> v = text::split(text::trim(it->get<std::string>()), ' ');
+        if (v.size() == 2) {
+            const std::optional<double> w = text::toDouble(v[0]), h = text::toDouble(v[1]);
+            if (positive(w, h)) { r.frameWidth = w; r.frameHeight = h; return; }
+        }
+    }
+    for (const auto& names : {std::pair<const char*, const char*>{"ExifImageWidth", "ExifImageHeight"}, {"ImageWidth", "ImageHeight"}}) {
+        const std::optional<double> w = numVar(o, names.first), h = numVar(o, names.second);
+        if (positive(w, h)) { r.frameWidth = w; r.frameHeight = h; return; }
+    }
 }
 
 // What a tag holds, as a list of texts: one text, or a list. A number is written with 6 significant digits,
@@ -180,6 +199,7 @@ ExifRecord parseExifOutput(std::string_view input) {
     r.rating = intVar(o, "Rating");
     r.latitude = numVar(o, "GPSLatitude");
     r.longitude = numVar(o, "GPSLongitude");
+    frameOf(o, r);
     o.erase("SourceFile");
     r.rawJson = o.dump();
     return r;
@@ -278,6 +298,16 @@ void applyShootingExtras(Photo& p, std::string_view rawJson) {
     const std::optional<double> written = numVar(o, "FocalLengthIn35mmFormat");
     if (p.focalLength35.isKnown() && !(written && *written > 0) && numVar(o, "FocalLength35efl") && numVar(o, "ScaleFactor35efl"))
         p.focalBasis = std::max(p.focalBasis, 1);
+}
+
+std::optional<std::pair<double, double>> frameSize(std::string_view rawJson) {
+    if (rawJson.empty()) return std::nullopt;
+    const json o = json::parse(rawJson.begin(), rawJson.end(), nullptr, /*allow_exceptions=*/false);
+    if (!o.is_object()) return std::nullopt;
+    ExifRecord r;
+    frameOf(o, r);
+    if (!r.frameWidth || !r.frameHeight) return std::nullopt;
+    return std::make_pair(*r.frameWidth, *r.frameHeight);
 }
 
 void applyExif(Photo& p, const ExifRecord& r) {

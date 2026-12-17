@@ -229,10 +229,11 @@ void Catalog::writeLibrary(int fileId, const std::string& fingerprint, const Lib
         for (const auto& kv : v.sources) sources[kv.first] = kv.second;
         const int before = failures_;
         SILLAGE_RUN("INSERT INTO library_versions (file_id, version, is_copy, name, rating, rejected, labels, edited, title, "
-                    "description, creator, rights, sources, picked) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "description, creator, rights, sources, picked, crop_w, crop_h, crop_pixels) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     num(fileId), num(v.version), num(v.isCopy ? 1 : 0), optStr(v.name), optInt(v.rating), optBool(v.rejected),
                     num(v.labels), optBool(v.edited), optStr(v.title), optStr(v.description), optStr(v.creator), optStr(v.rights),
-                    Bind(sources.dump()), optBool(v.picked));
+                    Bind(sources.dump()), optBool(v.picked), v.crop ? optDbl(v.crop->w) : optDbl(std::nullopt),
+                    v.crop ? optDbl(v.crop->h) : optDbl(std::nullopt), v.crop ? num(v.crop->pixels ? 1 : 0) : Bind(nullptr));
         if (failures_ != before) continue;  // no row: the last row id would be that of an earlier version, and take its keywords
         const std::int64_t versionId = sqlite3_last_insert_rowid(db_.handle());
         for (const std::string& k : v.keywords)

@@ -58,6 +58,7 @@ endif()
 
 # The catalog database (morfPhoto schema 8): migrations, refusals, and the dataset read from a base.
 sillage_add_test(test_sqlite providers/test_sqlite.cpp sillage::sqlite)
+sillage_add_test(test_crop providers/test_crop.cpp sillage::sqlite)
 
 # Walking the watched folders: images, sidecar files, interruption, allowed roots, reachability.
 sillage_add_test(test_scanner providers/test_scanner.cpp sillage::fs)

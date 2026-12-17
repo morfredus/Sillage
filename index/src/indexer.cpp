@@ -400,7 +400,7 @@ std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::v
     std::vector<std::string> parts;
     for (const SidecarRef& s : refs) parts.push_back(s.name + "|" + std::to_string(s.size) + "|" + std::to_string(s.mtime));
     std::sort(parts.begin(), parts.end());
-    return detail::sha1Hex("lib3;" + text::join(providers, ',') + ";" + (preferred.empty() ? "newest" : "prefer:" + preferred) + ";" +
+    return detail::sha1Hex("lib4;" + text::join(providers, ',') + ";" + (preferred.empty() ? "newest" : "prefer:" + preferred) + ";" +
                            text::join(parts, ';'));
 }
 

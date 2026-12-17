@@ -105,6 +105,9 @@ struct Photo {
     // crop factor of the sensor), 2 estimated (from the focal length the lens declares, or from the crop factor of the camera seen on
     // its other photos). The higher one wins when a shot has both.
     int focalBasis = 0;
+    // The share of the frame the person's crop keeps in a development program (0 to 1, 1 = no crop): absent when no sidecar says (or a crop
+    // in pixels came with no frame size). Not the crop factor of the sensor, which `focalLength35` already holds.
+    Value<double> cropShare;
     Value<std::int32_t> folderId, rating, ratingMax, versions;
     // `developed`: a sidecar of a program that develops raw files exists (demosaiced); `edited`: the person changed settings.
     Value<bool> rejected, edited, editedAny, picked, developed;
@@ -130,6 +133,9 @@ struct Dataset {
     // Derived by build(), never set by a host: "prime" or "zoom", told from the focal lengths the lens was used at.
     DictColumn lensKind;
     Column<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude, exposureCompensation;
+    // The crop the person made (`Photo::cropShare`), and the focal lengths it really frames: the real one and the 35 mm equivalent times
+    // the zoom of the crop (1 / sqrt(share)). Derived by build(): a shot with no known crop keeps its focal length; one with no focal length has none.
+    Column<double> cropShare, focalEffective, focalEffective35;
     Column<std::int32_t> folderId, rating, ratingMax, versions;
     Column<std::int32_t> focalBasis;  // 0 written, 1 computed, 2 estimated (see `Photo::focalBasis`); `build()` adds the estimates
     Column<bool> rejected, edited, editedAny, picked, developed;

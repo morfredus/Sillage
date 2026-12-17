@@ -5,7 +5,24 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
-_Local test build: 0.15.0-test.8, no release._
+_Local test build: 0.15.0-test.9, no release._
+
+### Added
+
+- **The crop of a development is read from the sidecars** (first step of the focal length after the crop, asked on pixls.us): ART and
+  RawTherapee (`[Crop]`, in pixels), darktable (the last `crop` step of the history before `history_end`), DxO PhotoLab (`CropRect` of
+  `Settings.Overrides`) and Lightcraft (`crop.geometry.rect`). Each gives the share of the frame it keeps; a switched-off crop is a known
+  "no crop"; a real crop in one sidecar wins over a "no crop" in another. Checked on a shot cropped in the four programs (`ProviderRead.crop`,
+  `cropShare`, `cropZoom`).
+- **The focal length after the crop** is kept in the catalog and shown. Schema 10 (Sillage's own: it no longer follows morfPhoto) adds the crop
+  to each version of the library; the dataset loads it (a crop in pixels is turned into a share with the frame of the image) and derives the
+  focal lengths a shot really frames. The profile tells how many shots were cropped, the medians after the crop, and the real focal lengths by
+  range with the crop counted, only where a sidecar tells a crop; the comparison and the matrices get the dimension "Focal length (after crop)"
+  and two measures. A shot with no known crop keeps its real focal length. The API: `focal_length_effective`, `median_focal_length_effective`,
+  `median_focal_length_35_effective`, `crop_known`, `cropped`. Sidecars are read again once (the library digest changed), to find the crops. The comparison table of the profile gets the 35 mm equivalent after the crop (only when a column has cropped shots), the help explains it ("Focal length after the crop"), and a RAW whose own sidecars say nothing about the crop takes the one of its JPEG twin.
+- **The size of the frame is read** (read level 6) to turn the crop in pixels of ART and RawTherapee into a share: `DefaultCropSize` for
+  a raw (6000 x 4000 where `ImageWidth` says 6112 x 4064 with the margins of the sensor), else `ExifImageWidth`/`ExifImageHeight`, else
+  `ImageWidth`/`ImageHeight` (`ExifRecord.frameWidth`/`frameHeight`). Raising the read level makes the program offer to read the catalogs again.
 
 ### Fixed
 

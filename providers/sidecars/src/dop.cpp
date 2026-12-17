@@ -196,8 +196,28 @@ ProviderRead readSidecarDop(std::string_view bytes, int version) {
     // person changed from that preset under `Settings.Overrides`. An empty `Overrides` is a photo nobody touched, whatever
     // the rest of the file looks like. Without the table (another version of the format) the state stays unknown.
     const DopNode* settings = item.find("Settings");
-    if (const DopNode* overrides = settings ? settings->find("Overrides") : nullptr; overrides && overrides->kind == DopNode::Table)
-        r.edited = !overrides->children.empty();
+    const DopNode* overrides = settings ? settings->find("Overrides") : nullptr;
+    if (overrides && overrides->kind == DopNode::Table) r.edited = !overrides->children.empty();
+    // The crop: `CropRect = { x, y, w, h }`, fractions of the frame (not the four edges: checked on the ratio the file also holds,
+    // `CropRatio`). The person's crop is in `Overrides`; `Base` holds the preset's, normally the whole frame. A switched-off crop keeps all.
+    const DopNode* base = settings ? settings->find("Base") : nullptr;
+    for (const DopNode* table : {overrides, base}) {
+        if (!table || table->kind != DopNode::Table) continue;
+        if (const DopNode* active = table->find("CropActive"); active && active->kind == DopNode::Bool && !active->boolean) {
+            r.crop = CropKept{};
+            break;
+        }
+        const DopNode* rect = table->find("CropRect");
+        if (!rect || rect->kind != DopNode::Table || rect->children.size() != 4) continue;
+        double v[4];
+        bool numbers = true;
+        for (std::size_t i = 0; i < 4; ++i) {
+            numbers = numbers && rect->children[i].kind == DopNode::Number;
+            v[i] = rect->children[i].num;
+        }
+        if (numbers) r.crop = detail::cropOfEdges(v[0], v[1], v[0] + v[2], v[1] + v[3]);
+        break;
+    }
     return r;
 }
 

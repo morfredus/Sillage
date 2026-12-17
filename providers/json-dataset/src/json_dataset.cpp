@@ -24,7 +24,7 @@ const char* const kKnownColumns[] = {
     "iso", "shutter_speed_s", "folder_id", "context", "subject", "fingerprint", "rating",
     "rejected", "edited", "edited_any", "picked", "developed", "rating_max", "versions", "color_labels",
     "source", "keywords", "latitude", "longitude", "gps_source", "exposure_program", "picture_style", "file_kind",
-    "exposure_compensation", "make"};
+    "exposure_compensation", "make", "crop_share"};
 
 bool isKnownColumn(const std::string& name) {
     for (const char* k : kKnownColumns) {
@@ -270,6 +270,7 @@ void importInto(std::string_view text, ImportResult& r) {
     const json* cCompensation = column("exposure_compensation");
     const json* cFocal = column("focal_length");
     const json* cFocal35 = column("focal_length_35mm");
+    const json* cCropShare = column("crop_share");
     const json* cAperture = column("aperture");
     const json* cIso = column("iso");
     const json* cShutter = column("shutter_speed_s");
@@ -320,6 +321,7 @@ void importInto(std::string_view text, ImportResult& r) {
         p.exposureCompensation = readDouble(element(cCompensation, i));
         p.focalLength = readDouble(element(cFocal, i));
         p.focalLength35 = readDouble(element(cFocal35, i));
+        p.cropShare = readDouble(element(cCropShare, i));
         p.aperture = readDouble(element(cAperture, i));
         p.iso = readDouble(element(cIso, i));
         p.shutterSpeedS = readDouble(element(cShutter, i));

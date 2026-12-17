@@ -26,7 +26,9 @@ enum class Dim {
 };
 
 // What a photo can be measured or bucketed by (real numbers).
-enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation };
+// `FocalLengthEffective`: the real focal length times the zoom of the crop the person made in a development program (a shot with no known
+// crop keeps its real focal length).
+enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation, FocalLengthEffective };
 
 // A bucket of values, both ends included.
 struct Range {
@@ -106,6 +108,8 @@ enum class Measure {
     MedianIso,
     MedianShutterSpeed,   // seconds
     MedianFocalLength35,  // mm, 35 mm equivalent
+    MedianFocalLengthEffective,    // mm, real, after the crop the person made
+    MedianFocalLength35Effective,  // mm, 35 mm equivalent, after the crop the person made
     MedianExposureCompensation,  // EV
     AverageRating,        // over the rated photos
     EditedRate,           // 0..1, over the photos where the edited state is known
@@ -236,6 +240,11 @@ struct Profile {
     std::size_t shots = 0;
     Stat developed, edited, rejected, picked, rating;  // development habits
     Stat focalLength, focalLength35, aperture, shutterSpeed, iso, exposureCompensation;  // medians
+    // After the crop the person made in a development program: the same two medians, and the real focal lengths by range, with the crop
+    // counted. `cropKnown`: shots whose crop state is known (a sidecar says); `cropped`: of those, the ones that keep less than the frame.
+    Stat focalLengthEffective, focalLength35Effective;
+    Counts focalLengthsEffective;
+    std::size_t cropKnown = 0, cropped = 0;
     std::vector<CountRow> topFocalLengths35;  // whole millimetres, 35 mm equivalent, at most 5
     Counts focalLengths, apertures, shutterSpeeds, isos, compensations;  // default buckets, empty ones left out
     Counts exposureProgram, lensKind, fileKind, pictureStyle;

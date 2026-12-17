@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 //
-// The catalog database. The schema is morfPhoto's, version 8 (`PRAGMA user_version`), so the two
-// programs can share a base. Opening for reading never modifies the file.
+// The catalog database. The schema started as morfPhoto's (versions 1 to 9); from version 10 it is Sillage's own and morfPhoto does not
+// follow it (`PRAGMA user_version`). Opening for reading never modifies the file.
 #pragma once
 
 #include <memory>
@@ -13,7 +13,7 @@ struct sqlite3;
 
 namespace sillage {
 
-inline constexpr int kSchemaVersion = 9;
+inline constexpr int kSchemaVersion = 10;
 
 class Database {
 public:

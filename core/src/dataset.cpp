@@ -91,6 +91,10 @@ void DatasetBuilder::add(const Photo& p) {
     d.focalLength.push(positive(p.focalLength));
     d.focalLength35.push(positive(p.focalLength35));
     d.focalBasis.push(Value<std::int32_t>::known(p.focalBasis));
+    // A share outside 0 to 1 is no crop this engine can use.
+    d.cropShare.push(p.cropShare.isKnown() && !(p.cropShare.value > 0 && p.cropShare.value <= 1) ? Value<double>::unusable() : p.cropShare);
+    d.focalEffective.push(Value<double>::absent());    // filled by build()
+    d.focalEffective35.push(Value<double>::absent());
     d.aperture.push(positive(p.aperture));
     d.iso.push(positive(p.iso));
     d.shutterSpeedS.push(positive(p.shutterSpeedS));
@@ -186,8 +190,21 @@ void deriveCropEstimates(Dataset& d) {
 
 }  // namespace
 
+// The focal lengths a shot really frames once the person's crop is applied: the real one and the 35 mm equivalent, times the zoom of the
+// crop. Made after the estimates, so an estimated equivalent is zoomed too.
+void deriveEffectiveFocal(Dataset& d) {
+    for (std::size_t i = 0; i < d.focalLength.size(); ++i) {
+        const double zoom = d.cropShare.known(i) ? 1.0 / std::sqrt(d.cropShare.value(i)) : 1.0;
+        if (d.focalLength.known(i)) d.focalEffective.set(i, Value<double>::known(d.focalLength.value(i) * zoom));
+        else d.focalEffective.set(i, Value<double>{d.focalLength.state(i), 0.0});
+        if (d.focalLength35.known(i)) d.focalEffective35.set(i, Value<double>::known(d.focalLength35.value(i) * zoom));
+        else d.focalEffective35.set(i, Value<double>{d.focalLength35.state(i), 0.0});
+    }
+}
+
 DatasetPtr DatasetBuilder::build() {
     deriveCropEstimates(*data_);
+    deriveEffectiveFocal(*data_);
     deriveLensKind(*data_);
     DatasetPtr result(data_.release());
     data_ = std::make_unique<Dataset>();

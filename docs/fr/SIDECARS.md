@@ -85,3 +85,20 @@ valeurs connues : aucun des deux états n'est compté comme zéro.
 compare au lecteur d'origine de morfPhoto (Qt) sur une vraie bibliothèque : les deux lisent tous les sidecars
 des mêmes dossiers et leurs résultats sont comparés image par image (sidecars trouvés, lisibles ou non,
 versions fusionnées, sources, position).
+
+## Le recadrage
+
+Quatre des fournisseurs disent aussi le recadrage fait par la personne, sous la forme de la **part du cadre qu'il garde** (1 = pas de
+recadrage). Le moteur ne le range pas encore dans le catalogue ; les lecteurs et la fusion sont là (`ProviderRead.crop`, `cropShare`,
+`cropZoom`).
+
+| Fournisseur | Où | Notes |
+|---|---|---|
+| `art`, `rawtherapee` | `[Crop]` : `Enabled`, `W`, `H` | pixels de l'image traitée : il faut donc la taille entière du cadre pour en faire une part (le cadre d'ART pour un raw de 6000 x 4000 est 6012 x 4016 : l'écart est sous 1 %). `Enabled=false` est un « pas de recadrage » connu même s'il reste des nombres |
+| `darktable` | `darktable:history`, étape `crop`, 24 octets hexadécimaux | quatre flottants petit-boutistes : bords gauche, haut, **droit**, **bas**. La dernière étape `crop` active avant `history_end` compte ; un historique sans étape `crop` est « pas de recadrage » ; un bloc compressé n'est pas lu |
+| `dxo` | `Settings.Overrides.CropRect = { x, y, l, h }` | fractions du cadre (pas quatre bords). Sans recadrage dans `Overrides`, celui du préréglage (`Base`), normalement le cadre entier ; `CropActive = false` est « pas de recadrage » |
+| `lightcraft` | `lc:settings`, `crop.geometry.rect` | `x0`, `y0`, `x1`, `y1`, fractions du cadre |
+
+Le zoom d'un recadrage vaut `1 / racine(part)` : exact quand le recadrage garde le format, un compromis quand il le change. DigiKam recadre dans
+un nouveau fichier (son historique est dans ce fichier, pas dans un sidecar : pas encore lu) et Luminar n'écrit aucun sidecar
+pour un recadrage : rien n'est connu pour leurs photos.
