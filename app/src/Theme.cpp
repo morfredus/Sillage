@@ -38,7 +38,7 @@ QPalette lightPalette() {
 }
 
 QPalette darkPalette() {
-    const QColor window(45, 45, 48), base(30, 30, 32), text(235, 235, 235), dim(127, 127, 127);
+    const QColor window(45, 45, 48), base(30, 30, 32), text(235, 235, 235), dim(127, 127, 127), hint(160, 160, 165);
     QPalette p;
     p.setColor(QPalette::Window, window);
     p.setColor(QPalette::WindowText, text);
@@ -53,7 +53,7 @@ QPalette darkPalette() {
     p.setColor(QPalette::Link, QColor(90, 160, 240));
     p.setColor(QPalette::Highlight, QColor(42, 130, 218));
     p.setColor(QPalette::HighlightedText, Qt::white);
-    p.setColor(QPalette::PlaceholderText, dim);
+    p.setColor(QPalette::PlaceholderText, hint);
     p.setColor(QPalette::Disabled, QPalette::Text, dim);
     p.setColor(QPalette::Disabled, QPalette::ButtonText, dim);
     p.setColor(QPalette::Disabled, QPalette::WindowText, dim);
@@ -68,6 +68,20 @@ public:
     explicit DarkStyle(const QString& base = QStringLiteral("Fusion")) : QProxyStyle(base) { setObjectName(QStringLiteral("sillage-dark")); }
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter, const QWidget* widget) const override {
+        if (element == PE_PanelLineEdit) {  // Fusion's edge is lost on a dark window: a search box must show where it is
+            QProxyStyle::drawPrimitive(element, option, painter, widget);
+            if (const auto* frame = qstyleoption_cast<const QStyleOptionFrame*>(option); frame && frame->lineWidth > 0) {
+                QColor edge = option->palette.color(QPalette::WindowText);
+                edge.setAlpha(option->state & State_HasFocus ? 255 : 130);
+                painter->save();
+                painter->setRenderHint(QPainter::Antialiasing);
+                painter->setPen(QPen(option->state & State_HasFocus ? option->palette.color(QPalette::Highlight) : edge, 1.2));
+                painter->setBrush(Qt::NoBrush);
+                painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+                painter->restore();
+            }
+            return;
+        }
         if (element != PE_IndicatorCheckBox && element != PE_IndicatorItemViewItemCheck) {
             QProxyStyle::drawPrimitive(element, option, painter, widget);
             return;

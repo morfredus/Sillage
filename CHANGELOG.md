@@ -5,11 +5,11 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
-_Local test build: 0.15.0-test.7, no release._
+_Local test build: 0.15.0-test.8, no release._
 
 ### Fixed
 
-- **Check boxes in a dark system theme** (Flatpak, dark Linux themes) were dark on dark: the readable box of the dark theme is now also used when the system palette is dark. The About window opens tall enough to show all its text, without a scroll bar.
+- **Check boxes in a dark system theme** (Flatpak, dark Linux themes) were dark on dark: the readable box of the dark theme is now also used when the system palette is dark. Search boxes get a visible edge and a lighter placeholder in the dark theme. The About window opens tall enough to show all its text, without a scroll bar.
 
 - **The 35 mm focal length of Olympus raws**: an Olympus raw does not write it, so the "35 mm equivalent" figures (profile,
   focal lengths by lens and camera) counted only the JPEG twins. ExifTool's computed value (`FocalLength35efl`) is now used when
