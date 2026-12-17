@@ -650,6 +650,46 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
         <translation>Plus tard</translation>
     </message>
     <message>
+        <source>Update in place</source>
+        <translation>Mettre à jour sur place</translation>
+    </message>
+    <message>
+        <source>AppImageUpdate (%1) fetches only what changed. The new file is not checked here: the checksums and signatures are on the release page.</source>
+        <translation>AppImageUpdate (%1) ne télécharge que ce qui a changé. Le nouveau fichier n'est pas vérifié ici : les sommes de contrôle et les signatures sont sur la page de la version.</translation>
+    </message>
+    <message>
+        <source>Updating the AppImage: only what changed is fetched...</source>
+        <translation>Mise à jour de l'AppImage : seul ce qui a changé est téléchargé...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>It took too long and was stopped.</source>
+        <translation>Cela a pris trop de temps et a été arrêté.</translation>
+    </message>
+    <message>
+        <source>The update could not be run:
+%1</source>
+        <translation>La mise à jour n'a pas pu être lancée :
+%1</translation>
+    </message>
+    <message>
+        <source>AppImageUpdate has finished. The new file is next to this one: close Sillage and start it to use the new version.
+
+%1</source>
+        <translation>AppImageUpdate a terminé. Le nouveau fichier est à côté de celui-ci : ferme Sillage et lance-le pour utiliser la nouvelle version.
+
+%1</translation>
+    </message>
+    <message>
+        <source>The update did not succeed:
+%1</source>
+        <translation>La mise à jour n'a pas abouti :
+%1</translation>
+    </message>
+    <message>
         <source>
 The Linux packages are signed: the signature and the checksums are on the release page.</source>
         <translation>
@@ -1875,6 +1915,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>JPEG twin of a RAW</source>
         <translation>JPEG jumeau d'un RAW</translation>
+    </message>
+    <message>
+        <source>Copy saved by an editor</source>
+        <translation>Copie enregistrée par un éditeur</translation>
     </message>
     <message>
         <source>Prime lens</source>

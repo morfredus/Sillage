@@ -20,7 +20,7 @@ enum class Dim {
     Keyword,     // same
     ExposureProgram,  // manual, program, aperture_priority, shutter_priority, creative, action, portrait, landscape
     PictureStyle,     // the camera's own style or film simulation, as it names it
-    FileKind,         // raw, jpeg, raw+jpeg (a raw with its jpeg twin), jpeg_of_pair (the twin itself)
+    FileKind,         // raw, jpeg, raw+jpeg (a raw with its jpeg twin), jpeg_of_pair (the twin itself), derived (a copy an editor saved)
     LensKind,         // prime or zoom, told by the engine from the focal lengths the lens was used at
     Make              // the make of the camera ("Nikon", "Fujifilm"): the camera stays the model
 };
@@ -174,7 +174,7 @@ Summary summarize(const Dataset& data, const Selection& selection);
 // or zoom, raw or jpeg, which picture style, and how much of it they develop afterwards. One pass, the same counting
 // as everywhere else, every number with the denominator it stands on.
 //
-// A raw and its jpeg twin are one shot: the twin (file kind "jpeg_of_pair") is left out of every number here, so a
+// A raw and its jpeg twin are one shot: the twin (file kind "jpeg_of_pair"), like a copy digiKam saved ("derived"), is left out of every number here, so a
 // shot is never counted twice. `photos` is the size of the selection, `shots` what is left.
 struct CameraStyles {
     std::string camera;

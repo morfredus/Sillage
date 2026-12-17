@@ -5,7 +5,7 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
-_Local test build: 0.15.0-test.9, no release._
+_Local test build: 0.15.0-test.10, no release._
 
 ### Added
 
@@ -20,6 +20,21 @@ _Local test build: 0.15.0-test.9, no release._
   range with the crop counted, only where a sidecar tells a crop; the comparison and the matrices get the dimension "Focal length (after crop)"
   and two measures. A shot with no known crop keeps its real focal length. The API: `focal_length_effective`, `median_focal_length_effective`,
   `median_focal_length_35_effective`, `crop_known`, `cropped`. Sidecars are read again once (the library digest changed), to find the crops. The comparison table of the profile gets the 35 mm equivalent after the crop (only when a column has cropped shots), the help explains it ("Focal length after the crop"), and a RAW whose own sidecars say nothing about the crop takes the one of its JPEG twin.
+- **Update in place for the AppImage** (Linux): when Sillage runs from an AppImage and `appimageupdatetool` (the command line of AppImageUpdate,
+  or its AppImage) is on the machine, the new-version window gets an "Update in place" button next to the browser ones. The tool reads the
+  update information embedded in the AppImage (`gh-releases-zsync`, latest release not marked "pre-release") and fetches only what changed; the
+  new file is written next to the current one, and the program says how it went. Sillage does not speak zsync itself, nothing is downloaded
+  without the tool, the file is not checked by Sillage, and without the tool the window is what it was. Tested with a script that stands for the
+  tool (found in the folders given, run with the environment of the AppImage taken out, an exit code, a missing tool, a time-out); not tried
+  with the real AppImageUpdate.
+- **The crop made in digiKam is read** (read level 7). Its image editor never changes a file: it saves a new one ("name_v1.JPG") and
+  writes what it did in its XMP, `digiKam:ImageHistory`, with the file it started from and the filters in order (`digikam:RatioCrop` and
+  `digikam:Crop`: `x`, `y`, `width`, `height` in pixels). The crop is the original's: its share is that of the last crop over the frame
+  of the original (its raw tags). The saved file is a copy of a shot already in the library, so its file kind is the new "derived" ("Copy saved
+  by an editor") and the profile leaves it out like the JPEG twin of a RAW; a RAW takes the crop made on its JPEG twin. Nothing is guessed:
+  an original that is not in the library, a crop that does not fit its frame, or a resize or a free rotation before the crop gives no share.
+  The absolute path the history holds is never kept (only the name of the original). Checked on the shot of `01-Test-Sillage` cropped to
+  4452 x 3339 in digiKam: the original takes a share of 0.62 and the shot is counted once.
 - **The size of the frame is read** (read level 6) to turn the crop in pixels of ART and RawTherapee into a share: `DefaultCropSize` for
   a raw (6000 x 4000 where `ImageWidth` says 6112 x 4064 with the margins of the sensor), else `ExifImageWidth`/`ExifImageHeight`, else
   `ImageWidth`/`ImageHeight` (`ExifRecord.frameWidth`/`frameHeight`). Raising the read level makes the program offer to read the catalogs again.

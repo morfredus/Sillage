@@ -49,16 +49,17 @@ Dans l'ordre annoncé au forum, sans dates :
      1,29) et `CropAuto = false`. `Settings.Base` porte `0 0 1 1` avec `CropAuto = true` : pas de recadrage. Pas de taille d'image
      à connaître.
    - **Lightcraft** : fait par l'essai (`crop.geometry.rect`, `x0 y0 x1 y1` ; le `.xmp` est écrit une fois son option active).
-   - **DigiKam** : pas dans le sidecar. Son `.DNG.xmp` n'a aucun recadrage : l'éditeur d'images recadre de façon **destructive** et
-     enregistre un nouveau fichier (`Crop DigiKam_v1.JPG`, 4452 x 3339, avec l'EXIF de la prise de vue inchangé : toujours 18,3 mm).
-     Le recadrage est dans le XMP **embarqué** de ce nouveau fichier, `digiKam:ImageHistory` (un document XML) : un filtre
-     `digikam:RatioCrop` avec `x`, `y`, `width`, `height` en pixels (ici 682, 347, 4452, 3339), après un filtre `digikam:RawConverter`,
-     et une entrée `type="original"` qui nomme le fichier source. Pour le lire : ajouter `XMP-digiKam:ImageHistory` à la passe
-     ExifTool (une nouvelle balise, donc un nouveau niveau de lecture), puis la part demande le cadre sur lequel le recadrage a été fait,
-     que l'historique ne dit pas (environ 6000 x 4000 ici : la taille de l'original, ou la taille en pixels d'un fichier dont
-     l'historique n'a pas de recadrage). Pièges : le nouveau fichier est une **seconde photo** dans la photothèque (à replier sur son
-     original, comme les jumeaux raw + JPEG), un filtre de redimensionnement ultérieur change les pixels mais pas la part, et
-     l'historique porte le chemin absolu de l'original (à ne jamais garder).
+   - **DigiKam** : fait par le test (2026-12-17, niveau de lecture 7). Pas dans le sidecar : son `.DNG.xmp` n'a aucun recadrage, l'éditeur
+     d'images recadre de façon **destructive** et enregistre un nouveau fichier (`Crop DigiKam_v1.JPG`, 4452 x 3339, EXIF inchangé :
+     toujours 18,3 mm). Le recadrage est dans le XMP **embarqué** de ce fichier, `digiKam:ImageHistory` (XML) : un filtre
+     `digikam:RatioCrop` (`x`, `y`, `width`, `height` en pixels : 682, 347, 4452, 3339) après un filtre `digikam:RawConverter`, et une entrée
+     `type="original"` qui nomme le fichier source (avec son chemin absolu, jamais gardé). Lu avec `XMP-digiKam:ImageHistory` ; la part est
+     celle du dernier recadrage sur le cadre de l'**original** (l'historique ne le dit pas : le cadre qu'ExifTool donne de l'original dans la
+     photothèque), le recadrage du fichier enregistré est donné à l'original, et le fichier est « derived » (écarté du profil, comme
+     un JPEG jumeau). Inconnu quand l'original n'est pas dans la photothèque, que le recadrage ne tient pas dans son cadre, ou qu'un
+     redimensionnement ou une rotation libre précède le recadrage. Non vérifié : d'autres filtres de digiKam qui changent le cadre (seuls
+     `Crop` et `RatioCrop` vus), et la taille exacte du cadre de sa conversion du raw (6000 x 4000 supposé, d'après `DefaultCropSize` : une
+     part au pire 3 % à côté contre 6112 x 4064).
    - **Luminar** : pas de sidecar, le recadrage est dans son propre catalogue : illisible, à dire dans l'aide.
    - L'EXIF de tous les fichiers dit aussi `Crop: Off` (balise `XMP-grkit`, écrite par l'appareil) : c'est le mode de recadrage
      de l'appareil, pas celui de la personne.
@@ -72,7 +73,7 @@ Dans l'ordre annoncé au forum, sans dates :
    Fait le même jour : la colonne dans le jeu de données, le catalogue (schéma 10, plus partagé avec morfPhoto), l'API, la page Profil
    (les médianes effectives et les focales par plage, à côté des réelles, seulement là où un recadrage est connu). Puis le tableau de comparaison du profil, la page d'aide et la paire raw + JPEG (le RAW reprend le recadrage de son
    jumeau JPEG). Reste : un interrupteur réelle / effective dans les autres graphiques (la dimension est là, les graphiques des onglets Comptes et
-   Matrice peuvent la choisir), la règle pour un recadrage qui change le format (la surface pour l'instant), DigiKam. Ensuite demander ses propres sidecars à la personne de pixls.us.
+   Matrice peuvent la choisir), la règle pour un recadrage qui change le format (la surface pour l'instant). Fait ensuite : DigiKam (niveau de lecture 7). Ensuite demander ses propres sidecars à la personne de pixls.us.
 
 ## Vocabulaire des catalogueurs
 

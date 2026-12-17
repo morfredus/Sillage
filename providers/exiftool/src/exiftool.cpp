@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 #include "sillage/datetime.h"
@@ -36,6 +38,8 @@ const char* const kTags[] = {
     "-Panasonic:PhotoStyle", "-Olympus:PictureMode", "-Pentax:ImageTone", "-PictureStyle",
     // The size of the frame (read level 6): the crop of ART and RawTherapee is in pixels, so a share needs it.
     "-DefaultCropSize#", "-ExifImageWidth#", "-ExifImageHeight#", "-ImageWidth#", "-ImageHeight#",
+    // What digiKam did to the file (read level 7): the crop is in this history, in the file it saved, not in a sidecar.
+    "-XMP-digiKam:ImageHistory",
 };
 
 // XMP tags of the library, read only when it is enabled. Explicit groups: without them "Title" or
@@ -100,6 +104,90 @@ void frameOf(const json& o, ExifRecord& r) {
         const std::optional<double> w = numVar(o, names.first), h = numVar(o, names.second);
         if (positive(w, h)) { r.frameWidth = w; r.frameHeight = h; return; }
     }
+}
+
+// digiKam's image editor saves a new file and writes what it did in `digiKam:ImageHistory`, an XML document: the file it started from (type
+// "original", with its absolute path, which is dropped here) and the filters applied, in order, each with its parameters. Keeps in the raw tags
+// the name of the original and the crop (`DigiKamOriginal`, `DigiKamCrop`: x y width height of the first crop and width height the last one
+// left). A filter that changes the frame before the last crop (a resize, a free rotation, a perspective...) makes the pixels of the crop mean
+// nothing against the frame of the original: no crop is kept then.
+std::string xmlAttribute(const std::string& element, const std::string& name) {
+    const std::string key = name + "=\"";
+    for (std::size_t from = 0;;) {
+        const std::size_t at = element.find(key, from);
+        if (at == std::string::npos) return std::string();
+        if (at > 0 && element[at - 1] != ' ' && element[at - 1] != '\n' && element[at - 1] != '\t') { from = at + 1; continue; }
+        const std::size_t begin = at + key.size(), end = element.find('"', begin);
+        if (end == std::string::npos) return std::string();
+        std::string v = element.substr(begin, end - begin);
+        for (const auto& entity : {std::pair<const char*, char>{"&lt;", '<'}, {"&gt;", '>'}, {"&quot;", '"'}, {"&apos;", '\''}, {"&amp;", '&'}})
+            for (std::size_t p = 0; (p = v.find(entity.first, p)) != std::string::npos; ++p) v.replace(p, std::string(entity.first).size(), 1, entity.second);
+        return v;
+    }
+}
+
+void foldDigiKamHistory(json& o) {
+    const auto it = o.find("ImageHistory");
+    if (it == o.end()) return;
+    const std::string xml = it->is_string() ? it->get<std::string>() : std::string();
+    o.erase(it);  // the absolute path of the original is in it
+    if (xml.empty() || xml.size() > (1u << 20)) return;
+    std::string original;
+    bool inOriginal = false;
+    struct Filter {
+        std::string name;
+        std::map<std::string, double> params;
+    };
+    std::vector<Filter> filters;
+    for (std::size_t pos = 0; (pos = xml.find('<', pos)) != std::string::npos;) {
+        const std::size_t end = xml.find('>', pos);
+        if (end == std::string::npos) break;
+        const std::string element = xml.substr(pos + 1, end - pos - 1);
+        pos = end + 1;
+        if (element.empty() || element[0] == '/' || element[0] == '?' || element[0] == '!') continue;
+        const std::string tag = element.substr(0, element.find_first_of(" \t\n/"));
+        if (tag == "file") {
+            inOriginal = xmlAttribute(element, "type") == "original";
+        } else if (tag == "fileParams" && inOriginal && original.empty()) {
+            original = xmlAttribute(element, "fileName");
+            const std::size_t slash = original.find_last_of("/\\");
+            if (slash != std::string::npos) original.erase(0, slash + 1);  // a name only
+        } else if (tag == "filter") {
+            filters.push_back({xmlAttribute(element, "filterName"), {}});
+        } else if (tag == "param" && !filters.empty()) {
+            if (const std::optional<double> v = text::toDouble(xmlAttribute(element, "value")))
+                filters.back().params[xmlAttribute(element, "name")] = *v;
+        }
+    }
+    if (original.empty()) return;
+    o["DigiKamOriginal"] = original;
+    const auto lowered = [](std::string s) {
+        for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    int first = -1, last = -1, breaker = -1;  // the first and last crop, the first filter that changes the frame
+    for (std::size_t i = 0; i < filters.size(); ++i) {
+        const std::string name = lowered(filters[i].name);
+        if (name.find("crop") != std::string::npos) {
+            if (first < 0) first = static_cast<int>(i);
+            last = static_cast<int>(i);
+        } else if (name.find("resize") != std::string::npos || name.find("freerotation") != std::string::npos ||
+                   name.find("perspective") != std::string::npos || name.find("shear") != std::string::npos ||
+                   name.find("rescale") != std::string::npos || name.find("distortion") != std::string::npos) {
+            if (breaker < 0) breaker = static_cast<int>(i);
+        }
+    }
+    if (first < 0 || (breaker >= 0 && breaker < last)) return;  // no crop, or the frame changed before the last one
+    const auto numbers = [&filters](int i, std::array<double, 4>& v) {
+        const auto& p = filters[static_cast<std::size_t>(i)].params;
+        const auto x = p.find("x"), y = p.find("y"), w = p.find("width"), h = p.find("height");
+        if (x == p.end() || y == p.end() || w == p.end() || h == p.end()) return false;
+        v = {x->second, y->second, w->second, h->second};
+        return x->second >= 0 && y->second >= 0 && w->second > 0 && h->second > 0 && w->second < 1e6 && h->second < 1e6 && x->second < 1e6 && y->second < 1e6;
+    };
+    std::array<double, 4> a{}, b{};
+    if (!numbers(first, a) || !numbers(last, b)) return;
+    o["DigiKamCrop"] = json::array({a[0], a[1], a[2], a[3], b[2], b[3]});
 }
 
 // What a tag holds, as a list of texts: one text, or a list. A number is written with 6 significant digits,
@@ -200,6 +288,7 @@ ExifRecord parseExifOutput(std::string_view input) {
     r.latitude = numVar(o, "GPSLatitude");
     r.longitude = numVar(o, "GPSLongitude");
     frameOf(o, r);
+    foldDigiKamHistory(o);
     o.erase("SourceFile");
     r.rawJson = o.dump();
     return r;
@@ -308,6 +397,29 @@ std::optional<std::pair<double, double>> frameSize(std::string_view rawJson) {
     frameOf(o, r);
     if (!r.frameWidth || !r.frameHeight) return std::nullopt;
     return std::make_pair(*r.frameWidth, *r.frameHeight);
+}
+
+std::optional<DigiKamHistory> digikamHistory(std::string_view rawJson) {
+    if (rawJson.empty()) return std::nullopt;
+    const json o = json::parse(rawJson.begin(), rawJson.end(), nullptr, /*allow_exceptions=*/false);
+    if (!o.is_object()) return std::nullopt;
+    const auto name = o.find("DigiKamOriginal");
+    if (name == o.end() || !name->is_string() || name->get<std::string>().empty()) return std::nullopt;
+    DigiKamHistory h;
+    h.original = name->get<std::string>();
+    if (const auto c = o.find("DigiKamCrop"); c != o.end() && c->is_array() && c->size() == 6) {
+        std::array<double, 6> v{};
+        bool ok = true;
+        for (std::size_t i = 0; i < 6; ++i) {
+            ok = ok && (*c)[i].is_number();
+            if ((*c)[i].is_number()) v[i] = (*c)[i].get<double>();
+        }
+        if (ok && v[2] > 0 && v[3] > 0 && v[4] > 0 && v[5] > 0) {
+            h.crop = std::array<double, 4>{v[0], v[1], v[2], v[3]};
+            h.size = std::make_pair(v[4], v[5]);
+        }
+    }
+    return h;
 }
 
 void applyExif(Photo& p, const ExifRecord& r) {

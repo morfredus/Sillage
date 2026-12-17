@@ -252,6 +252,7 @@ QString keyLabel(const std::string& key) {
         {"jpeg", QT_TRANSLATE_NOOP("Labels", "JPEG only")},
         {"raw+jpeg", QT_TRANSLATE_NOOP("Labels", "RAW + JPEG")},
         {"jpeg_of_pair", QT_TRANSLATE_NOOP("Labels", "JPEG twin of a RAW")},
+        {"derived", QT_TRANSLATE_NOOP("Labels", "Copy saved by an editor")},
         {"prime", QT_TRANSLATE_NOOP("Labels", "Prime lens")},
         {"zoom", QT_TRANSLATE_NOOP("Labels", "Zoom lens")},
     };

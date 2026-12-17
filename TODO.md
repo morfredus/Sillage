@@ -47,15 +47,16 @@ In the order told to the forum, no dates:
      on the ratio: `0.319 0 0.665 1` with `CropRatio = 1` gives a square on a 6000 x 4000 frame; `0 0 0.861 1` with 1.294 gives
      1.29) and `CropAuto = false`. `Settings.Base` holds `0 0 1 1` with `CropAuto = true`: no crop. No image size needed.
    - **Lightcraft**: done by the test (`crop.geometry.rect`, `x0 y0 x1 y1`; the `.xmp` is written once its option is on).
-   - **DigiKam**: not in the sidecar. Its `.DNG.xmp` has no crop: the Image Editor crops **destructively** and saves a new file
-     (`Crop DigiKam_v1.JPG`, 4452 x 3339, with the EXIF of the shot unchanged: still 18.3 mm). The crop is in the **embedded** XMP of
-     that new file, `digiKam:ImageHistory` (an XML document): a `digikam:RatioCrop` filter with `x`, `y`, `width`, `height` in pixels
-     (here 682, 347, 4452, 3339), after a `digikam:RawConverter` filter, and a `type="original"` entry that names the source file. To
-     read it: add `XMP-digiKam:ImageHistory` to the ExifTool pass (a new tag, so a new read level), then the share needs the frame the
-     crop was made on, which the history does not say (about 6000 x 4000 here: the size of the original, or the pixel size of a
-     file whose history has no crop). Traps: the new file is a **second photo** in the library (to fold with its original, as raw +
-     JPEG twins are), a later resize filter changes the pixels but not the share, and the history holds the absolute path of the
-     original (never to keep).
+   - **DigiKam**: done by the test (2026-12-17, read level 7). Not in the sidecar: its `.DNG.xmp` has no crop, the Image Editor crops
+     **destructively** and saves a new file (`Crop DigiKam_v1.JPG`, 4452 x 3339, EXIF unchanged: still 18.3 mm). The crop is in the
+     **embedded** XMP of that file, `digiKam:ImageHistory` (XML): a `digikam:RatioCrop` filter (`x`, `y`, `width`, `height` in pixels:
+     682, 347, 4452, 3339) after a `digikam:RawConverter` one, and a `type="original"` entry that names the source file (with its
+     absolute path, never kept). Read with `XMP-digiKam:ImageHistory`; the share is the last crop over the frame of the **original** (the
+     history does not say it: ExifTool's frame of the original in the library), the crop of the saved file is given to the original,
+     and the file is "derived" (left out of the profile, like a JPEG twin). Unknown when the original is not in the library, the crop does not
+     fit its frame, or a resize or a free rotation comes before the crop. Not verified: other filters of digiKam that change the frame (only
+     `Crop`/`RatioCrop` seen), and the exact size of the frame its raw conversion uses (6000 x 4000 assumed, from `DefaultCropSize`: a share
+     3% off at worst against 6112 x 4064).
    - **Luminar**: no sidecar, the crop is in its own catalog: not readable, to say in the help.
    - The EXIF of every file also says `Crop: Off` (tag `XMP-grkit`, written by the camera): it is the camera's own crop mode,
      not the person's crop.
@@ -67,7 +68,7 @@ In the order told to the forum, no dates:
    `ImageWidth`, read level 6; the frame of a DNG at 6000 x 4000 against ART's 6012 x 4016 gives a share 0.6% off). Done the same day: the column in the dataset, the catalog (schema 10, no longer shared with morfPhoto), the API, the profile page
    (the effective medians and the focal lengths by range, side by side with the real ones, only where a crop is known). Then the comparison table of the profile, the help page and the raw + JPEG pair (the RAW takes the crop of its
    JPEG twin). Left: a real / effective switch in the other charts (the dimension is there, the charts of the Counts and Matrix tabs can pick it), the rule for a
-   crop that changes the ratio (area for now), DigiKam. Then ask the person on pixls.us for his own sidecars.
+   crop that changes the ratio (area for now). Done after that: DigiKam (read level 7). Then ask the person on pixls.us for his own sidecars.
 
 ## Vocabulary of the cataloguers
 

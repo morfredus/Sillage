@@ -100,5 +100,10 @@ recadrage). Le moteur ne le range pas encore dans le catalogue ; les lecteurs et
 | `lightcraft` | `lc:settings`, `crop.geometry.rect` | `x0`, `y0`, `x1`, `y1`, fractions du cadre |
 
 Le zoom d'un recadrage vaut `1 / racine(part)` : exact quand le recadrage garde le format, un compromis quand il le change. DigiKam recadre dans
-un nouveau fichier (son historique est dans ce fichier, pas dans un sidecar : pas encore lu) et Luminar n'écrit aucun sidecar
-pour un recadrage : rien n'est connu pour leurs photos.
+un nouveau fichier, pas dans un sidecar : l'historique qu'il écrit dans le XMP de ce fichier (`digiKam:ImageHistory`, niveau de
+lecture 7) porte le recadrage en pixels de l'image qu'il a recadrée et nomme l'original. Le fichier enregistré est une copie
+(« derived ») d'une prise de vue de la photothèque : écarté du profil, et son recadrage devient celui de l'original, sur le cadre de
+l'original (pas d'original dans la photothèque, un recadrage hors de son cadre, ou un redimensionnement ou une rotation libre avant
+le recadrage : inconnu). Le chemin de l'original que porte l'historique n'est jamais gardé. Un raw converti par digiKam peut ne pas avoir
+exactement le cadre que dit ExifTool (un recadrage par défaut de 6000 x 4000 contre 6112 x 4064 avec les marges du capteur) : la
+part peut s'écarter de quelques pour cent. Luminar n'écrit aucun sidecar pour un recadrage : rien n'est connu pour ses photos.

@@ -97,7 +97,7 @@ struct Photo {
     Value<std::string> camera, make, lens, fileType, context, subject, source, gpsSource;
     // How the photographer shot it: the exposure mode in a neutral key (manual, program, aperture_priority,
     // shutter_priority, creative, action, portrait, landscape), the picture style or profile as the camera names it,
-    // and what the files of the shot are (raw, jpeg, raw+jpeg for a raw with its jpeg twin, jpeg_of_pair for the twin).
+    // and what the files of the shot are (raw, jpeg, raw+jpeg for a raw with its jpeg twin, jpeg_of_pair for the twin, derived for a copy digiKam saved from another file).
     Value<std::string> exposureProgram, pictureStyle, fileKind;
     Value<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude;
     Value<double> exposureCompensation;  // EV

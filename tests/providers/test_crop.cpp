@@ -112,5 +112,62 @@ int main() {
         CHECK(d.fileKind.known(5) && d.fileKind.text(5) == "raw+jpeg" && d.cropShare.known(5) && near(d.cropShare.value(5), 0.375));
         CHECK(d.fileKind.text(6) == "jpeg_of_pair" && d.cropShare.known(6) && near(d.cropShare.value(6), 0.375));
     }
+
+    // 3. digiKam's image editor saves a new file and writes the crop in its history: the original takes it, the saved file is "derived" (counted
+    // once), the frame is the original's, and nothing is guessed when the original is missing or the crop does not fit.
+    {
+        const fs::path dir = tempDir("sillage-crop-digikam-");
+        std::string err;
+        auto db = Database::open((dir / "c.db").string(), Database::Mode::ReadWrite, &err);
+        CHECK(db != nullptr && db->migrate(&err));
+        CHECK(db->exec("INSERT INTO folders (id, path, root_path, label, added_at, analytics_excluded) VALUES (1,'/d','/d',NULL,'2026-01-01',0)", &err));
+        const std::string pair = "folder_id, directory, state, first_seen_at, last_seen_at, last_indexed_at, size, mtime";
+        auto file = [&](int id, const char* name, const char* ext, const char* type, const char* when, const std::string& raw) {
+            return db->exec("INSERT INTO files (id, " + pair + ", path, filename, extension, file_type, taken_at, camera_model, focal_length, raw_exif) VALUES (" +
+                            std::to_string(id) + ",1,'/d','present','2026-01-01','2026-01-01','2026-01-01',1,1,'/d/" + name + "','" + name + "','" + ext + "','" + type + "','" + when +
+                            "','GR III',18.3," + raw + ")", &err);
+        };
+        const std::string dng = R"('{"DefaultCropSize":"6000 4000","ImageWidth":6112,"ImageHeight":4064}')";
+        const auto saved = [](const char* original, const char* crop) {
+            return std::string("'{\"ImageWidth\":4452,\"ImageHeight\":3339,\"DigiKamOriginal\":\"") + original + "\"" + (*crop ? std::string(",\"DigiKamCrop\":") + crop : std::string()) + "}'";
+        };
+        CHECK(file(1, "a.DNG", ".DNG", "raw", "2024-06-15 14:23:01", dng));
+        CHECK(file(2, "a.JPG", ".JPG", "jpeg", "2024-06-15 14:23:01", "'{\"ExifImageWidth\":6000,\"ExifImageHeight\":4000}'"));   // the pair of the raw
+        CHECK(file(3, "a_v1.JPG", ".JPG", "jpeg", "2024-06-15 14:23:01", saved("a.DNG", "[682,347,4452,3339,4452,3339]")));
+        CHECK(file(4, "b.DNG", ".DNG", "raw", "2024-06-15 14:23:02", dng));
+        CHECK(file(5, "b_v1.JPG", ".JPG", "jpeg", "2024-06-15 14:23:02", saved("b.DNG", "[10,10,3000,2000,3000,2000]")));
+        CHECK(file(6, "b_v2.JPG", ".JPG", "jpeg", "2024-06-15 14:23:02", saved("b.DNG", "")));                          // no crop in this version: b_v1 stays
+        CHECK(file(7, "c.DNG", ".DNG", "raw", "2024-06-15 14:23:03", dng));
+        CHECK(file(8, "c_v1.JPG", ".JPG", "jpeg", "2024-06-15 14:23:03", saved("c.DNG", "[3000,2500,4452,3339,4452,3339]")));   // does not fit 6000 x 4000
+        CHECK(file(9, "d_v1.JPG", ".JPG", "jpeg", "2024-06-15 14:23:04", saved("gone.DNG", "[0,0,3000,2000,3000,2000]")));      // the original is not in the library
+        CHECK(file(10, "e.DNG", ".DNG", "raw", "2024-06-15 14:23:05", "NULL"));
+        CHECK(file(11, "e_v1.JPG", ".JPG", "jpeg", "2024-06-15 14:23:05", saved("e.DNG", "[0,0,3000,2000,3000,2000]")));      // the original has no frame: unknown
+        CHECK(db->exec("INSERT INTO library_files (file_id, fingerprint, versions, main_source) VALUES (1,'x',1,'art'),(4,'x',1,'art')", &err));
+        // The sidecar of "a" says "no crop": a real crop in digiKam's version wins over it. Nothing for "b".
+        CHECK(db->exec("INSERT INTO library_versions (id, file_id, version, is_copy, labels, sources, crop_w, crop_h, crop_pixels) VALUES "
+                       "(1,1,0,0,0,'{}',1,1,0), (2,4,0,0,0,'{}',NULL,NULL,NULL)", &err));
+        const LoadResult r = loadDataset(*db);
+        CHECK(r.error.empty() && r.dataset);
+        const Dataset& d = *r.dataset;
+        CHECK_EQ(d.rows(), 11u);
+        const auto row = [&d](const char* kind, double share) {   // the one row of this kind with this share (-1: unknown)
+            for (std::size_t i = 0; i < d.rows(); ++i)
+                if (d.fileKind.known(i) && d.fileKind.text(i) == kind && (share < 0 ? !d.cropShare.known(i) : (d.cropShare.known(i) && near(d.cropShare.value(i), share)))) return true;
+            return false;
+        };
+        CHECK(row("raw+jpeg", 4452.0 * 3339.0 / (6000.0 * 4000.0)));    // a: the crop of a_v1 on the 6000 x 4000 frame, over the sidecar's "no crop"
+        CHECK(row("raw", 3000.0 * 2000.0 / (6000.0 * 4000.0)));          // b: the crop of b_v1 (b_v2 has none)
+        CHECK(row("raw", -1));                                           // c and e: unknown, never guessed
+        std::size_t derived = 0;
+        for (std::size_t i = 0; i < d.rows(); ++i) derived += d.fileKind.known(i) && d.fileKind.text(i) == "derived";
+        CHECK_EQ(derived, 5u);                                           // a_v1, b_v1, b_v2, c_v1, e_v1: copies of a file of the library
+        CHECK(row("jpeg", -1));                                          // d_v1: its original is not there, it is a photo of its own
+        // The profile counts a shot once: a, b, c, d, e = 5 shots out of 11 files.
+        Selection all;
+        for (std::uint32_t i = 0; i < d.rows(); ++i) all.push_back(i);
+        const Profile p = profile(d, all);
+        CHECK_EQ(p.shots, 5u);
+        CHECK(p.cropped == 2 && p.cropKnown >= 2);
+    }
     return TEST_RESULT();
 }

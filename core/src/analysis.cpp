@@ -1059,7 +1059,8 @@ Profile profile(const Dataset& data, const Selection& sel) {
     Selection shots;
     shots.reserve(sel.size());
     for (const std::uint32_t i : sel) {
-        if (!(data.fileKind.known(i) && data.fileKind.text(i) == "jpeg_of_pair")) shots.push_back(i);
+        const bool twin = data.fileKind.known(i) && (data.fileKind.text(i) == "jpeg_of_pair" || data.fileKind.text(i) == "derived");
+        if (!twin) shots.push_back(i);
     }
     p.shots = shots.size();
     p.edited = measure(data, shots, Measure::EditedRate);

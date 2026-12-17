@@ -94,5 +94,10 @@ store it in the catalog yet; the readers and the merge are in place (`ProviderRe
 | `dxo` | `Settings.Overrides.CropRect = { x, y, w, h }` | fractions of the frame (not four edges). Without a crop in `Overrides`, the preset's (`Base`), normally the whole frame; `CropActive = false` is "no crop" |
 | `lightcraft` | `lc:settings`, `crop.geometry.rect` | `x0`, `y0`, `x1`, `y1`, fractions of the frame |
 
-The zoom of a crop is `1 / sqrt(share)`: exact when the crop keeps the ratio, a compromise when it changes it. DigiKam crops into a new file (its history is embedded in that file, not in a sidecar: not read yet) and Luminar
-writes no sidecar for a crop, so nothing is known for their photos.
+The zoom of a crop is `1 / sqrt(share)`: exact when the crop keeps the ratio, a compromise when it changes it. DigiKam crops into a new file, not in a sidecar: the history it writes in the XMP of that file
+(`digiKam:ImageHistory`, read level 7) holds the crop in pixels of the image it cropped and names the original. The saved file is
+a copy ("derived") of a shot of the library: left out of the profile, and its crop becomes the original's, over the frame of the
+original (no original in the library, a crop outside its frame, or a resize or a free rotation before the crop: unknown). The path of the
+original in the history is never kept. A raw converted by digiKam may not have exactly the frame ExifTool tells for it (a
+default crop of 6000 x 4000 against 6112 x 4064 with the margins of the sensor): the share can be off by a few percent. Luminar writes
+no sidecar for a crop, so nothing is known for its photos.
