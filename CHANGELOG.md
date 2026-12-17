@@ -5,6 +5,20 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+_Local test build: 0.17.0-test.2, no release._
+
+### Fixed
+
+- **The message after "Update in place" is no longer written to "tu"**: the French text told the person "ferme Sillage et lance-le". It now
+  reads "fermer Sillage, puis lancer la nouvelle AppImage", like the other instructions of the program, its help and its documentation, which
+  address nobody directly (a check of the French texts found no other case). The English text says which file to start ("start the new
+  AppImage"). Found while trying the update in place with the real AppImageUpdate, which worked.
+
+- **The test of the command line (`test_cli_index`) failed on Linux when ExifTool is installed**, and dumped core: it wrapped the command in one more
+  pair of quotes, which only cmd.exe wants (any other shell answered "command not found"), it read the raw status of `system()` instead of the
+  exit code, and it threw when the command wrote nothing. It runs on Linux now, and a failure shows as a failed check, not as an abort. Nothing
+  changes in the program.
+
 ## [0.16.0-beta.1] - 2026-12-17
 
 ### Added
