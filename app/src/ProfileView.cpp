@@ -71,6 +71,20 @@ BarChart* chart(QVector<Bar> bars) {
     return c;
 }
 
+// " , 12 computed*, 3 estimated*" after the shots of a lens or a camera whose focal lengths were not all written by the camera.
+QString basisNote(std::size_t computed, std::size_t estimated) {
+    QStringList parts;
+    if (computed > 0) parts << QCoreApplication::translate("sillage::app::ProfileView", "%1 computed*").arg(count(computed));
+    if (estimated > 0) parts << QCoreApplication::translate("sillage::app::ProfileView", "%1 estimated*").arg(count(estimated));
+    return parts.isEmpty() ? QString() : QStringLiteral(", ") + parts.join(QStringLiteral(", "));
+}
+
+bool anyBasis(const Profile& p) {
+    const auto some = [](const std::vector<FocalUsage>& v) { return std::any_of(v.begin(), v.end(), [](const FocalUsage& u) { return u.computed + u.estimated > 0; }); };
+    return some(p.focalByLens) || some(p.focalByCamera) ||
+           std::any_of(p.focalByMake.begin(), p.focalByMake.end(), [](const FocalPairing& f) { return f.computed + f.estimated > 0; });
+}
+
 // The years a piece of equipment was used in: "2019-2024", or the single year.
 QString years(const GearSpan& g) {
     if (g.firstYear == 0) return {};
@@ -404,10 +418,11 @@ void ProfileView::refresh() {
 
     // Technique
     add(heading(tr("Technique")));
-    add(text(tr("Focal length: %1 (median), %2 in 35 mm equivalent<br>Aperture: %3<br>Shutter speed: %4<br>ISO: %5<br>Exposure compensation: %6")
+    add(text(tr("Focal length: %1 (median), %2 in 35 mm equivalent%7<br>Aperture: %3<br>Shutter speed: %4<br>ISO: %5<br>Exposure compensation: %6")
                  .arg(statLabel(Measure::MedianFocalLength, p.focalLength), statLabel(Measure::MedianFocalLength35, p.focalLength35),
                       statLabel(Measure::MedianAperture, p.aperture), statLabel(Measure::MedianShutterSpeed, p.shutterSpeed),
-                      statLabel(Measure::MedianIso, p.iso), statLabel(Measure::MedianExposureCompensation, p.exposureCompensation))));
+                      statLabel(Measure::MedianIso, p.iso), statLabel(Measure::MedianExposureCompensation, p.exposureCompensation),
+                      p.focalComputed + p.focalEstimated > 0 ? QStringLiteral("*") : QString())));
     if (p.topFocalShare.value)
         add(text(tr("%1 of the shots with a known focal length were made at the three most used focal lengths; %2 focal lengths hold at least 2% of the shots each. "
                     "A high share is a habit, a low one a wide use of the range: neither is better.")
@@ -475,11 +490,71 @@ void ProfileView::refresh() {
     add(text(tr("Lenses, with the years they were used in")));
     add(chart(gearBars(p.lenses)));
 
+    // Focal lengths really used, per lens and per camera
+    if (!p.focalByLens.empty() || !p.focalByCamera.empty()) {
+        add(heading(tr("Focal lengths really used")));
+        add(text(tr("35 mm equivalent, counted on the shots of each lens or camera that have a focal length."), true));
+        const auto usage = [&](const QString& title, const std::vector<FocalUsage>& list, bool cameras) {
+            if (list.empty()) return;
+            add(text(title));
+            for (const FocalUsage& u : list) {
+                const QString name = cameras ? cameraLabel(u.label) : QString::fromStdString(u.label);
+                if (!u.median) {
+                    add(text(tr("<b>%1</b> (%2 shots): no focal length recorded").arg(name.toHtmlEscaped(), count(u.shots))));
+                    continue;
+                }
+                QStringList tops;
+                for (const CountRow& r : u.top) tops << QStringLiteral("%1 (%2)").arg(QString::fromStdString(r.label), count(r.count));
+                add(text(tr("<b>%1</b> (%2 shots, %3 with a focal length%8)<br>From %4 to %5, median %6<br>Most used: %7")
+                             .arg(name.toHtmlEscaped(), count(u.shots), count(u.known), formatMeasure(Measure::MedianFocalLength35, *u.lowest),
+                                  formatMeasure(Measure::MedianFocalLength35, *u.highest), formatMeasure(Measure::MedianFocalLength35, *u.median), tops.join(QStringLiteral(", ")),
+                                  basisNote(u.computed, u.estimated))));
+                add(chart(barsOf(u.ranges, Dim::Year)));
+            }
+        };
+        usage(tr("By lens"), p.focalByLens, false);
+        usage(tr("By camera"), p.focalByCamera, true);
+
+        // Make by make: which focal lengths each camera is used at with each lens, to see where a body feels at home.
+        if (!p.focalByMake.empty()) {
+            add(text(tr("Make by make: the focal lengths used with each lens on each camera")));
+            for (std::size_t i = 0; i < p.focalByMake.size();) {
+                const std::string& make = p.focalByMake[i].make;
+                QString html = QStringLiteral("<b>%1</b><table cellspacing=2><tr><td><i>%2</i></td><td><i>%3</i></td><td align=right><i>&nbsp;&nbsp;%4</i></td>"
+                                              "<td align=right><i>&nbsp;&nbsp;%5</i></td><td align=right><i>&nbsp;&nbsp;%6</i></td><td><i>&nbsp;&nbsp;%7</i></td></tr>")
+                                   .arg(make.empty() ? tr("Unknown make").toHtmlEscaped() : QString::fromStdString(make).toHtmlEscaped(), tr("Camera"), tr("Lens"),
+                                        tr("Shots"), tr("Range"), tr("Median"), tr("Most used"));
+                std::string camera;
+                for (; i < p.focalByMake.size() && p.focalByMake[i].make == make; ++i) {
+                    const FocalPairing& f = p.focalByMake[i];
+                    QStringList tops;
+                    for (const CountRow& r : f.top) tops << QStringLiteral("%1 (%2)").arg(QString::fromStdString(r.label), count(r.count));
+                    const QString range = f.median ? tr("%1 to %2").arg(formatMeasure(Measure::MedianFocalLength35, *f.lowest), formatMeasure(Measure::MedianFocalLength35, *f.highest)) : tr("no data");
+                    const QString star = f.computed + f.estimated > 0 ? QStringLiteral("*") : QString();
+                    html += QStringLiteral("<tr><td>%1</td><td>%2</td><td align=right>&nbsp;&nbsp;%3</td><td align=right>&nbsp;&nbsp;%4</td><td align=right>&nbsp;&nbsp;%5</td><td>&nbsp;&nbsp;%6</td></tr>")
+                                .arg(f.camera == camera ? QString() : QString::fromStdString(f.camera).toHtmlEscaped(), QString::fromStdString(f.lens).toHtmlEscaped(),
+                                     count(f.shots), range + star, f.median ? formatMeasure(Measure::MedianFocalLength35, *f.median) + star : QString(), tops.join(QStringLiteral(", ")));
+                    camera = f.camera;
+                }
+                add(text(html + QStringLiteral("</table>")));
+            }
+            add(text(tr("35 mm equivalent. Shots without a camera or a lens are left out; only the most used pairings of each make are listed."), true));
+        }
+    }
+
     // Development
     add(heading(tr("Development")));
     add(text(tr("Developed: %8 (%9)<br>Edited: %1 (%2)<br>Rejected: %3 (%4)<br>Picked: %5 (%6)<br>Average rating: %7")
                  .arg(percent(p.edited), knownText(p.edited), percent(p.rejected), knownText(p.rejected), percent(p.picked), knownText(p.picked),
                       statLabel(Measure::AverageRating, p.rating), percent(p.developed), knownText(p.developed))));
+    // The asterisk of the focal lengths, explained once, at the foot of the page, when it appears anywhere.
+    if (p.focalComputed + p.focalEstimated > 0 || anyBasis(p)) {
+        add(text(tr("* Focal length not written by the camera as such: computed by ExifTool from the focal length and the crop factor of the sensor, "
+                    "or estimated by Sillage (from the focal length a manual lens declares, or from the crop factor seen on the other photos of the same "
+                    "camera). %1 of the %2 shots with a 35 mm equivalent are concerned: %3 computed, %4 estimated. See the Help, Profile, "
+                    "\"Computed and estimated focal lengths\".")
+                     .arg(count(p.focalComputed + p.focalEstimated), count(p.focalLength35.known), count(p.focalComputed), count(p.focalEstimated)), true));
+    }
     contentLayout_->addStretch(1);
 }
 

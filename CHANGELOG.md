@@ -5,6 +5,39 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+_Local test build: 0.15.0-test.5, no release._
+
+### Fixed
+
+- **The 35 mm focal length of Olympus raws**: an Olympus raw does not write it, so the "35 mm equivalent" figures (profile,
+  focal lengths by lens and camera) counted only the JPEG twins. ExifTool's computed value (`FocalLength35efl`) is now used when
+  the file has none and gives a crop factor (without one it only repeats the real focal length, which is no equivalent). This also
+  fills the Fujifilm raws. The read level goes to 5, so a catalog read before is offered a full re-read the next time it is
+  opened (Index, Reindex everything does it whenever you like).
+
+- **Focal lengths Sillage computes or estimates are marked.** An asterisk (*) in the profile says that some shots of a lens, a
+  camera or a make have a 35 mm equivalent the camera did not write: computed by ExifTool from the crop factor, or estimated by
+  Sillage. Estimated: the focal length a manual prime declares (Panasonic with a 7Artisans lens, for instance), and the crop factor of a
+  camera with interchangeable lenses seen on its other photos (at least 10 photos that agree, a factor up to 2.8: phones and compacts
+  are never estimated). The Help explains the rules; the API gives `focal_computed`, `focal_estimated`.
+
+- **The ISO of Kodak cameras**: Kodak writes the ISO in its own maker note, not in the usual place. It is now read there when the usual
+  place is empty.
+
+- **A 0 is no value**: a focal length, an f-number, a shutter speed or an ISO of 0 (what a body writes when a manual or adapted
+  lens does not talk to it) was counted as a known 0 and pulled the medians down. It is now unusable, so it shows in the data
+  quality and in no median.
+
+### Added
+
+- **The focal lengths really used, lens by lens and camera by camera**: the profile now says, for each of the eight lenses
+  and cameras with most shots, the lowest, median and highest focal length it was used at, the whole millimetres most used
+  and how its shots spread over the usual focal lengths, all in 24 x 36 equivalent. In the API: `focal_by_lens`, `focal_by_camera`.
+
+- **A table of the focal lengths make by make**: for each make, which camera is used with which lens, and at which focal lengths
+  (range, median, most used, 24 x 36 equivalent), so that a body that sits at 50 mm and another at 90 mm stand out. In the
+  API: `focal_by_make`.
+
 ## [0.15.0-beta.1] - 2026-12-16
 
 ### Added

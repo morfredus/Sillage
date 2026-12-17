@@ -50,6 +50,10 @@ int main(int argc, char** argv) {
 
     ProfileView view;
     view.show(&engine, Filter{});
+    bool focalInReport = false;   // the PDF is made from the same blocks as the page
+    for (const ReportBlock& blk : view.reportBlocks())
+        if (blk.kind == ReportBlock::Kind::Heading && blk.html == "Focal lengths really used") focalInReport = true;
+    CHECK(focalInReport);
     auto* periods = view.findChild<QGroupBox*>();
     CHECK(periods && periods->isCheckable() && !periods->isChecked());
     const auto boxes = view.findChildren<QComboBox*>();

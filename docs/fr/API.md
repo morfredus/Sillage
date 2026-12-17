@@ -105,6 +105,17 @@ jamais 0.
   avec leurs cases vides conservées pour qu'un mois calme se lise comme un trou ; `active_days` et
   `shots_per_active_day` (la médiane).
 - **Matériel** : `cameras` et `lenses`, les huit plus utilisés, chacun avec `shots`, `first_year` et `last_year`.
+- **Focales réellement utilisées** : `focal_by_lens` et `focal_by_camera`, les huit ayant le plus de prises de vue, avec `label`,
+  `shots`, `known` (celles qui ont une focale), `lowest`, `median`, `highest` (équivalent 24 × 36, `null` si aucune n'est connue),
+  `top` (les cinq millimètres entiers les plus utilisés) et `ranges` (les focales usuelles du format, comptées comme `focal_lengths`).
+- **Focales par marque** : `focal_by_make`, les huit marques ayant le plus de prises de vue, chacune avec ses douze couples
+  boîtier et objectif les plus utilisés (groupés par boîtier), avec `make`, `camera`, `lens`, `shots`, `known`, `lowest`,
+  `median`, `highest` et `top` (les trois millimètres entiers les plus utilisés), équivalent 24 × 36. Les prises de vue sans
+  boîtier ou sans objectif sont écartées.
+- **Focales calculées et estimées** : `focal_computed` et `focal_estimated`, combien des prises de vue avec un équivalent 24 × 36
+  connu en ont un que le boîtier n'a pas écrit (calculé par ExifTool d'après le facteur de recadrage, ou estimé par Sillage), et les
+  deux mêmes comptes `computed` et `estimated` dans chaque ligne de `focal_by_lens`, `focal_by_camera` et `focal_by_make`. Une
+  focale, une ouverture, une vitesse ou un ISO de 0 ou moins est illisible, jamais connu.
 - **Sujets et contextes** : `subjects` et `contexts`, comptés comme n'importe quelle catégorie, sur les prises de vue.
 - **Observations** : `observations`, une liste de chiffres que la pratique montre, chacun avec `kind`, `subject`, `value`,
   `share` (0 à 1), `expected` (la part si les prises de vue étaient réparties uniformément, 0 quand cette référence n'a pas de

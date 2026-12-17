@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "sillage/exiftool.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <nlohmann/json.hpp>
@@ -20,12 +21,14 @@ const char* const kTags[] = {
     "-DateTimeOriginal", "-CreateDate", "-Make", "-Model", "-LensModel", "-LensID", "-Lens",
     // Serial numbers (read level 2): kept with the other raw tags, used to tell that two names are one lens.
     "-SerialNumber", "-LensSerialNumber",
-    "-FocalLength#", "-FocalLengthIn35mmFormat#", "-FNumber#",
+    "-FocalLength#", "-FocalLengthIn35mmFormat#", "-FocalLength35efl#", "-ScaleFactor35efl#", "-FNumber#",
+    // The focal length range a lens declares ("25 25 1.8 1.8"): the focal length of a manual prime, which writes none.
+    "-LensInfo#",
     "-ExposureTime#",  // numeric shutter speed, in seconds
     "-ShutterSpeed",   // readable shutter speed, "1/250"
     // ISO: the standard EXIF tag, explicitly. A bare "-ISO#" lets ExifTool pick among duplicates, and on
     // Ricoh and Pentax it returns the maker note's raw index (9 for ISO 200) instead of the value.
-    "-ExifIFD:ISO#", "-ExposureCompensation#", "-Rating#", "-GPSLatitude#", "-GPSLongitude#",
+    "-ExifIFD:ISO#", "-Kodak:ISO#", "-ExposureCompensation#", "-Rating#", "-GPSLatitude#", "-GPSLongitude#",
     // How the photo was shot: the exposure mode as a number (language independent), and the picture style, which
     // every make keeps under its own name. Explicit groups, so that a tag of the same name used for something else
     // by another make (PictureMode is an exposure mode on Fujifilm and Pentax) is not read as a style.
@@ -162,7 +165,13 @@ ExifRecord parseExifOutput(std::string_view input) {
     r.model = firstStr(o, {"Model"});
     r.lens = firstStr(o, {"LensModel", "LensID", "Lens"});
     r.focalLength = numVar(o, "FocalLength");
+    // Olympus and Fujifilm raws do not write the 35 mm focal length: ExifTool computes it (focal length times the crop factor of
+    // the sensor). Without a crop factor it just repeats the real focal length, which is no equivalent at all, so it is not used.
     r.focalLength35 = numVar(o, "FocalLengthIn35mmFormat");
+    if (!r.focalLength35 || *r.focalLength35 <= 0) {
+        const auto efl = numVar(o, "FocalLength35efl"), scale = numVar(o, "ScaleFactor35efl");
+        if (efl && *efl > 0 && scale && *scale > 0) r.focalLength35 = efl;
+    }
     r.aperture = numVar(o, "FNumber");
     r.shutterText = firstStr(o, {"ShutterSpeed"});
     r.shutterSeconds = numVar(o, "ExposureTime");
@@ -251,6 +260,24 @@ void applyShootingExtras(Photo& p, std::string_view rawJson) {
         p.pictureStyle = Value<std::string>::known(*style);
     if (const std::optional<double> ev = numVar(o, "ExposureCompensation"))
         if (std::isfinite(*ev) && std::fabs(*ev) < 20) p.exposureCompensation = Value<double>::known(*ev);
+
+    // Focal lengths the camera did not write as such. A body that does not talk to its lens (a manual or adapted prime) writes a
+    // focal length of 0 or none, but the lens may declare its range: a prime declares one value, which is the focal length. And the
+    // 35 mm equivalent may be computed by ExifTool from the focal length and the crop factor of the sensor.
+    // Marked in `focalBasis`: 1 computed, 2 estimated (the estimate from the other photos of a camera is made by the dataset).
+    if (!p.focalLength.isKnown() || p.focalLength.value <= 0) {
+        if (const auto it = o.find("LensInfo"); it != o.end() && it->is_string()) {
+            const std::vector<std::string> v = text::split(text::trim(it->get<std::string>()), ' ');
+            const auto lo = v.size() >= 2 ? text::toDouble(v[0]) : std::nullopt, hi = v.size() >= 2 ? text::toDouble(v[1]) : std::nullopt;
+            if (lo && hi && *lo > 0 && *lo == *hi) {
+                p.focalLength = Value<double>::known(*lo);
+                p.focalBasis = std::max(p.focalBasis, 2);
+            }
+        }
+    }
+    const std::optional<double> written = numVar(o, "FocalLengthIn35mmFormat");
+    if (p.focalLength35.isKnown() && !(written && *written > 0) && numVar(o, "FocalLength35efl") && numVar(o, "ScaleFactor35efl"))
+        p.focalBasis = std::max(p.focalBasis, 1);
 }
 
 void applyExif(Photo& p, const ExifRecord& r) {
@@ -262,11 +289,16 @@ void applyExif(Photo& p, const ExifRecord& r) {
     };
     p.camera = text(r.model);
     p.lens = text(r.lens);
-    p.focalLength = num(r.focalLength);
-    p.focalLength35 = num(r.focalLength35);
-    p.aperture = num(r.aperture);
-    p.shutterSpeedS = num(r.shutterSeconds);
-    p.iso = r.iso ? Value<double>::known(*r.iso) : (r.ok ? Value<double>::absent() : Value<double>::unusable());
+    // A focal length, an f-number, a shutter speed or an ISO of 0 is what a body writes when no lens talks to it (a manual or
+    // adapted lens) or when it does not know: it was given but means nothing, so it is unusable, never a 0 in the medians.
+    const auto positive = [&r](const std::optional<double>& v) {
+        return v ? (*v > 0 ? Value<double>::known(*v) : Value<double>::unusable()) : (r.ok ? Value<double>::absent() : Value<double>::unusable());
+    };
+    p.focalLength = positive(r.focalLength);
+    p.focalLength35 = positive(r.focalLength35);
+    p.aperture = positive(r.aperture);
+    p.shutterSpeedS = positive(r.shutterSeconds);
+    p.iso = r.iso ? (*r.iso > 0 ? Value<double>::known(*r.iso) : Value<double>::unusable()) : (r.ok ? Value<double>::absent() : Value<double>::unusable());
     p.latitude = num(r.latitude);
     p.longitude = num(r.longitude);
     if (r.takenAt) {

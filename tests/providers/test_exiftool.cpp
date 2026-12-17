@@ -53,6 +53,18 @@ int main() {
     CHECK(!alias.model);                                          // blank is not a value
     CHECK(alias.iso && *alias.iso == 200);                        // rounded half away from zero
 
+    // An Olympus raw has no 35 mm focal length of its own: ExifTool's computed one is used, the written one wins when there is one.
+    const ExifRecord orf = parseExifOutput(R"([{"FocalLength":42,"FocalLength35efl":84.13,"ScaleFactor35efl":2.003}])");
+    CHECK(orf.focalLength35 && *orf.focalLength35 == 84.13);
+    const ExifRecord both = parseExifOutput(R"([{"FocalLength":42,"FocalLengthIn35mmFormat":84,"FocalLength35efl":84.13,"ScaleFactor35efl":2.003}])");
+    CHECK(both.focalLength35 && *both.focalLength35 == 84);
+    // Without a crop factor the computed value is the real focal length again: no equivalent. A written 0 is no value either.
+    CHECK(!parseExifOutput(R"([{"FocalLength":4.6,"FocalLength35efl":4.6}])").focalLength35);
+    Photo zero;
+    applyExif(zero, parseExifOutput(R"([{"FocalLength":0,"FocalLengthIn35mmFormat":0,"FNumber":0,"ExposureTime":0.01,"ISO":0}])"));
+    CHECK(zero.focalLength.state == State::Unusable && zero.focalLength35.state == State::Unusable);
+    CHECK(zero.aperture.state == State::Unusable && zero.iso.state == State::Unusable && zero.shutterSpeedS.state == State::Known);
+
     // Failures
     CHECK(!parseExifOutput("").ok);
     CHECK(!parseExifOutput("not json").ok);

@@ -108,6 +108,16 @@ stands on (`known`, `total`); a value nobody has is `null`, never 0.
   `23`), with their empty buckets kept so that a quiet month reads as a gap; `active_days` and
   `shots_per_active_day` (the median).
 - **Equipment**: `cameras`, `makes` (the cameras with their models confused) and `lenses`, the eight most used, each with `shots`, `first_year` and `last_year`.
+- **Focal lengths really used**: `focal_by_lens` and `focal_by_camera`, the eight with most shots each, with `label`,
+  `shots`, `known` (those with a focal length), `lowest`, `median`, `highest` (35 mm equivalent, `null` when none is known),
+  `top` (the five whole millimetres most used) and `ranges` (the usual focal lengths of the format, counted like `focal_lengths`).
+- **Focal lengths by make**: `focal_by_make`, the eight makes with most shots, each with its twelve most used camera and lens
+  pairings (grouped by camera), with `make`, `camera`, `lens`, `shots`, `known`, `lowest`, `median`, `highest` and `top` (the
+  three whole millimetres most used), 35 mm equivalent. Shots without a camera or a lens are left out.
+- **Computed and estimated focal lengths**: `focal_computed` and `focal_estimated`, how many of the shots with a known 35 mm equivalent
+  have one that the camera did not write (computed by ExifTool from the crop factor, or estimated by Sillage), and the same two
+  counts `computed` and `estimated` in each row of `focal_by_lens`, `focal_by_camera` and `focal_by_make`. A focal length, f-number,
+  shutter speed or ISO of 0 or less is unusable, never known.
 - **Subjects and contexts**: `subjects` and `contexts`, counted like any category, over the shots.
 - **Observations**: `observations`, a list of figures the practice shows, each with `kind`, `subject`, `value`, `share`
   (0 to 1), `expected` (the share if the shots were spread evenly, 0 when there is no such reference) and `shots` (what the
