@@ -137,7 +137,9 @@ int main(int argc, char** argv) {
     }
 
     // AppImageUpdate: found in the folders given (the command line, or its AppImage), and run on the AppImage with the environment of the one that
-    // runs this program taken out. A shell script stands for the tool.
+    // runs this program taken out. A shell script stands for the tool. AppImages are a Linux matter: the test needs `sh`, the executable bit and
+    // POSIX paths, so it is not run on Windows (where nothing is ever offered: there is no AppImage).
+#ifdef Q_OS_LINUX
     {
         const QString dir = QDir::tempPath() + QStringLiteral("/sillage-test-appimageupdate");
         QDir(dir).removeRecursively();
@@ -177,6 +179,9 @@ int main(int argc, char** argv) {
         qunsetenv("APPDIR");
         QDir(dir).removeRecursively();
     }
+#else
+    CHECK(runningAppImage().isEmpty());   // no AppImage runs this program: no button, whatever the machine holds
+#endif
 
     // The daily check: on by default, once a day, and off when the person switched it off.
     UpdateSettings s = updateSettings();
