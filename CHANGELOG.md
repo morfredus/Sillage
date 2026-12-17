@@ -5,7 +5,7 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
-_Local test build: 0.15.0-test.10, no release._
+## [0.16.0-beta.1] - 2026-12-17
 
 ### Added
 
@@ -39,6 +39,14 @@ _Local test build: 0.15.0-test.10, no release._
   a raw (6000 x 4000 where `ImageWidth` says 6112 x 4064 with the margins of the sensor), else `ExifImageWidth`/`ExifImageHeight`, else
   `ImageWidth`/`ImageHeight` (`ExifRecord.frameWidth`/`frameHeight`). Raising the read level makes the program offer to read the catalogs again.
 
+- **The focal lengths really used, lens by lens and camera by camera**: the profile now says, for each of the eight lenses
+  and cameras with most shots, the lowest, median and highest focal length it was used at, the whole millimetres most used
+  and how its shots spread over the usual focal lengths, all in 24 x 36 equivalent. In the API: `focal_by_lens`, `focal_by_camera`.
+
+- **A table of the focal lengths make by make**: for each make, which camera is used with which lens, and at which focal lengths
+  (range, median, most used, 24 x 36 equivalent), so that a body that sits at 50 mm and another at 90 mm stand out. In the
+  API: `focal_by_make`.
+
 ### Fixed
 
 - **Check boxes in a dark system theme** (Flatpak, dark Linux themes) were dark on dark: the readable box of the dark theme is now also used when the system palette is dark. Search boxes get a visible edge and a lighter placeholder in the dark theme. The About window opens tall enough to show all its text, without a scroll bar.
@@ -61,16 +69,6 @@ _Local test build: 0.15.0-test.10, no release._
 - **A 0 is no value**: a focal length, an f-number, a shutter speed or an ISO of 0 (what a body writes when a manual or adapted
   lens does not talk to it) was counted as a known 0 and pulled the medians down. It is now unusable, so it shows in the data
   quality and in no median.
-
-### Added
-
-- **The focal lengths really used, lens by lens and camera by camera**: the profile now says, for each of the eight lenses
-  and cameras with most shots, the lowest, median and highest focal length it was used at, the whole millimetres most used
-  and how its shots spread over the usual focal lengths, all in 24 x 36 equivalent. In the API: `focal_by_lens`, `focal_by_camera`.
-
-- **A table of the focal lengths make by make**: for each make, which camera is used with which lens, and at which focal lengths
-  (range, median, most used, 24 x 36 equivalent), so that a body that sits at 50 mm and another at 90 mm stand out. In the
-  API: `focal_by_make`.
 
 ## [0.15.0-beta.1] - 2026-12-16
 
