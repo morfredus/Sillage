@@ -60,6 +60,9 @@ endif()
 sillage_add_test(test_sqlite providers/test_sqlite.cpp sillage::sqlite)
 sillage_add_test(test_crop providers/test_crop.cpp sillage::sqlite)
 
+# digiKam's own base as a source of the library: reading it, and the fingerprint.
+sillage_add_test(test_digikam providers/test_digikam.cpp sillage::sqlite sillage::index)
+
 # Walking the watched folders: images, sidecar files, interruption, allowed roots, reachability.
 sillage_add_test(test_scanner providers/test_scanner.cpp sillage::fs)
 

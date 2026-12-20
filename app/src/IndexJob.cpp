@@ -82,6 +82,11 @@ void IndexJob::run() {
     }
     for (const QString& provider : request_.providers) options.providers.push_back(provider.toStdString());
     options.preferredSidecar = request_.preferredSidecar.toStdString();
+    if (!request_.digikamBase.isEmpty()) options.digikamDb = enginePath(request_.digikamBase);
+    for (const QString& line : request_.digikamRoots) {
+        const int eq = line.indexOf(QLatin1Char('='));
+        if (eq > 0) options.digikamRoots.emplace_back(enginePath(line.left(eq).trimmed()), enginePath(line.mid(eq + 1).trimmed()));
+    }
     options.full = request_.full;
     options.trigger = "app";
     const QString exiftool = request_.exiftool.isEmpty() ? bundledExiftool() : request_.exiftool;
@@ -114,6 +119,7 @@ void IndexJob::run() {
     summary.errors = result.counts.errors;
     summary.writeFailures = result.writeFailures;
     summary.cancelled = cancelled_.load();
+    for (const std::string& w : result.warnings) summary.warnings << QString::fromStdString(w);
     emit finished(summary);
 }
 

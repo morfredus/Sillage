@@ -173,9 +173,11 @@ LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vect
 // The whole job for one image: read each matched sidecar through `read` (nullopt = cannot be opened),
 // keep the active providers, add the embedded XMP when the caller has it, merge.
 using SidecarReader = std::function<std::optional<std::string>(const SidecarRef&)>;
+// `extra`: reads that do not come from a file next to the image (digiKam's own base), merged like the others, when their
+// provider is active.
 LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector<std::string>& activeProviders,
                           const SidecarReader& read, const ProviderRead* embedded = nullptr,
-                          const std::string& preferred = std::string());
+                          const std::string& preferred = std::string(), const std::vector<ProviderRead>* extra = nullptr);
 
 // From a merged result to the engine's fields
 // Fills the library fields of `photo` (rating, rejected, edited, picked, versions, source, labels,

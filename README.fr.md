@@ -4,7 +4,7 @@
 
 *Lire dans une autre langue : [English](README.md) · **Français** (ce document).*
 
-[![Version](https://img.shields.io/badge/version-0.17.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.18.0--beta.1-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20ou%20commerciale-blue)
@@ -46,7 +46,8 @@ version (activée par défaut, désactivable dans les préférences).
   commande `sillage-cli` : filtres, comptages, histogrammes, tableaux croisés, résumés de groupe et rapport de qualité
   des données. Ses résultats sont comparés à la page Photo de morfAnalytics.
 - **L'indexation** : il lit seul des dossiers de photos (ExifTool, sidecars de darktable, XMP générique, Lightcraft, DxO
-  PhotoLab, RawTherapee et ART, fichier de contexte de chaque dossier) dans un catalogue que morfPhoto sait lire aussi.
+  PhotoLab, RawTherapee et ART, fichier de contexte de chaque dossier, et sur demande la bibliothèque de digiKam, en lecture
+  seule) dans un catalogue que morfPhoto sait lire aussi.
 - **L'application** (Qt 6 Widgets, anglais et français) ouvre un catalogue et propose des filtres, des comptages, un
   tableau croisé en carte de chaleur, le rapport de qualité des données et la comparaison de deux groupes. Elle indexe
   des dossiers dans un bandeau sous tous les onglets (une barre pour le passage entier, une pour le dossier en cours),

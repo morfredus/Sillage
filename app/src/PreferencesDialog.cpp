@@ -6,16 +6,20 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QEvent>
 #include <algorithm>
 #include <QFileDialog>
 #include <QFontDatabase>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -120,10 +124,51 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     prefer_ = new QComboBox;
     prefer_->addItem(QString(), QString());   // the most recently written sidecar wins
     for (const QString& id : allSidecarProviders()) prefer_->addItem(QString(), id);
+    prefer_->addItem(QString(), QStringLiteral("digikam"));   // digiKam's own library, when it is read
     prefer_->setCurrentIndex(std::max(0, prefer_->findData(preferredSidecar())));
+    // The sources of the library, the same choice as the indexing window (the same settings): the sidecar readers ticked, digiKam's
+    // own library, and which one counts when two disagree.
+    const QStringList chosenReaders = savedProviders();
+    const auto readerBox = [&](const QString& id) {
+        auto* b = new QCheckBox;
+        b->setChecked(chosenReaders.contains(id));
+        return b;
+    };
+    darktable_ = readerBox(QStringLiteral("darktable"));
+    xmp_ = readerBox(QStringLiteral("xmp"));
+    dxo_ = readerBox(QStringLiteral("dxo"));
+    lightcraft_ = readerBox(QStringLiteral("lightcraft"));
+    rawtherapee_ = readerBox(QStringLiteral("rawtherapee"));
+    art_ = readerBox(QStringLiteral("art"));
+    sidecarsLabel_ = new QLabel;
+    sidecarsLabel_->setWordWrap(true);
+    digikam_ = new QCheckBox;
+    digikam_->setChecked(digikamEnabled());
+    digikamBase_ = new QLineEdit(digikamBaseChoice());
+    digikamBase_->setObjectName(QStringLiteral("digikamBase"));
+    digikamButton_ = new QPushButton;
+    digikamState_ = new QLabel;
+    digikamState_->setWordWrap(true);
+    digikamRoots_ = new QPlainTextEdit(digikamRootsText());
+    digikamRoots_->setFixedHeight(54);
     auto* sidecarsLayout = new QVBoxLayout(sidecarsBox_);
+    sidecarsLayout->addWidget(sidecarsLabel_);
+    auto* readerRow = new QHBoxLayout;
+    for (QCheckBox* b : {darktable_, xmp_, dxo_, lightcraft_, rawtherapee_, art_}) readerRow->addWidget(b);
+    readerRow->addStretch(1);
+    sidecarsLayout->addLayout(readerRow);
+    sidecarsLayout->addWidget(digikam_);
+    auto* digikamRow = new QHBoxLayout;
+    digikamRow->addWidget(digikamBase_, 1);
+    digikamRow->addWidget(digikamButton_);
+    sidecarsLayout->addLayout(digikamRow);
+    sidecarsLayout->addWidget(digikamState_);
+    sidecarsLayout->addWidget(digikamRoots_);
     sidecarsLayout->addWidget(preferLabel_);
     sidecarsLayout->addWidget(prefer_);
+    connect(digikamButton_, &QPushButton::clicked, this, &PreferencesDialog::chooseDigikam);
+    connect(digikamBase_, &QLineEdit::editingFinished, this, &PreferencesDialog::refreshDigikam);
+    connect(digikam_, &QCheckBox::toggled, this, &PreferencesDialog::refreshDigikam);
 
     csvBox_ = new QGroupBox;
     csvLabel_ = new QLabel;
@@ -174,15 +219,19 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     };
     tabs_ = new QTabWidget;
     tabs_->addTab(page({languageBox_, appearanceBox_, fontBox_, csvBox_}), QString());
-    tabs_->addTab(page({catalogBox_, indexBox_, exiftoolBox_}), QString());
-    tabs_->addTab(page({sidecarsBox_}), QString());
+    // The Indexing page is the tallest: it scrolls in a small window instead of squeezing its boxes into each other.
+    auto* indexing = new QScrollArea;
+    indexing->setWidgetResizable(true);
+    indexing->setFrameShape(QFrame::NoFrame);
+    indexing->setWidget(page({catalogBox_, indexBox_, sidecarsBox_, exiftoolBox_}));
+    tabs_->addTab(indexing, QString());
     contextsPage_ = new QWidget;
     auto* contextsLayout = new QVBoxLayout(contextsPage_);
     contextsLayout->addWidget(contexts_);
     tabs_->addTab(contextsPage_, QString());
     tabs_->addTab(page({updatesBox_}), QString());
     tabs_->addTab(page({shellBox_}), QString());
-    tabs_->setTabVisible(5, shellIntegrationSupported());
+    tabs_->setTabVisible(4, shellIntegrationSupported());
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(tabs_, 1);
     layout->addLayout(buttons);
@@ -210,11 +259,23 @@ void PreferencesDialog::retranslate() {
     setWindowTitle(tr("Settings"));
     tabs_->setTabText(0, tr("Language and appearance"));
     tabs_->setTabText(1, tr("Indexing"));
-    tabs_->setTabText(2, tr("Sidecars"));
-    tabs_->setTabText(3, tr("Contexts"));
-    tabs_->setTabText(4, tr("Updates"));
-    tabs_->setTabText(5, tr("File manager"));
-    sidecarsBox_->setTitle(tr("Which sidecar counts"));
+    tabs_->setTabText(2, tr("Contexts"));
+    tabs_->setTabText(3, tr("Updates"));
+    tabs_->setTabText(4, tr("File manager"));
+    sidecarsBox_->setTitle(tr("Sources of the library"));
+    sidecarsLabel_->setText(tr("What feeds the library of each photo (ratings, labels, keywords, positions). The same choice as in the indexing "
+                               "window; it applies at the next update of the index."));
+    darktable_->setText(QStringLiteral("darktable"));
+    xmp_->setText(QStringLiteral("XMP"));
+    dxo_->setText(QStringLiteral("DxO PhotoLab"));
+    lightcraft_->setText(QStringLiteral("Lightcraft"));
+    rawtherapee_->setText(QStringLiteral("RawTherapee"));
+    art_->setText(QStringLiteral("ART"));
+    digikam_->setText(tr("Also read the library of digiKam (read only)"));
+    digikamButton_->setText(tr("Choose..."));
+    digikamRoots_->setPlaceholderText(tr("A collection of digiKam not found? One line per collection: as digiKam writes it = where it is here "
+                                         "(for example /Photos=/media/me/disk/Photos)"));
+    refreshDigikam();
     csvBox_->setTitle(tr("CSV export"));
     csvLabel_->setText(tr("The format of the files that File, Export the table as CSV writes."));
     csv_->setItemText(0, tr("International: comma between the cells, decimal point"));
@@ -241,12 +302,13 @@ void PreferencesDialog::retranslate() {
     exiftoolNote_->setText(tr("The program that reads the shooting data of the photos. The one shipped with Sillage is used by default on Windows; "
                               "choose another program, or type \"exiftool\" to use the one on the PATH."));
     exiftoolButton_->setText(tr("Choose..."));
-    preferLabel_->setText(tr("When two sidecars of a photo disagree (a rating of 4 in one, 2 in the other), which one counts? Applies at the next "
+    preferLabel_->setText(tr("When two sources of a photo disagree (a rating of 4 in one, 2 in the other), which one counts? Applies at the next "
                              "update of the index."));
     prefer_->setItemText(0, tr("The most recently written one"));
     const QStringList sidecarNames = {QStringLiteral("darktable"), QStringLiteral("XMP"), QStringLiteral("DxO PhotoLab"), QStringLiteral("Lightcraft"),
                                       QStringLiteral("RawTherapee"), QStringLiteral("ART")};
     for (int i = 0; i < sidecarNames.size(); ++i) prefer_->setItemText(i + 1, tr("Always %1 (my main cataloguer)").arg(sidecarNames[i]));
+    prefer_->setItemText(sidecarNames.size() + 1, tr("Always %1 (my main cataloguer)").arg(QStringLiteral("digiKam")));
     prefer_->setToolTip(tr("The default follows the last software used. Choose one program if it is the one the work is done in: its sidecar then "
                            "wins whenever it states the field, and the others fill in what it leaves empty."));
     autoIndex_->setToolTip(tr("In the background: only the photos that are new or changed in the watched folders are read, and the window stays "
@@ -290,6 +352,37 @@ void PreferencesDialog::chooseExiftool() {
     if (path.isEmpty()) return;
     exiftool_->setText(path);
     refreshExiftool();
+}
+
+void PreferencesDialog::chooseDigikam() {
+    const QString start = digikamBase_->text().isEmpty() ? QDir::homePath() : digikamBase_->text();
+    const QString path = QFileDialog::getOpenFileName(this, tr("digiKam base"), start, tr("digiKam base (digikam4.db);;All files (*)"));
+    if (path.isEmpty()) return;
+    digikamBase_->setText(path);
+    refreshDigikam();
+}
+
+void PreferencesDialog::refreshDigikam() {
+    const QString base = digikamBase_->text().trimmed();
+    if (base.isEmpty())
+        digikamState_->setText(tr("No digiKam found on this computer. If you use it, choose its base file (digikam4.db)."));
+    else if (!QFileInfo(base).isFile())
+        digikamState_->setText(tr("This file does not exist."));
+    else if (digikam_->isChecked())
+        digikamState_->setText(tr("The library of digiKam is read at each update: ratings, labels, keywords and positions. Nothing is changed in digiKam."));
+    else
+        digikamState_->setText(tr("digiKam found. Tick the box to read its library too (read only, nothing is changed in digiKam)."));
+}
+
+QStringList PreferencesDialog::sidecarChoice() const {
+    QStringList list;
+    if (darktable_->isChecked()) list << QStringLiteral("darktable");
+    if (xmp_->isChecked()) list << QStringLiteral("xmp");
+    if (dxo_->isChecked()) list << QStringLiteral("dxo");
+    if (lightcraft_->isChecked()) list << QStringLiteral("lightcraft");
+    if (rawtherapee_->isChecked()) list << QStringLiteral("rawtherapee");
+    if (art_->isChecked()) list << QStringLiteral("art");
+    return list;
 }
 
 void PreferencesDialog::refreshExiftool() {
@@ -338,6 +431,9 @@ void PreferencesDialog::accept() {
     setCatalogDirectory(chosen == QDir::cleanPath(defaultCatalogDirectory()) ? QString() : chosen);
     setAutoIndexUpdate(autoIndex_->isChecked());
     setPreferredSidecar(prefer_->currentData().toString());
+    saveSidecarProviders(sidecarChoice());
+    saveDigikamRootsText(digikamRoots_->toPlainText());
+    saveDigikamChoice(digikam_->isChecked() && QFileInfo(digikamBase_->text().trimmed()).isFile(), digikamBase_->text());
     setCsvFormat(static_cast<CsvFormat>(csv_->currentData().toInt()));
     saveExiftoolSetting(exiftool_->text());
     changedRules_ = contextRulesToJson(contexts_->rules()) != rulesAtOpening_;

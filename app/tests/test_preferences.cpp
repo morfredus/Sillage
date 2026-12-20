@@ -5,6 +5,9 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QDir>
+#include <QFile>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSettings>
@@ -98,6 +101,79 @@ int main(int argc, char** argv) {
     setPreferredSidecar(QStringLiteral("not a reader"));      // a value that is not a reader is forgotten
     CHECK(preferredSidecar().isEmpty());
 
+    // digiKam's library: found from digiKam's own configuration (a SQLite base only), never read unless asked, and a reader one can trust.
+    {
+        QTemporaryDir dk;
+        QFile base(dk.filePath(QStringLiteral("digikam4.db")));
+        CHECK(base.open(QIODevice::WriteOnly));
+        base.write("x");
+        base.close();
+        const auto writeRc = [&](const QString& name, const QString& type) {
+            QFile rc(dk.filePath(name));
+            CHECK(rc.open(QIODevice::WriteOnly | QIODevice::Text));
+            rc.write(("[Other]\nKey=1\n\n[Database Settings]\nDatabase Type=" + type + "\nDatabase Name=" + dk.path() + "/\n").toUtf8());
+            return dk.filePath(name);
+        };
+        const QString baseFile = QDir::cleanPath(dk.filePath(QStringLiteral("digikam4.db")));
+        CHECK_EQ(detectedDigikamBase({writeRc(QStringLiteral("rc-sqlite"), QStringLiteral("QSQLITE"))}).toStdString(), baseFile.toStdString());
+        CHECK(detectedDigikamBase({writeRc(QStringLiteral("rc-mysql"), QStringLiteral("QMYSQL"))}).isEmpty());   // a server, not a file
+        CHECK(detectedDigikamBase({dk.filePath(QStringLiteral("no-such-rc"))}).isEmpty());
+
+        CHECK(savedDigikamBase().isEmpty());                                  // off until the person ticks the box
+        QSettings().setValue(QStringLiteral("digikamOn"), true);
+        QSettings().setValue(QStringLiteral("digikamBase"), baseFile);
+        CHECK_EQ(savedDigikamBase().toStdString(), baseFile.toStdString());
+        CHECK_EQ(savedIndexRequest(QStringLiteral("c.db")).digikamBase.toStdString(), baseFile.toStdString());
+        QSettings().setValue(QStringLiteral("digikamBase"), dk.filePath(QStringLiteral("gone.db")));
+        CHECK(savedDigikamBase().isEmpty());                                  // the file is gone: nothing is asked of the engine
+        QSettings().remove(QStringLiteral("digikamOn"));
+        QSettings().remove(QStringLiteral("digikamBase"));
+
+        setPreferredSidecar(QStringLiteral("digikam"));                       // digiKam can be the one to trust
+        CHECK(preferredSidecar() == QStringLiteral("digikam"));
+        setPreferredSidecar(QString());
+    }
+
+    // The sources of the library are chosen here too, with the same settings as the indexing window: the sidecar readers ticked
+    // and digiKam's library.
+    {
+        QSettings().remove(QStringLiteral("indexProviders"));
+        const auto boxNamed = [](PreferencesDialog& dialog, const QString& text) {
+            for (QCheckBox* b : dialog.findChildren<QCheckBox*>())
+                if (b->text() == text) return b;
+            return static_cast<QCheckBox*>(nullptr);
+        };
+        QTemporaryDir dk;
+        QFile base(dk.filePath(QStringLiteral("digikam4.db")));
+        CHECK(base.open(QIODevice::WriteOnly));
+        base.write("x");
+        base.close();
+        {
+            PreferencesDialog dialog(nullptr, places);
+            QCheckBox* darktable = boxNamed(dialog, QStringLiteral("darktable"));
+            QCheckBox* dxo = boxNamed(dialog, QStringLiteral("DxO PhotoLab"));
+            QCheckBox* digikam = boxNamed(dialog, QStringLiteral("Also read the library of digiKam (read only)"));
+            CHECK(darktable && darktable->isChecked() && dxo && dxo->isChecked());     // all of them the first time
+            CHECK(digikam && !digikam->isChecked());                                   // digiKam is never read unless asked
+            if (dxo) dxo->setChecked(false);
+            QLineEdit* path = dialog.findChild<QLineEdit*>(QStringLiteral("digikamBase"));
+            CHECK(path != nullptr);
+            if (path) path->setText(dk.filePath(QStringLiteral("digikam4.db")));
+            if (digikam) digikam->setChecked(true);
+            static_cast<QDialog&>(dialog).accept();
+        }
+        CHECK(!savedProviders().contains(QStringLiteral("dxo")) && savedProviders().contains(QStringLiteral("darktable")));
+        CHECK(digikamEnabled());
+        CHECK_EQ(digikamRootLines(QStringLiteral(" /Photos=/mnt/p \nnonsense\n\n=x\n/A=B")).size(), 2);
+        saveDigikamRootsText(QStringLiteral("/Photos=/mnt/p"));
+        CHECK_EQ(savedIndexRequest(QStringLiteral("c.db")).digikamRoots.size(), 1);
+        saveDigikamRootsText(QString());
+        CHECK_EQ(savedDigikamBase().toStdString(), QDir::cleanPath(dk.filePath(QStringLiteral("digikam4.db"))).toStdString());
+        QSettings().remove(QStringLiteral("digikamOn"));
+        QSettings().remove(QStringLiteral("digikamBase"));
+        QSettings().remove(QStringLiteral("indexProviders"));
+    }
+
     CHECK(!shellIntegrationInstalled(places));
     {
         PreferencesDialog dialog(nullptr, places);
@@ -172,13 +248,13 @@ int main(int argc, char** argv) {
         auto* tabs = dialog.findChild<QTabWidget*>();
         CHECK(tabs != nullptr);
         if (tabs) {
-            CHECK_EQ(tabs->count(), 6);
+            CHECK_EQ(tabs->count(), 5);
             CHECK(tabs->tabText(0) == QStringLiteral("Language and appearance") && tabs->tabText(1) == QStringLiteral("Indexing"));
-            CHECK(tabs->tabText(2) == QStringLiteral("Sidecars") && tabs->tabText(3) == QStringLiteral("Contexts"));
-            CHECK(tabs->tabText(4) == QStringLiteral("Updates") && tabs->tabText(5) == QStringLiteral("File manager"));
+            CHECK(tabs->tabText(2) == QStringLiteral("Contexts"));
+            CHECK(tabs->tabText(3) == QStringLiteral("Updates") && tabs->tabText(4) == QStringLiteral("File manager"));
             CHECK_EQ(tabs->currentIndex(), 0);
             dialog.showContexts();
-            CHECK_EQ(tabs->currentIndex(), 3);
+            CHECK_EQ(tabs->currentIndex(), 2);
         }
     }
 

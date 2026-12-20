@@ -7,11 +7,13 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
 
 #include "sha1.h"
+#include "sillage/digikam.h"
 #include "sillage/text.h"
 
 namespace fs = std::filesystem;
@@ -53,8 +55,8 @@ std::optional<std::string> readSmallFile(const std::string& path) {
 // The whole pass lives here so each helper shares the same state without long argument lists.
 class Pass {
 public:
-    Pass(Catalog& c, ExifToolSession& x, const IndexOptions& o)
-        : cat_(c), exif_(x), opt_(o), library_(!o.providers.empty()), failuresBefore_(c.failedWrites()) {}
+    Pass(Catalog& c, ExifToolSession& x, const IndexOptions& o, const DigikamLibrary* digikam)
+        : cat_(c), exif_(x), opt_(o), digikam_(digikam), library_(!o.providers.empty()), failuresBefore_(c.failedWrites()) {}
 
     IndexResult run(const std::vector<int>& folderIds) {
         IndexResult res;
@@ -352,13 +354,20 @@ private:
             const auto im = imagesByDir.find(f.directory);
             const std::vector<SidecarRef> refs = matchSidecars(f.filename, f.directory, sd == sidecarsByDir.end() ? none : sd->second,
                                                                im == imagesByDir.end() ? noImages : im->second);
-            const std::string fingerprint = libraryFingerprint(refs, opt_.providers, opt_.preferredSidecar);
+            // What digiKam says of this photo, if it is a source: part of the fingerprint, so a change made in digiKam is read again.
+            std::vector<ProviderRead> extra;
+            if (digikam_) {
+                ProviderRead r = digikam_->read(f.path);
+                if (!r.source.empty()) extra.push_back(std::move(r));
+            }
+            const std::string fingerprint = libraryFingerprint(refs, opt_.providers, opt_.preferredSidecar,
+                                                               extra.empty() ? std::string() : digikamDigest(extra.front()));
             // A file read again only because the pass is full did not change: with the same sidecars, nothing new to read
             // (each sidecar costs a round trip on a network share, the slowest part of a full pass).
             const bool imageMoved = touched.count(f.path) && !forced.count(f.path);
             if (!imageMoved && st->second.fingerprint == fingerprint) continue;  // nothing moved: nothing reopened
             const bool sidecarOnly = !touched.count(f.path);
-            readLibraryFile(st->second.id, fingerprint, refs);
+            readLibraryFile(st->second.id, fingerprint, refs, extra);
             // The photo itself did not change: a sidecar did (or the list of readers), and it is read again. It counts as
             // updated, or a pass that applied an edit would report that nothing happened.
             if (sidecarOnly) ++counts_.updated;
@@ -371,11 +380,11 @@ private:
         progress_.phase = "indexing";
     }
 
-    void readLibraryFile(int fileId, const std::string& fingerprint, const std::vector<SidecarRef>& refs) {
+    void readLibraryFile(int fileId, const std::string& fingerprint, const std::vector<SidecarRef>& refs, const std::vector<ProviderRead>& extra) {
         const std::string raw = cat_.rawExif(fileId);
         const ProviderRead embedded = raw.empty() ? ProviderRead() : readEmbedded(raw);
         LibraryResult result = readLibrary(refs, opt_.providers, [](const SidecarRef& r) { return readSmallFile(r.path); },
-                                           embedded.source.empty() ? nullptr : &embedded, opt_.preferredSidecar);
+                                           embedded.source.empty() ? nullptr : &embedded, opt_.preferredSidecar, &extra);
         for (const SidecarEntry& e : result.sidecars)
             if (!e.readable)
                 for (const SidecarRef& r : refs)
@@ -386,6 +395,7 @@ private:
     Catalog& cat_;
     ExifToolSession& exif_;
     const IndexOptions& opt_;
+    const DigikamLibrary* digikam_;  // null when digiKam's base is not a source
     const bool library_;
     const int failuresBefore_;  // failed writes of the catalog before this pass: only the ones of the pass count
     int runId_ = -1;
@@ -402,26 +412,43 @@ private:
 }  // namespace
 
 std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::vector<std::string>& providers,
-                               const std::string& preferred) {
+                               const std::string& preferred, const std::string& extra) {
     std::vector<std::string> parts;
     for (const SidecarRef& s : refs) parts.push_back(s.name + "|" + std::to_string(s.size) + "|" + std::to_string(s.mtime));
     std::sort(parts.begin(), parts.end());
     return detail::sha1Hex("lib4;" + text::join(providers, ',') + ";" + (preferred.empty() ? "newest" : "prefer:" + preferred) + ";" +
-                           text::join(parts, ';'));
+                           text::join(parts, ';') + (extra.empty() ? std::string() : ";dk:" + extra));
 }
 
 IndexResult runIndex(Catalog& catalog, const IndexOptions& options, const std::vector<int>& folderIds) {
     IndexResult res;
-    ExifSessionOptions eo = options.exif;
-    eo.libraryTags = !options.providers.empty();
+    // digiKam's base is read once, before the pass; it takes its place in the ranking after the sidecar providers.
+    IndexOptions opts = options;
+    std::unique_ptr<DigikamLibrary> digikam;
+    if (!opts.digikamDb.empty()) {
+        DigikamOptions dk;
+        dk.dbPath = opts.digikamDb;
+        dk.rootMap = opts.digikamRoots;
+        std::string why;
+        digikam = DigikamLibrary::open(dk, &why, &res.warnings);
+        if (!digikam) {
+            res.error = "digiKam database: " + why;
+            return res;
+        }
+        if (std::find(opts.providers.begin(), opts.providers.end(), "digikam") == opts.providers.end()) opts.providers.push_back("digikam");
+    }
+    ExifSessionOptions eo = opts.exif;
+    eo.libraryTags = !opts.providers.empty();
     std::string why;
     if (!ExifToolSession::probe(eo.binary, &why)) {
         res.error = "ExifTool is not available: " + why;
         return res;
     }
     ExifToolSession session(eo);
-    Pass pass(catalog, session, options);
-    return pass.run(folderIds);
+    Pass pass(catalog, session, opts, digikam.get());
+    IndexResult done = pass.run(folderIds);
+    done.warnings = std::move(res.warnings);
+    return done;
 }
 
 }  // namespace sillage

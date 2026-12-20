@@ -32,7 +32,7 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
   sillage-cli --version
   sillage-cli serve --stdio [--dataset FILE]     one JSON request per line in, one response per line out
   sillage-cli call [--dataset FILE] [REQUEST]    one JSON request (argument or standard input)
-  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--full] [--exiftool FILE]
+  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--digikam DB [--digikam-root FROM=TO]...] [--full] [--exiftool FILE]
                                                   index photo folders into a catalog (SQLite file)
   sillage-cli describe
   sillage-cli count|summary|profile|profile-by-context|quality|keyword-usage --dataset FILE|--catalog FILE [--context-rules FILE] [filters]
@@ -99,6 +99,14 @@ int runIndexCommand(const std::vector<std::string>& args) {
         else if (a == "--folder") folders.push_back(sillage::normalizedPath(value()));
         else if (a == "--provider") options.providers.push_back(value());
         else if (a == "--prefer") options.preferredSidecar = value();
+        else if (a == "--digikam") options.digikamDb = value();
+        else if (a == "--digikam-root") {
+            // FROM=TO: the collection as digiKam writes it, and where it is on this machine.
+            const std::string v = value();
+            const std::size_t eq = v.find('=');
+            if (eq == std::string::npos || eq == 0 || eq + 1 >= v.size()) return usageError("--digikam-root needs FROM=TO");
+            options.digikamRoots.emplace_back(v.substr(0, eq), v.substr(eq + 1));
+        }
         else if (a == "--full") options.full = true;
         else if (a == "--exiftool") options.exif.binary = value();
         else return usageError("unknown option: " + a);
@@ -135,6 +143,7 @@ int runIndexCommand(const std::vector<std::string>& args) {
         }
     };
     const sillage::IndexResult r = sillage::runIndex(catalog, options);
+    for (const std::string& w : r.warnings) std::cerr << "sillage-cli: warning: " << w << "\n";
     if (!r.error.empty()) {
         std::cerr << "sillage-cli: " << r.error << "\n";
         return 1;

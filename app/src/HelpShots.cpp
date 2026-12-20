@@ -3,6 +3,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDate>
 #include <QDir>
 #include <QLocale>
@@ -80,6 +81,21 @@ void waitForExiftool(QWidget& window) {
         if (!looking) return;
         QApplication::processEvents(QEventLoop::AllEvents, 50);
         QThread::msleep(50);
+    }
+}
+
+// The base of digiKam found on the machine that takes the pictures is its owner's: show an invented one, as the picture of a digiKam found.
+// `context` is the translation context of the window, whose "found" sentence is put back in the state line.
+void showInventedDigikam(QWidget& window, const char* context) {
+    if (auto* base = window.findChild<QLineEdit*>(QStringLiteral("digikamBase"))) {
+        base->setText(QStringLiteral("C:/Users/me/DigiKam/digikam4.db"));
+        base->setCursorPosition(0);
+    }
+    for (QLabel* label : window.findChildren<QLabel*>()) {
+        const QString text = label->text();
+        if (text.startsWith(QLatin1String("digiKam found")) || text.startsWith(QLatin1String("No digiKam")) || text.startsWith(QLatin1String("This file does not exist")) ||
+            text.startsWith(QLatin1String("digiKam trouvé")) || text.startsWith(QLatin1String("Aucun digiKam")) || text.startsWith(QLatin1String("Ce fichier n'existe pas")))
+            label->setText(QCoreApplication::translate(context, "digiKam found. Tick the box to read its library too (read only, nothing is changed in digiKam)."));
     }
 }
 
@@ -195,6 +211,7 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                 path->setText(kShownCatalog);
                 path->setCursorPosition(0);
             }
+            showInventedDigikam(index, "sillage::app::IndexDialog");
             save(index, QDir(dir).filePath(QStringLiteral("index.png")), written);
         }
         {
@@ -233,7 +250,8 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             // The Indexing tab, with the ExifTool choice.
             if (auto* tabs = settings.findChild<QTabWidget*>()) {
                 tabs->setCurrentIndex(1);
-                settings.resize(880, 430);
+                settings.resize(880, 690);   // tall enough for the whole page: it scrolls in a smaller window
+                showInventedDigikam(settings, "sillage::app::PreferencesDialog");
                 waitForExiftool(settings);
                 save(settings, QDir(dir).filePath(QStringLiteral("settings-indexing.png")), written);
             }

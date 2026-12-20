@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
-// The settings, in tabs by theme: language and appearance, indexing (and where catalogs go), sidecars, contexts (the keyword
-// rules), updates, and the entry in the file manager's menu. Every choice is a plain control applied with OK, the right-click
+// The settings, in tabs by theme: language and appearance, indexing (where catalogs go, which sources feed the library and which
+// one counts), contexts (the keyword rules), updates, and the entry in the file manager's menu. Every choice is a plain control applied with OK, the right-click
 // entry included: ticked = present, unticked = removed.
 #pragma once
 
@@ -15,6 +15,7 @@ class QComboBox;
 class QGroupBox;
 class QLabel;
 class QLineEdit;
+class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 class QTabWidget;
@@ -51,6 +52,9 @@ private:
     void chooseDirectory();
     void chooseExiftool();
     void refreshExiftool();
+    void chooseDigikam();
+    void refreshDigikam();
+    QStringList sidecarChoice() const;
     void applyShellChoice();
     FontChoice fontChoice() const;
     void previewFont();
@@ -93,6 +97,18 @@ private:
     int exiftoolCheck_ = 0;
     QLabel* preferLabel_ = nullptr;
     QComboBox* prefer_ = nullptr;
+    QLabel* sidecarsLabel_ = nullptr;
+    QCheckBox* darktable_ = nullptr;
+    QCheckBox* xmp_ = nullptr;
+    QCheckBox* dxo_ = nullptr;
+    QCheckBox* lightcraft_ = nullptr;
+    QCheckBox* rawtherapee_ = nullptr;
+    QCheckBox* art_ = nullptr;
+    QCheckBox* digikam_ = nullptr;
+    QLineEdit* digikamBase_ = nullptr;
+    QPushButton* digikamButton_ = nullptr;
+    QLabel* digikamState_ = nullptr;
+    QPlainTextEdit* digikamRoots_ = nullptr;
     QCheckBox* check_ = nullptr;
     QCheckBox* prereleases_ = nullptr;
     QPushButton* checkNow_ = nullptr;

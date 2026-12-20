@@ -35,6 +35,7 @@
 <ul>
 <li><b>Ajouter des dossiers</b> met un ou plusieurs dossiers dans la liste : Ctrl ou Maj en sélectionne plusieurs dans la fenêtre (leurs sous-dossiers sont lus aussi). Les dossiers déjà connus sont listés avec un premier passage fait.</li>
 <li><b>Sidecars</b> : les fichiers placés à côté d'une photo, qui gardent son développement (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee, ART). Décocher une source l'ignore.</li>
+<li><b>digiKam</b> : digiKam garde notes, étiquettes, mots-clés et positions dans sa propre base, et ne les écrit dans les fichiers que si on le lui demande. Quand Sillage trouve digiKam sur l'ordinateur, il propose de lire aussi cette base (cocher la case). Elle est lue sans rien changer ; les sidecars passent toujours d'abord et digiKam comble ce qu'ils ne disent pas. Le fichier de base (<code>digikam4.db</code>) peut aussi se choisir à la main. digiKam note l'emplacement de chaque collection de photos relativement à son disque : Sillage la retrouve seul sur les lecteurs et les disques montés de l'ordinateur, et une collection qu'il ne trouve pas (disque débranché, partage monté ailleurs) est nommée à la fin de la passe. Il suffit de l'écrire dans la zone sous la base, une ligne par collection : <code>/Photos=/media/moi/disque/Photos</code> (comme digiKam l'écrit, puis où elle est ici).</li>
 <li><b>Démarrer</b> ferme la fenêtre et le passage se déroule dans le bandeau du bas de la fenêtre principale : les onglets restent utilisables.</li>
 </ul>
 <p>Une fois les dossiers connus, deux boutons de ce bandeau relancent le passage sans aucune fenêtre :</p>
@@ -114,8 +115,7 @@
 <p><b>Réglages, Préférences</b> (Ctrl+,) est une fenêtre à onglets, un par thème. Chaque choix est une case ou un champ et s'applique avec <b>OK</b> ; <b>Annuler</b> ne garde rien.</p>
 <ul>
 <li><b>Langue et apparence</b> : la langue, l'apparence (suivre le système, clair ou sombre) et la police.</li>
-<li><b>Indexation</b> : l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage et le programme ExifTool (celui fourni avec Sillage sous Windows est utilisé sauf choix contraire ; saisir <code>exiftool</code> utilise celui du PATH).</li>
-<li><b>Sidecars</b> : le sidecar qui compte quand deux d'une photo se contredisent (le plus récemment écrit, ou celui de votre catalogueur principal).</li>
+<li><b>Indexation</b> : l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage, les sources de la bibliothèque (les lecteurs de sidecars, la bibliothèque de digiKam, et la source qui compte quand deux d'une photo se contredisent : la plus récemment écrite, ou celle de votre catalogueur principal) et le programme ExifTool (celui fourni avec Sillage sous Windows est utilisé sauf choix contraire ; saisir <code>exiftool</code> utilise celui du PATH).</li>
 <li><b>Contextes</b> : les règles de mots-clés, décrites plus haut.</li>
 <li><b>Mises à jour</b> : la recherche de nouvelle version.</li>
 <li><b>Gestionnaire de fichiers</b> : l'entrée du menu du clic droit.</li>

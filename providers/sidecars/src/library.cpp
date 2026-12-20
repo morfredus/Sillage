@@ -252,7 +252,8 @@ LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vect
 }
 
 LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector<std::string>& active,
-                          const SidecarReader& read, const ProviderRead* embedded, const std::string& preferred) {
+                          const SidecarReader& read, const ProviderRead* embedded, const std::string& preferred,
+                          const std::vector<ProviderRead>* extra) {
     const auto isActive = [&active](const std::string& p) { return std::find(active.begin(), active.end(), p) != active.end(); };
     std::vector<ProviderRead> reads;
     std::vector<SidecarEntry> entries;
@@ -294,6 +295,9 @@ LibraryResult readLibrary(const std::vector<SidecarRef>& refs, const std::vector
         reads.push_back(std::move(one));
     }
     if (embedded && !embedded->source.empty()) reads.push_back(*embedded);
+    if (extra)
+        for (const ProviderRead& r : *extra)
+            if (!r.source.empty() && isActive(r.source)) reads.push_back(r);
     LibraryResult result = mergeReads(reads, active, preferred);
     result.sidecars = std::move(entries);
     return result;
