@@ -11,11 +11,15 @@
 #include <QFontDatabase>
 #include <QGroupBox>
 #include <QLabel>
+#include <QLayout>
 #include <QThread>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
+#include <QStringList>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTreeWidget>
@@ -47,6 +51,24 @@ int save(QWidget& widget, const QString& file, int& written) {
     QApplication::processEvents();
     if (widget.grab().save(file)) ++written;
     return written;
+}
+
+// The profile is one long page: scroll it to the label that holds `marker` (the heading or the sentence of a part), a little below the top.
+// False when no label has it, so a picture is never taken of the wrong part.
+bool scrollProfileTo(QWidget& page, const QStringList& markers) {
+    auto* area = page.findChild<QScrollArea*>();
+    if (!area) return false;
+    for (QLabel* label : area->widget()->findChildren<QLabel*>())
+        for (const QString& marker : markers)
+            if (label->text().contains(marker)) {
+                QApplication::processEvents();
+                area->ensureWidgetVisible(label, 0, 12);
+                // Put the part at the top: ensureWidgetVisible only brings it into view, at the foot when it comes from below.
+                area->verticalScrollBar()->setValue(label->mapTo(area->widget(), QPoint(0, 0)).y());
+                QApplication::processEvents();
+                return true;
+            }
+    return false;
 }
 
 // The ExifTool check runs in another thread: let it answer before the picture, or the label would still say it is looking.
@@ -118,6 +140,14 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                     save(window, QDir(dir).filePath(QStringLiteral("periods.png")), written);
                     box->setChecked(false);
                 }
+                // The parts added with the crop: the focal lengths used by lens and by make, and the crops (the same page, scrolled).
+                if (scrollProfileTo(*tabs->widget(2), {QStringLiteral("Focal lengths really used"), QStringLiteral("Focales réellement utilisées")}))
+                    save(window, QDir(dir).filePath(QStringLiteral("profile-focal.png")), written);
+                if (scrollProfileTo(*tabs->widget(2), {QStringLiteral("Crops:"), QStringLiteral("Recadrages :")}))
+                    save(window, QDir(dir).filePath(QStringLiteral("profile-crops.png")), written);
+                if (scrollProfileTo(*tabs->widget(2), {QStringLiteral("after the crop, by range"), QStringLiteral("recadrage compté, par plage")}))
+                    save(window, QDir(dir).filePath(QStringLiteral("profile-crops-chart.png")), written);
+                if (auto* area = tabs->widget(2)->findChild<QScrollArea*>()) area->verticalScrollBar()->setValue(0);
                 // The same page as a PDF report, to look at (not a picture of the help).
                 if (auto* page = qobject_cast<ProfileView*>(tabs->widget(2))) {
                     ReportInfo info;
@@ -210,6 +240,10 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
         }
         {
             AboutDialog about;
+            about.show();
+            QApplication::processEvents();
+            // The text wraps: ask the layout how tall it must be at this width, or the last lines can be cut in the picture.
+            if (about.layout()) about.resize(about.width(), qMax(about.height(), about.layout()->totalHeightForWidth(about.width())));
             save(about, QDir(dir).filePath(QStringLiteral("about.png")), written);
         }
     }

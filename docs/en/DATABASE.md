@@ -44,4 +44,6 @@ version, a sidecar position as a fallback) and checks each rule above. A manual 
 as JSON from the same base: 26,203 photos, every cell of every column and its state, no difference.
 
 SQLite is compiled with the project (`third_party/sqlite`, version 3.55.0, public domain), so nothing has to be
-installed and every platform runs the same version.
+installed and every platform runs the same version. A host that already loads SQLite in the same process (morfPhoto,
+through Qt) configures with `-DSILLAGE_SYSTEM_SQLITE=ON` to link the system copy instead: two copies in one process drop
+each other's POSIX file locks when a connection closes, which breaks the locking of a base they share.

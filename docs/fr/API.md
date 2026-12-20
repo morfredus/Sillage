@@ -42,6 +42,7 @@ Une requête est un objet JSON, une réponse est un objet JSON, sur une seule li
 |---|---|
 | `filters` | un nom de dimension et une liste de choix : un OU dans une dimension, un ET entre dimensions |
 | `filters.year` | une liste d'années, ou une période `{"from":2020,"to":2022}` |
+| `filters.place` | `{"step": 0.1, "cells": [[lat_index, lon_index], ...]}` : des cases de la grille comme les nomme `places` ; une photo sans position ne passe jamais |
 | `filters.<dimension numérique>` | une liste de plages `{"min":33,"max":60}`, bornes incluses |
 | `excluded_cameras`, `owned_cameras` | boîtiers écartés de la pratique, boîtiers possédés ; une photo sans boîtier connu n'est jamais écartée par l'un ni l'autre |
 | `drop_unknown_camera` | `true` avec `owned_cameras` : les photos sans boîtier connu sont écartées aussi, donc seules restent les photos d'un boîtier possédé (`false` par défaut) |
@@ -66,13 +67,19 @@ Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `yea
 | `load` | `dataset` (la forme colonnaire) | `rows`, `warnings` ; un jeu refusé laisse le précédent en place |
 | `count` | `query` | `total`, et par dimension combien de photos ont l'information |
 | `histogram` | `query`, `dim`, `ranges` facultatif | `total`, `known`, `absent`, `unusable`, `outside` (valeurs connues dans aucune tranche), `rows` de `{key, count}` (avec `min`, `max` pour les tranches numériques) |
-| `matrix` | `query`, `rows`, `cols`, `measure` facultatif | `rows`, `cols`, `cells[ligne][colonne]` de `{photos, value, known, total}`, `classified`, `unclassified` |
+| `matrix` | `query`, `rows`, `cols`, `measure` facultatif, `rows_ranges`, `cols_ranges` (tranches propres `{min, max, label}` pour un axe numérique) | `rows`, `cols`, `cells[ligne][colonne]` de `{photos, value, known, total}`, `classified`, `unclassified` |
 | `summary` | `query` | médianes, taux, note moyenne, et focales, objectifs, mots-clés, logiciels, labels les plus fréquents |
 | `compare` | `query_a`, `query_b` | `a` et `b`, deux résumés calculés de la même façon |
 | `profile` | `query` | la pratique du photographe, voir plus bas |
 | `profile_changes` | `query_a`, `query_b` | `changes` : ce qui a bougé dans la pratique de `query_a` à `query_b`, voir plus bas |
 | `profile_by_context` | `query` | le profil de la sélection et un par contexte, avec ce qui distingue chacun du reste, voir plus bas |
 | `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`), `groups` (`group`, `fields`, `complete`, `empty`) et `keyword_rules` (voir plus bas) |
+| `places` | `query`, `step` facultatif (degrés, 0,1 par défaut) | `step`, `total`, `located` (photos à la position connue), `cells` de `{lat_index, lon_index, photos}`, les plus fournies d'abord ; une case est le carré de la grille dont le coin sud-ouest est `index * step` |
+| `drift` | `query` | `years` (croissant) de `{year, photos, average_rating, edited_rate, rejected_rate, keyword_known}` (chaque taux ou moyenne avec `value`, `known`, `total`) et `keywords` : les dix plus utilisés, chacun avec `photos` et `per_year` aligné sur `years` |
+| `overview` | `query` | `photos`, `first` et `last` jour, `cameras`, `lenses`, `focal_lengths` (combien de différentes), `exif_usable` (boîtier connu avec au moins un réglage) `incomplete` (une focale, une ouverture ou un ISO manque) et `with_library` (un sidecar ou un XMP parle de la photo) |
+| `breakdown` | `query`, `dim`, `limit` facultatif (15) | `total` (combien de valeurs) et `rows` de `{key, photos, average_rating, edited_rate, rejected_rate}` (chacun avec `value`, `known`, `total`), les plus fréquentes d'abord |
+| `top_focals` | `query`, `limit` facultatif (12) | `rows` de `{key: "35 mm", count, min, max}` : les focales les plus utilisées, au millimètre entier |
+| `timeline` | `query` | `first_year`, `last_year` et `cameras`, les plus utilisés d'abord, chacun avec `shots`, `years` (celles où il a servi), `first` et `last` mois (`AAAA-MM`) |
 | `set_context_rules` | `rules` | `rules` : combien ; les règles de mots-clés du moteur sont remplacées (marche sans jeu de données), un texte refusé ne change rien |
 | `context_rules` | - | les règles que le moteur détient, sous la forme que prend `set_context_rules` |
 | `keyword_usage` | `query` | `rows` de `{keyword, photos, context}` : les mots-clés des photos tels qu'écrits, du plus utilisé au moins utilisé, avec le contexte que les règles donnent à chacun (vide quand aucune règle ne le liste) |
@@ -237,5 +244,5 @@ retour chariot suivi d'un saut de ligne.
 
 ## Pas encore là
 
-`apply_delta`, `series`, `drift`, `places` et `index` (voir l'étude d'architecture) ne sont pas
+`apply_delta` et `index` (voir l'étude d'architecture) ne sont pas
 implémentées. Les schémas JSON des requêtes et réponses restent à publier.

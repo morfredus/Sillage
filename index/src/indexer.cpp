@@ -190,6 +190,7 @@ private:
         std::set<std::string> directories;  // the folders that held photos: where a context file is looked for
         const auto libraryBefore = library_ ? cat_.libraryState(folder.id) : std::unordered_map<std::string, LibraryState>();
         std::unordered_set<std::string> touched, seen;  // touched: new or read again in this pass
+        std::unordered_set<std::string> forced;  // read again only because the pass is full: the image itself did not move
 
         ScanOptions so;
         so.recursive = folder.recursive;
@@ -251,6 +252,7 @@ private:
                 cat_.updateFile(it->second.id, f, exif, ok, nowIso());
                 ++counts_.updated;
                 touched.insert(f.path);
+                if (it->second.size == f.size && it->second.mtime == f.mtime) forced.insert(f.path);
             } else if (library_ && libraryBefore.count(f.path) && libraryBefore.at(f.path).fingerprint.empty()) {
                 // The library was switched on after this file was read: its embedded tags were never asked for.
                 const bool ok = readExif(f, exif);
@@ -273,7 +275,7 @@ private:
         }
 
         refreshContexts(directories);
-        if (library_) refreshLibrary(folder, scan, touched);
+        if (library_) refreshLibrary(folder, scan, touched, forced);
 
         if (!folder.removable) {  // a removable disk's absence is normal: its files are never marked gone
             std::vector<int> gone;
@@ -323,7 +325,8 @@ private:
         cat_.commit();
     }
 
-    void refreshLibrary(const FolderRow& folder, const ScanResult& scan, const std::unordered_set<std::string>& touched) {
+    void refreshLibrary(const FolderRow& folder, const ScanResult& scan, const std::unordered_set<std::string>& touched,
+                        const std::unordered_set<std::string>& forced) {
         std::unordered_map<std::string, std::vector<SidecarFile>> sidecarsByDir;
         for (const SidecarFile& s : scan.sidecars) sidecarsByDir[s.directory].push_back(s);
         std::unordered_map<std::string, std::set<std::string>> imagesByDir;  // lower-cased names, to settle copy numbers
@@ -350,8 +353,11 @@ private:
             const std::vector<SidecarRef> refs = matchSidecars(f.filename, f.directory, sd == sidecarsByDir.end() ? none : sd->second,
                                                                im == imagesByDir.end() ? noImages : im->second);
             const std::string fingerprint = libraryFingerprint(refs, opt_.providers, opt_.preferredSidecar);
+            // A file read again only because the pass is full did not change: with the same sidecars, nothing new to read
+            // (each sidecar costs a round trip on a network share, the slowest part of a full pass).
+            const bool imageMoved = touched.count(f.path) && !forced.count(f.path);
+            if (!imageMoved && st->second.fingerprint == fingerprint) continue;  // nothing moved: nothing reopened
             const bool sidecarOnly = !touched.count(f.path);
-            if (sidecarOnly && st->second.fingerprint == fingerprint) continue;  // nothing moved: nothing reopened
             readLibraryFile(st->second.id, fingerprint, refs);
             // The photo itself did not change: a sidecar did (or the list of readers), and it is read again. It counts as
             // updated, or a pass that applied an edit would report that nothing happened.

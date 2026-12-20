@@ -14,7 +14,8 @@ For each active folder, in order:
    changed (always, in full mode); otherwise it is only marked seen. A file whose read fails is counted and
    logged, and keeps its old values: a hiccup never erases what is known.
 4. **Library** (when providers are given): each image's sidecars are matched by name, and read again only when
-   the digest of their names, sizes and dates changed, or when the image itself was read. The embedded XMP comes
+   the digest of their names, sizes and dates changed, or when the image itself changed (a full pass reads every image again but not the sidecars that did not move: each
+   one costs a round trip on a network share). The embedded XMP comes
    from the ExifTool answer already stored, with no second reading of the image.
 5. **Gone files**: a file no longer listed is marked missing, except on a removable disk (its absence is normal).
 

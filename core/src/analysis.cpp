@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <functional>
 #include <iterator>
@@ -293,6 +294,8 @@ Selection select(const Dataset& data, const Filter& filter) {
     const std::set<std::int64_t> owned = cameraCodes(data, filter.ownedCameras);
     const bool hasOwned = !filter.ownedCameras.empty();
     const bool hasPeriod = filter.yearFrom.has_value() || filter.yearTo.has_value();
+    const std::set<std::pair<std::int64_t, std::int64_t>> placeSet(filter.placeCells.begin(), filter.placeCells.end());
+    const double placeStep = filter.placeStep > 0 ? filter.placeStep : 0.1;
 
     Selection out;
     for (std::size_t i = 0; i < data.rows(); ++i) {
@@ -321,6 +324,11 @@ Selection select(const Dataset& data, const Filter& filter) {
         for (std::size_t r = 0; pass && r < rangeTests.size(); ++r) {
             const Column<double>& col = *rangeTests[r].first;
             pass = col.known(i) && inAnyRange(col.value(i), *rangeTests[r].second);
+        }
+        if (pass && !placeSet.empty()) {
+            pass = data.latitude.known(i) && data.longitude.known(i) &&
+                   placeSet.count({static_cast<std::int64_t>(std::floor(data.latitude.value(i) / placeStep)),
+                                   static_cast<std::int64_t>(std::floor(data.longitude.value(i) / placeStep))}) != 0;
         }
         if (pass && hasPeriod) {
             pass = data.year.known(i);
@@ -1252,6 +1260,206 @@ Quality quality(const Dataset& data, const Selection& sel) {
         }
     }
     return q;
+}
+
+
+Overview overviewOf(const Dataset& d, const Selection& sel) {
+    Overview o;
+    o.photos = sel.size();
+    std::set<int> cameras, lenses;
+    std::set<long long> focals;   // distinct focal lengths as written (not rounded): what the page counted
+    bool dated = false;
+    std::int64_t first = 0, last = 0;
+    for (const std::uint32_t i : sel) {
+        if (d.takenAt.known(i)) {
+            const std::int64_t t = d.takenAt.value(i);
+            first = dated ? std::min(first, t) : t;
+            last = dated ? std::max(last, t) : t;
+            dated = true;
+        }
+        if (d.camera.known(i)) cameras.insert(d.camera.code(i));
+        if (d.lens.known(i)) lenses.insert(d.lens.code(i));
+        if (d.focalLength.known(i)) focals.insert(static_cast<long long>(std::llround(d.focalLength.value(i) * 1000.0)));
+        const bool hasExposure = d.focalLength.known(i) || d.aperture.known(i) || d.iso.known(i);
+        if (d.camera.known(i) && hasExposure) ++o.exifUsable;
+        if (!d.focalLength.known(i) || !d.aperture.known(i) || !d.iso.known(i)) ++o.incomplete;
+        if (d.versions.known(i) && d.versions.value(i) > 0) ++o.withLibrary;
+    }
+    o.cameras = cameras.size();
+    o.lenses = lenses.size();
+    o.focalLengths = focals.size();
+    if (dated) {
+        const auto day = [](std::int64_t seconds) {
+            const CivilTime t = civilFromLocalSeconds(seconds);
+            char buf[16];
+            std::snprintf(buf, sizeof buf, "%04d-%02d-%02d", t.year, t.month, t.day);
+            return std::string(buf);
+        };
+        o.first = day(first);
+        o.last = day(last);
+    }
+    return o;
+}
+
+std::vector<CountRow> topFocalLengths(const Dataset& d, const Selection& sel, std::size_t limit) {
+    std::map<long long, std::size_t> per;
+    for (const std::uint32_t i : sel)
+        if (d.focalLength.known(i)) ++per[std::llround(d.focalLength.value(i))];
+    std::vector<std::pair<long long, std::size_t>> order(per.begin(), per.end());
+    std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    std::vector<CountRow> out;
+    for (std::size_t k = 0; k < order.size() && k < limit; ++k) {
+        CountRow r;
+        r.label = std::to_string(order[k].first) + " mm";
+        r.count = order[k].second;
+        r.range = Range{static_cast<double>(order[k].first) - 0.5, static_cast<double>(order[k].first) + 0.5, r.label};
+        out.push_back(std::move(r));
+    }
+    return out;
+}
+
+Breakdown breakdownOf(const Dataset& d, const Selection& sel, Dim dim, std::size_t limit) {
+    const DimView view(d, dim);
+    std::map<std::int64_t, Selection> perKey;
+    for (const std::uint32_t i : sel) {
+        if (view.state(i) != State::Known) continue;
+        if (view.multi()) {
+            for (const int k : view.keys(i)) perKey[k].push_back(i);
+        } else {
+            perKey[view.key(i)].push_back(i);
+        }
+    }
+    std::vector<std::pair<std::string, const Selection*>> order;
+    for (const auto& kv : perKey) order.emplace_back(view.label(kv.first), &kv.second);
+    std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) {
+        return a.second->size() != b.second->size() ? a.second->size() > b.second->size() : a.first < b.first;
+    });
+    Breakdown out;
+    out.total = order.size();
+    for (std::size_t k = 0; k < order.size() && k < limit; ++k) {
+        BreakdownRow r;
+        r.label = order[k].first;
+        r.photos = order[k].second->size();
+        r.rating = measure(d, *order[k].second, Measure::AverageRating);
+        r.edited = measure(d, *order[k].second, Measure::EditedRate);
+        r.rejected = measure(d, *order[k].second, Measure::RejectedRate);
+        out.rows.push_back(std::move(r));
+    }
+    return out;
+}
+
+Places placesOf(const Dataset& d, const Selection& sel, double step) {
+    Places out;
+    out.step = step;
+    out.total = sel.size();
+    std::map<std::pair<std::int64_t, std::int64_t>, std::size_t> grid;
+    for (const std::uint32_t i : sel) {
+        if (!d.latitude.known(i) || !d.longitude.known(i)) continue;
+        ++out.located;
+        ++grid[{static_cast<std::int64_t>(std::floor(d.latitude.value(i) / step)),
+                static_cast<std::int64_t>(std::floor(d.longitude.value(i) / step))}];
+    }
+    for (const auto& kv : grid) out.cells.push_back({kv.first.first, kv.first.second, kv.second});
+    std::stable_sort(out.cells.begin(), out.cells.end(),
+                     [](const PlaceCell& a, const PlaceCell& b) { return a.photos > b.photos; });
+    return out;
+}
+
+Drift driftOf(const Dataset& d, const Selection& sel, std::size_t topKeywords) {
+    Drift out;
+    std::map<int, Selection> byYear;
+    for (const std::uint32_t i : sel)
+        if (d.year.known(i)) byYear[d.year.value(i)].push_back(i);
+    std::map<int, std::size_t> position;
+    for (const auto& kv : byYear) {
+        YearFigures y;
+        y.year = kv.first;
+        y.photos = kv.second.size();
+        y.rating = measure(d, kv.second, Measure::AverageRating);
+        y.edited = measure(d, kv.second, Measure::EditedRate);
+        y.rejected = measure(d, kv.second, Measure::RejectedRate);
+        for (const std::uint32_t i : kv.second) y.keywordKnown += d.keywords.known(i) ? 1 : 0;
+        position[y.year] = out.years.size();
+        out.years.push_back(y);
+    }
+    std::map<int, std::size_t> total;                       // keyword code -> photos
+    std::map<int, std::vector<std::size_t>> perYear;        // keyword code -> photos per year (aligned with out.years)
+    for (const auto& kv : byYear) {
+        for (const std::uint32_t i : kv.second) {
+            if (!d.keywords.known(i)) continue;
+            for (const int code : d.keywords.codes(i)) {
+                ++total[code];
+                std::vector<std::size_t>& v = perYear[code];
+                if (v.empty()) v.assign(out.years.size(), 0);
+                ++v[position[kv.first]];
+            }
+        }
+    }
+    std::vector<std::pair<int, std::size_t>> order(total.begin(), total.end());
+    std::stable_sort(order.begin(), order.end(), [&d](const auto& a, const auto& b) {
+        return a.second != b.second ? a.second > b.second
+                                    : d.keywords.dictionary()[static_cast<std::size_t>(a.first)] <
+                                          d.keywords.dictionary()[static_cast<std::size_t>(b.first)];
+    });
+    for (std::size_t k = 0; k < order.size() && k < topKeywords; ++k) {
+        KeywordYears w;
+        w.keyword = d.keywords.dictionary()[static_cast<std::size_t>(order[k].first)];
+        w.photos = order[k].second;
+        w.perYear = perYear[order[k].first];
+        out.keywords.push_back(std::move(w));
+    }
+    return out;
+}
+
+Timeline cameraTimeline(const Dataset& d, const Selection& sel) {
+    Timeline out;
+    struct Acc {
+        std::size_t shots = 0;
+        std::set<int> years;
+        std::int64_t first = 0, last = 0;
+        bool dated = false;
+    };
+    std::map<int, Acc> acc;
+    for (const std::uint32_t i : sel) {
+        if (!d.camera.known(i)) continue;
+        Acc& a = acc[d.camera.code(i)];
+        ++a.shots;
+        if (!d.takenAt.known(i)) continue;
+        const std::int64_t t = d.takenAt.value(i);
+        a.first = a.dated ? std::min(a.first, t) : t;
+        a.last = a.dated ? std::max(a.last, t) : t;
+        a.dated = true;
+        if (d.year.known(i)) {
+            const int y = d.year.value(i);
+            a.years.insert(y);
+            out.firstYear = out.firstYear == 0 ? y : std::min(out.firstYear, y);
+            out.lastYear = std::max(out.lastYear, y);
+        }
+    }
+    const auto month = [](std::int64_t seconds) {
+        const CivilTime t = civilFromLocalSeconds(seconds);
+        char buf[16];
+        std::snprintf(buf, sizeof buf, "%04d-%02d", t.year, t.month);
+        return std::string(buf);
+    };
+    std::vector<std::pair<int, Acc>> order(acc.begin(), acc.end());
+    std::stable_sort(order.begin(), order.end(), [&d](const auto& a, const auto& b) {
+        return a.second.shots != b.second.shots ? a.second.shots > b.second.shots
+                                                : d.camera.dictionary()[static_cast<std::size_t>(a.first)] <
+                                                      d.camera.dictionary()[static_cast<std::size_t>(b.first)];
+    });
+    for (const auto& kv : order) {
+        CameraSpanYears c;
+        c.camera = d.camera.dictionary()[static_cast<std::size_t>(kv.first)];
+        c.shots = kv.second.shots;
+        c.years.assign(kv.second.years.begin(), kv.second.years.end());
+        if (kv.second.dated) {
+            c.first = month(kv.second.first);
+            c.last = month(kv.second.last);
+        }
+        out.cameras.push_back(std::move(c));
+    }
+    return out;
 }
 
 }  // namespace sillage

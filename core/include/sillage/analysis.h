@@ -58,6 +58,10 @@ struct Filter {
     std::vector<std::string> excludedCameras;
     std::vector<std::string> ownedCameras;
     bool dropUnknownCamera = false;
+    // Places: grid squares of `placeStep` degrees (see `placesOf`), named by the index of their south-west corner. A photo
+    // passes when its position is known and falls in one of them. No cell: no filter.
+    double placeStep = 0.1;
+    std::vector<std::pair<std::int64_t, std::int64_t>> placeCells;
 };
 
 // The rows (indices into the dataset) that pass a filter, in dataset order.
@@ -120,6 +124,82 @@ enum class Measure {
 };
 
 Stat measure(const Dataset& data, const Selection& selection, Measure what);
+
+// Where the photos were taken: the photos with a known position (both coordinates) cut into a grid of `step` degrees. A cell is named
+// by the index of its south-west corner (floor(coordinate / step)), so a host draws it without any rounding of its own.
+struct PlaceCell {
+    std::int64_t latIndex = 0, lonIndex = 0;
+    std::size_t photos = 0;
+};
+struct Places {
+    double step = 0.1;
+    std::size_t total = 0;    // photos of the selection
+    std::size_t located = 0;  // of which with a known position
+    std::vector<PlaceCell> cells;  // most photos first, equal counts in grid order
+};
+// What the first tiles of a page say about a selection: the period it covers (first and last day, "YYYY-MM-DD", empty without a known
+// date), how many different cameras, lenses and focal lengths (whole millimetres) it holds, the shots whose camera is known along with
+// at least one exposure setting, and the shots missing a focal length, an aperture or an ISO.
+struct Overview {
+    std::size_t photos = 0;
+    std::string first, last;
+    std::size_t cameras = 0, lenses = 0, focalLengths = 0;
+    std::size_t exifUsable = 0, incomplete = 0;
+    std::size_t withLibrary = 0;  // shots a sidecar or an XMP speaks of (at least one version)
+};
+Overview overviewOf(const Dataset& data, const Selection& selection);
+
+// One row per value of a dimension, with what the people who sort their photos read there: the photos, the average rating, the share edited
+// and the share rejected (each with the photos it stands on). The most frequent first, at most `limit` rows; `total` is how many values exist.
+// A keyword or a color label counts the photo once per value.
+struct BreakdownRow {
+    std::string label;
+    std::size_t photos = 0;
+    Stat rating, edited, rejected;
+};
+struct Breakdown {
+    std::size_t total = 0;
+    std::vector<BreakdownRow> rows;
+};
+Breakdown breakdownOf(const Dataset& data, const Selection& selection, Dim dim, std::size_t limit);
+
+// The focal lengths most used, in whole millimetres (real focal length, as the camera wrote it), the most used first.
+std::vector<CountRow> topFocalLengths(const Dataset& data, const Selection& selection, std::size_t limit);
+
+Places placesOf(const Dataset& data, const Selection& selection, double step);
+
+// How the photos of each year differ: the figures a person reads as a curve (average rating, share edited, share rejected, each with the
+// photos it stands on) and the keywords that mark the years. A photo without a known date is in no year.
+struct YearFigures {
+    int year = 0;
+    std::size_t photos = 0;
+    Stat rating, edited, rejected;  // average rating, then two shares (0 to 1)
+    std::size_t keywordKnown = 0;   // photos of the year with a known keyword list (empty or not)
+};
+struct KeywordYears {
+    std::string keyword;
+    std::size_t photos = 0;                // over every year
+    std::vector<std::size_t> perYear;      // aligned with Drift::years: photos of that year carrying the keyword
+};
+struct Drift {
+    std::vector<YearFigures> years;        // ascending
+    std::vector<KeywordYears> keywords;    // the most used first, at most `topKeywords`
+};
+Drift driftOf(const Dataset& data, const Selection& selection, std::size_t topKeywords);
+
+// Each camera with its shots, the years it was used in and its first and last month ("YYYY-MM", empty without a known date), the most
+// used first. The years run from the first to the last of the selection, so a host can draw the empty ones as gaps.
+struct CameraSpanYears {
+    std::string camera;
+    std::size_t shots = 0;
+    std::vector<int> years;  // ascending, only the years with a shot
+    std::string first, last;
+};
+struct Timeline {
+    int firstYear = 0, lastYear = 0;  // 0 when no photo of the selection has a known date
+    std::vector<CameraSpanYears> cameras;
+};
+Timeline cameraTimeline(const Dataset& data, const Selection& selection);
 
 // One side of a matrix: a text or integer dimension, or a numeric one cut into buckets
 // (empty `ranges` means defaultRanges). Keyword and ColorLabel cannot be an axis: a photo would

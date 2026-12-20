@@ -216,6 +216,28 @@ int main() {
     full.full = true;
     r = runIndex(cat, full);
     CHECK(r.counts.updated == 3 && r.counts.created == 0);
+    // ... the photos, not the sidecars that did not move: the same name, size and date are the same sidecar, and on a network
+    // share each one costs a round trip. Here one sidecar changes its content without changing size or date (a test device only).
+    {
+        const fs::path x = root / "A" / "one.jpg.xmp";
+        const auto ratingOf = [&](int* rated) {
+            const LoadResult l = loadDataset(*db);
+            *rated = -1;
+            for (std::size_t i = 0; i < l.dataset->rows(); ++i)
+                if (l.dataset->rating.known(i)) *rated = static_cast<int>(l.dataset->rating.value(i));
+        };
+        int before = 0, after = 0;
+        ratingOf(&before);
+        const auto when = fs::last_write_time(x);
+        std::string other = kXmp;
+        other.replace(other.find("Rating=\"3\""), 10, "Rating=\"1\"");
+        writeFile(x, other);
+        fs::last_write_time(x, when);
+        r = runIndex(cat, full);
+        ratingOf(&after);
+        CHECK(r.counts.updated == 3);
+        CHECK_EQ(before, after);   // the sidecar was not opened again
+    }
 
     // A source that is not reachable: the pass is interrupted and nothing is marked gone
     const int ghost = cat.addFolder(g(root / "nowhere" / "photos"), g(root / "nowhere"), "", true, "2026-01-01T00:00:00Z");
