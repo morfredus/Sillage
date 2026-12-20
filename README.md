@@ -42,6 +42,10 @@ them is in [docs/en/PACKAGING.md](docs/en/PACKAGING.md). Indexing a library need
 [ExifTool](https://exiftool.org) (shipped in the Windows packages, recommended by the `.deb`). Nothing leaves the computer: the only network request is the new-version check (on by default,
 switched off in the settings).
 
+These packages are the application. The engine alone is not a download: a host takes it from the source, by cloning
+this repository or by vendoring the folders it needs, as morfPhoto does (see
+[docs/en/INTEGRATION.md](docs/en/INTEGRATION.md)).
+
 ## Status
 
 **0.10.0-beta.5, a pre-release.** What exists today:
