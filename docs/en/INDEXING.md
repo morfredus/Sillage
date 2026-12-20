@@ -51,6 +51,28 @@ A photo's library is read again only when its digest changes: SHA-1 of the provi
 sidecar's name, size and date, written as morfPhoto writes it. A base made by either program is therefore
 understood by the other, and a new provider or a touched sidecar is noticed.
 
+## digiKam's own library
+
+digiKam keeps ratings, labels and tags in its base (`digikam4.db`, SQLite), and writes them into the files only if the person asked
+it to. With `digikamDb` in the indexing options (`--digikam FILE` on the command line), the base is read, **read only**, as one more
+source of the photo library under the provider `digikam`: rating (`-1` and `0` both mean not rated), rejected and picked (from the
+pick labels), color labels (red, yellow, green, blue and magenta, which the engine calls purple; orange, gray, black and white have
+no place in the engine's five colors), keywords (the tag tree, joined with ` | `, a named person included, digiKam's own tags and
+unnamed faces left out) and the position.
+
+- **Which photo is which.** The base stores the collection and the path inside it; the engine rebuilds the full path and matches
+  it, ignoring case, with the files of the watched folders. digiKam writes the collection relative to its disk (`/Users/me/Pictures` is
+  `C:/Users/me/Pictures` on Windows). The disk is found from the mount point the collection's identifier names (a network share always does),
+  else by trying the drives one by one (Windows) or the mounted disks (`/mnt`, `/media`, `/media/<user>`, `/run/media/<user>`, `/Volumes`). A collection that cannot be found is reported in
+  `IndexResult::warnings` and its photos are simply unknown to digiKam; `digikamRoots` (`--digikam-root FROM=TO`) places it by hand.
+- **Who wins.** The sidecars first, digiKam fills what they do not state; a sidecar that states labels or keywords, even an empty list,
+  hides digiKam's. `preferredSidecar = "digikam"` (`--prefer digikam`) puts digiKam first.
+- **Read again when digiKam changes.** What the base says of a photo is part of its library digest.
+- **Not read.** Titles and captions, copyright, the version history, faces and the trash (images with a status other than visible are
+  ignored). A MySQL base is not read: only the SQLite file.
+- **Checked** on a real base (DBVersion 17, 26,257 images): over an album whose XMP digiKam also wrote, the library read from the base
+  (`--prefer digikam`) and the library read from the XMP give the same rating, rejection, pick, labels and keywords for the 74 photos.
+
 ## Folder context
 
 Each folder of photos may hold a `.morfphoto.json` (contract `morfphoto-context/2`): the kind of outing (context)

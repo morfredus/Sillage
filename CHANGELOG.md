@@ -5,11 +5,18 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
-_Local test build: 0.17.0-test.6, no release._
+## [0.18.0-beta.1] - 2026-12-20
+
+### Added
+
+- **digiKam's own library as a source** (engine and `sillage-cli index --digikam FILE`): the ratings, pick and color labels, keywords (the tag tree, named people included) and positions that digiKam keeps in `digikam4.db` and writes into the files only on request. The base is opened read only and never modified. The sidecars still come first and digiKam fills what they do not state (`--prefer digikam` reverses it); a change made in digiKam is read again at the next pass. A collection digiKam wrote relative to its disk is found by trying the drives, or placed with `--digikam-root FROM=TO`; one that cannot be found is reported as a warning. Checked on a real base (DBVersion 17, 26,257 images): over an album whose XMP digiKam also wrote, both sources give the same library for 74 photos out of 74. See `docs/en/INDEXING.md`. In the application: the indexing window has a digiKam line, found from digiKam's own configuration (`digikamrc`, a SQLite base only) and unticked until the person ticks it (or chooses the base by hand); "Update the index" and the update at start-up use the same choice, and a collection that cannot be found is told in the strip. The settings can trust digiKam when it disagrees with a sidecar. The disk of a collection is found from the mount point its identifier names (network shares), then on the drives (Windows) or the mounted disks (`/mnt`, `/media`, `/run/media/<user>`, `/Volumes`: Linux and macOS, written for these systems and tried only on Windows so far). Not read: titles, captions, copyright, version history, MySQL bases.
 
 ### Changed
 
-- **A full pass no longer reads again the sidecars that did not move.** It still reads every image again, but a photo whose size and date are unchanged and whose sidecars have the same digest keeps its library as it is. On the share of pi4fred, a full pass over 296 photos went from 49 s to 31 s (the former morfPhoto indexer: 37 s). A photo that really changed, or a changed sidecar, is read as before.
+- A collection of digiKam that is not found by itself can be placed by hand in the application, in the indexing window and in the settings (one `FROM=TO` line per collection), as `--digikam-root` does on the command line.
+- The settings carry the sources of the library in the Indexing tab: which sidecar readers are on, digiKam's library and which source counts. They are the same choices, kept in the same settings, as in the indexing window. The Sidecars tab is gone, its choice moved there.
+
+## [0.17.0-beta.1] - 2026-12-20
 
 ### Added
 
@@ -22,12 +29,14 @@ _Local test build: 0.17.0-test.6, no release._
 
 ### Changed
 
+- **A full pass no longer reads again the sidecars that did not move.** It still reads every image again, but a photo whose size and date are unchanged and whose sidecars have the same digest keeps its library as it is. On the share of pi4fred, a full pass over 296 photos went from 49 s to 31 s (the former morfPhoto indexer: 37 s). A photo that really changed, or a changed sidecar, is read as before.
 - **The help and its screenshots are up to date with 0.16.0**: the help describes the focal lengths used lens by lens and make by make, the
   focal length after the crop in the counts, the matrix and the comparison, and shows three new pictures (`profile-focal`, `profile-crops`,
   `profile-crops-chart`). All the screenshots of both languages were taken again, the About window with the version 0.16.0-beta.1.
 - **The made-up catalog of the screenshots holds crops** (`tools/demo-catalog`), drawn apart from the other values so that the rest of the
   catalog is as it was, and `--help-shots` scrolls the profile to the focal and crop parts and gives the About window the height its text needs
   (the last lines of the French one were cut).
+
 ### Tested
 
 - **Sillage runs on a Raspberry Pi 4**: tried there, everything works, and the indexing is faster than with morfPhoto.

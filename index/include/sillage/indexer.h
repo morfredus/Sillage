@@ -37,6 +37,11 @@ struct IndexOptions {
     std::vector<std::string> providers;  // sidecar providers, best first; empty switches the library off
     // When two sidecars state the same field: empty = the most recently written wins; a provider id = that provider wins.
     std::string preferredSidecar;
+    // digiKam's own library (`digikam4.db`), read only, as one more source of the photo library under the provider id
+    // "digikam" (a sidecar says it first; `preferredSidecar = "digikam"` puts it first). Empty: not used. `digikamRoots` places
+    // a collection that cannot be found by itself (see DigikamOptions).
+    std::string digikamDb;
+    std::vector<std::pair<std::string, std::string>> digikamRoots;
     bool full = false;                   // false: read again only what changed (size or date)
     std::string trigger = "cli";
     int probeTimeoutMs = 5000;
@@ -54,7 +59,8 @@ struct IndexResult {
     std::string state;
     RunCounts counts;
     int writeFailures = 0;  // writes to the catalog that failed during the pass; they are also counted in `counts.errors`
-    std::string error;  // set when the pass could not start (ExifTool missing)
+    std::string error;  // set when the pass could not start (ExifTool missing, a digiKam base that cannot be read)
+    std::vector<std::string> warnings;  // what was left out and why (a digiKam collection not found on this machine)
 };
 
 // Indexes the active folders, or only `folderIds` when given.
@@ -63,7 +69,8 @@ IndexResult runIndex(Catalog& catalog, const IndexOptions& options, const std::v
 // Digest of what decides whether a photo's library must be read again: the providers in use, the rule that settles a
 // disagreement between sidecars, and each matched sidecar's name, size and date. Changing the rule changes the digest, so the
 // next pass reads the sidecars again (the image files are not opened).
+// `extra` is what a source with no file says about the photo (digiKam's digest): when it changes, the photo is read again.
 std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::vector<std::string>& providers,
-                               const std::string& preferred = std::string());
+                               const std::string& preferred = std::string(), const std::string& extra = std::string());
 
 }  // namespace sillage

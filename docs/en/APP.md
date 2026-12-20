@@ -27,7 +27,9 @@ photos have the information, lack it, or carry a value that could not be read.
 Index, Add and index folders (Ctrl+I) opens the window that chooses what to read into a catalog, for the same pass as
 `sillage-cli index`. It proposes the catalog in use (or any file, created when missing), lists the folders the
 catalog already watches, lets more folders be added, and offers the sidecar sources (darktable, XMP, DxO PhotoLab,
-Lightcraft, RawTherapee, ART) and the ExifTool program (the window says whether it is found). It runs nothing itself:
+Lightcraft, RawTherapee, ART), digiKam's own library and the ExifTool program (the window says whether it is found).
+digiKam's line is found from digiKam's configuration (a SQLite base only) and left unticked until the person ticks it: the base
+(`digikam4.db`) is then read, read only, as one more source (see [INDEXING.md](INDEXING.md)); the file can also be chosen by hand. It runs nothing itself:
 Start closes it and hands the request to the band at the bottom of the main window.
 
 That band sits under every tab, so a pass is always in sight whatever tab is shown. It runs the pass in its own
@@ -49,7 +51,7 @@ the pass reads the sidecar again and says so, so an edit made in a development p
 Settings, Indexing, "Update the index when the program starts" (off by default) runs the same pass in the background a
 second after the window opens, on the open catalog when it has watched folders: nothing opens, nothing is asked, the strip
 shows the progress, and the tabs stay usable. The same section chooses which sidecar counts when two of a photo disagree: the most
-recently written one (the default), or one program trusted whenever it states the field (a main cataloguer). It applies at the
+recently written one (the default), or one program trusted whenever it states the field (a main cataloguer; digiKam's library can be that one). It applies at the
 next update of the index.
 
 With no catalog open, or no watched folder yet, both open the window that chooses the folders.
@@ -86,7 +88,7 @@ filters need a catalog open, and the Index entries wait for a pass in progress t
 ## The settings window
 
 `PreferencesDialog` is a window in tabs by theme, in this order: Language and appearance (language, appearance, font),
-Indexing (the place of new catalogs, the update of the index at start-up, the ExifTool program: the same choice as in the indexing window), Sidecars (which sidecar counts), Contexts (the keyword
+Indexing (the place of new catalogs, the update of the index at start-up, the ExifTool program, and the sources of the library: the sidecar readers, digiKam's library and which source counts, the same choices as in the indexing window), Contexts (the keyword
 rules), Updates (the new-version check) and File manager (the right-click entry, hidden where it is not supported). Every
 choice is a plain control kept with OK; Cancel keeps nothing and gives the previous font back.
 

@@ -56,6 +56,31 @@ La bibliothèque d'une photo n'est relue que si son empreinte change : SHA-1 des
 la taille et de la date de chaque sidecar apparié, écrit comme morfPhoto l'écrit. Une base faite par l'un des deux
 programmes est donc comprise par l'autre, et un nouveau fournisseur ou un sidecar touché est remarqué.
 
+## La bibliothèque propre de digiKam
+
+digiKam garde notes, étiquettes et tags dans sa base (`digikam4.db`, SQLite), et ne les écrit dans les fichiers que si la personne le lui
+a demandé. Avec `digikamDb` dans les options d'indexation (`--digikam FICHIER` en ligne de commande), la base est lue, **en lecture
+seule**, comme une source de plus de la bibliothèque photo, sous le fournisseur `digikam` : note (`-1` et `0` veulent tous deux dire
+non noté), rejeté et choisi (d'après les étiquettes de choix), étiquettes de couleur (rouge, jaune, vert, bleu et magenta, que le moteur
+appelle violet ; orange, gris, noir et blanc n'ont pas de place dans les cinq couleurs du moteur), mots-clés (l'arbre des tags, joint
+par ` | `, une personne nommée comprise, les tags propres à digiKam et les visages sans nom écartés) et la position.
+
+- **Quelle photo est laquelle.** La base garde la collection et le chemin dans la collection ; le moteur refait le chemin complet et le
+  rapproche, sans tenir compte de la casse, des fichiers des dossiers suivis. digiKam écrit la collection relativement à son disque
+  (`/Users/moi/Pictures` est `C:/Users/moi/Pictures` sous Windows). Le disque est trouvé grâce au point de montage que l'identifiant de la collection indique (un partage réseau
+  l'indique toujours), sinon en essayant les lecteurs un à un (Windows) ou les disques montés (`/mnt`, `/media`, `/media/<utilisateur>`,
+  `/run/media/<utilisateur>`, `/Volumes`). Une collection introuvable est
+  signalée dans `IndexResult::warnings` et ses photos sont simplement inconnues de digiKam ; `digikamRoots`
+  (`--digikam-root DE=VERS`) la place à la main.
+- **Qui l'emporte.** Les sidecars d'abord, digiKam comble ce qu'ils ne disent pas ; un sidecar qui dit des étiquettes ou des mots-clés,
+  même une liste vide, cache ceux de digiKam. `preferredSidecar = "digikam"` (`--prefer digikam`) met digiKam en premier.
+- **Relu quand digiKam change.** Ce que la base dit d'une photo entre dans l'empreinte de sa bibliothèque.
+- **Pas lu.** Titres et légendes, droits d'auteur, historique des versions, visages et corbeille (les images dont l'état n'est pas
+  « visible » sont ignorées). Une base MySQL n'est pas lue : seulement le fichier SQLite.
+- **Vérifié** sur une vraie base (DBVersion 17, 26 257 images) : sur un album dont digiKam avait aussi écrit les XMP, la bibliothèque lue
+  dans la base (`--prefer digikam`) et celle lue dans les XMP donnent la même note, le même rejet, le même choix, les mêmes
+  étiquettes et les mêmes mots-clés pour les 74 photos.
+
 ## Contexte d'un dossier
 
 Chaque dossier de photos peut contenir un `.morfphoto.json` (contrat `morfphoto-context/2`) : le genre de sortie
