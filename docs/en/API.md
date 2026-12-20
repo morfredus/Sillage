@@ -42,6 +42,7 @@ A request is one JSON object, a response is one JSON object, on one line when st
 |---|---|
 | `filters` | a dimension name and a list of choices: an OR inside a dimension, an AND between dimensions |
 | `filters.year` | a list of years, or a period `{"from":2020,"to":2022}` |
+| `filters.place` | `{"step": 0.1, "cells": [[lat_index, lon_index], ...]}`: grid squares as `places` names them; a photo without a position never passes |
 | `filters.<numeric dimension>` | a list of ranges `{"min":33,"max":60}`, both ends included |
 | `excluded_cameras`, `owned_cameras` | cameras left out of the practice, cameras the photographer owns; a photo without a known camera is never removed by either |
 | `drop_unknown_camera` | `true` with `owned_cameras`: the photos without a known camera are removed too, so only photos of an owned camera stay (default `false`) |
@@ -70,13 +71,19 @@ comes back is the same, and selects the same photos.
 | `load` | `dataset` (the columnar form) | `rows`, `warnings`; a refused dataset leaves the previous one in place |
 | `count` | `query` | `total`, and per dimension how many photos have the information |
 | `histogram` | `query`, `dim`, optional `ranges` | `total`, `known`, `absent`, `unusable`, `outside` (known values in no bucket), `rows` of `{key, count}` (with `min`, `max` for numeric buckets) |
-| `matrix` | `query`, `rows`, `cols`, optional `measure` | `rows`, `cols`, `cells[row][col]` of `{photos, value, known, total}`, `classified`, `unclassified` |
+| `matrix` | `query`, `rows`, `cols`, optional `measure`, `rows_ranges`, `cols_ranges` (own buckets `{min, max, label}` for a numeric axis) | `rows`, `cols`, `cells[row][col]` of `{photos, value, known, total}`, `classified`, `unclassified` |
 | `summary` | `query` | medians, rates, average rating, and the most frequent focal lengths, lenses, keywords, sources, labels |
 | `compare` | `query_a`, `query_b` | `a` and `b`, two summaries calculated the same way |
 | `profile` | `query` | the practice of the photographer, see below |
 | `profile_changes` | `query_a`, `query_b` | `changes`: what moved in the practice from `query_a` to `query_b`, see below |
 | `profile_by_context` | `query` | the profile of the selection and one per context, with what sets each apart from the rest, see below |
 | `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`), `groups` (`group`, `fields`, `complete`, `empty`) and `keyword_rules` (see below) |
+| `places` | `query`, optional `step` (degrees, default 0.1) | `step`, `total`, `located` (photos with a known position), `cells` of `{lat_index, lon_index, photos}`, most photos first; a cell is the grid square whose south-west corner is `index * step` |
+| `drift` | `query` | `years` (ascending) of `{year, photos, average_rating, edited_rate, rejected_rate, keyword_known}` (each rate or average with `value`, `known`, `total`) and `keywords`: the ten most used, each with `photos` and `per_year` aligned with `years` |
+| `overview` | `query` | `photos`, `first` and `last` day, `cameras`, `lenses`, `focal_lengths` (how many different), `exif_usable` (camera known with at least one exposure setting) `incomplete` (a focal length, an aperture or an ISO is missing) and `with_library` (a sidecar or an XMP speaks of the photo) |
+| `breakdown` | `query`, `dim`, optional `limit` (15) | `total` (how many values) and `rows` of `{key, photos, average_rating, edited_rate, rejected_rate}` (each with `value`, `known`, `total`), the most frequent first |
+| `top_focals` | `query`, optional `limit` (12) | `rows` of `{key: "35 mm", count, min, max}`: the focal lengths most used, in whole millimetres |
+| `timeline` | `query` | `first_year`, `last_year` and `cameras`, the most used first, each with `shots`, `years` (those with a shot), `first` and `last` month (`YYYY-MM`) |
 | `set_context_rules` | `rules` | `rules`: how many; the keyword rules of the engine are replaced (works without a dataset), a refused text changes nothing |
 | `context_rules` | - | the rules the engine holds, in the form `set_context_rules` takes |
 | `keyword_usage` | `query` | `rows` of `{keyword, photos, context}`: the keywords of the photos as written, most used first, with the context the rules give each (empty when no rule lists it) |
@@ -232,5 +239,5 @@ binary: a message ends with a line feed, never a carriage return and a line feed
 
 ## Not there yet
 
-`apply_delta`, `series`, `drift`, `places` and `index` (see the architecture study) are not
+`apply_delta` and `index` (see the architecture study) are not
 implemented. JSON schemas for the requests and responses are still to be published.

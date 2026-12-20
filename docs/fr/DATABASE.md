@@ -46,4 +46,7 @@ morfPhoto a exporté en JSON depuis la même base : 26 203 photos, chaque cellul
 aucune différence.
 
 SQLite est compilé avec le projet (`third_party/sqlite`, version 3.55.0, domaine public) : rien n'est à installer
-et toutes les plateformes font tourner la même version.
+et toutes les plateformes font tourner la même version. Un hôte qui charge déjà SQLite dans le même processus (morfPhoto,
+via Qt) configure avec `-DSILLAGE_SYSTEM_SQLITE=ON` pour lier la copie du système : deux copies dans un processus se
+retirent mutuellement les verrous de fichier POSIX à la fermeture d'une connexion, ce qui casse le verrouillage d'une base
+partagée.

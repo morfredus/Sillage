@@ -21,8 +21,12 @@ Il tient en deux parties qui ne se mélangent jamais :
 - **l'application** (Qt 6 Widgets, Windows et Linux), qui se contente de présenter ce que le moteur
   renvoie.
 
-Le même moteur s'appelle en C++, par l'API C, par messages JSON ou en ligne de commande : un autre
-logiciel peut tout embarquer sans réécrire une seule règle.
+**Le moteur est fait pour être embarqué.** Il n'a ni Qt, ni réseau, ni processus à lui : un autre
+logiciel le lie comme une bibliothèque et obtient l'indexation, les filtres et les statistiques sans
+réécrire une règle. Il s'appelle en C++, par l'API C, par messages JSON ou en ligne de commande. Ce
+n'est pas une promesse sur le papier : le moteur tourne dans **morfPhoto**, un service de catalogue
+photo toujours allumé, qui indexe et répond par lui, et **morfAnalytics** dessine ses pages à partir
+des réponses. Voir [docs/fr/INTEGRATION.md](docs/fr/INTEGRATION.md).
 
 <p align="center"><img src="app/help/img/fr/counts.png" alt="La fenêtre principale de Sillage : filtres à gauche, comptage des photos par boîtier à droite" width="820"></p>
 
@@ -50,7 +54,7 @@ version (activée par défaut, désactivable dans les préférences).
   avec raccourcis clavier, une aide illustrée, un clic droit « Ajouter à Sillage » sur les dossiers et la recherche de nouvelle version. Elle ne calcule
   rien elle-même.
 
-Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md), [docs/fr/INDEXING.md](docs/fr/INDEXING.md) et le [glossaire](docs/fr/GLOSSARY.md).
+Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md), [docs/fr/INDEXING.md](docs/fr/INDEXING.md), [docs/fr/INTEGRATION.md](docs/fr/INTEGRATION.md) (une intégration réussie dans un service) et le [glossaire](docs/fr/GLOSSARY.md).
 
 ## Principes
 

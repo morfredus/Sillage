@@ -52,6 +52,7 @@ def main():
         subprocess.run([args.cli, "index", args.catalog, "--root", empty], check=True, stdout=subprocess.DEVNULL)
 
     rnd = random.Random(2026)
+    crops = random.Random(2027)  # apart, so that adding the crops left every other value of the catalog as it was
     db = sqlite3.connect(args.catalog)
     now = "2026-12-01 10:00:00"
     db.execute("DELETE FROM folders")
@@ -95,6 +96,15 @@ def main():
             " VALUES (?,0,0,?,?,0,?,?,?)",
             (fid, rnd.choice([None, 3, 4, 5]), int(rejected) if src else None, int(edited) if src else None,
              json.dumps({"rating": src, "keywords": src, "color_labels": src} if src else {}), None)).lastrowid
+        # Most of the photos a sidecar speaks of are cropped (it is a made-up photographer who crops a lot, so that the page shows the effect); the others are a known "no crop" (1 x 1). The share is of the frame, as the sidecars of
+        # darktable or DxO give it. A photo no sidecar speaks of stays unknown (NULL).
+        if src:
+            if crops.random() < 0.7:
+                width = crops.choice([0.9, 0.8, 0.7, 0.62, 0.5, 0.4])
+                height = width if crops.random() < 0.6 else round(width * crops.choice([0.9, 0.84]), 3)
+            else:
+                width = height = 1.0
+            db.execute("UPDATE library_versions SET crop_w = ?, crop_h = ?, crop_pixels = 0 WHERE id = ?", (width, height, vid))
         for k in rnd.sample(KEYWORDS, rnd.randint(0, 3)):
             db.execute("INSERT OR IGNORE INTO library_keywords (version_id, keyword) VALUES (?,?)", (vid, k))
         db.execute("INSERT INTO library_files (file_id, fingerprint, versions, main_source) VALUES (?,?,1,?)", (fid, "%016x" % n, src))

@@ -16,8 +16,9 @@ Pour chaque dossier actif, dans l'ordre :
    date a changé (toujours, en mode complet) ; sinon il est seulement marqué vu. Un fichier dont la lecture échoue
    est compté et journalisé, et garde ses anciennes valeurs : un accroc n'efface jamais ce qui est connu.
 4. **Bibliothèque** (quand des fournisseurs sont donnés) : les sidecars de chaque image sont appariés par le nom, et
-   relus seulement quand l'empreinte de leurs noms, tailles et dates a changé, ou quand l'image elle-même a été
-   relue. Le XMP embarqué vient de la réponse d'ExifTool déjà stockée, sans seconde lecture de l'image.
+   relus seulement quand l'empreinte de leurs noms, tailles et dates a changé, ou quand l'image elle-même a changé
+   (une passe complète relit toutes les images mais pas les sidecars qui n'ont pas bougé : chacun coûte un aller-retour
+   sur un partage réseau). Le XMP embarqué vient de la réponse d'ExifTool déjà stockée, sans seconde lecture de l'image.
 5. **Fichiers disparus** : un fichier qui n'est plus listé est marqué disparu, sauf sur un disque amovible (son
    absence est normale).
 
