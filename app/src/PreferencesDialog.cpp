@@ -129,17 +129,17 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     // The sources of the library, the same choice as the indexing window (the same settings): the sidecar readers ticked, digiKam's
     // own library, and which one counts when two disagree.
     const QStringList chosenReaders = savedProviders();
-    const auto box = [&](const QString& id) {
+    const auto readerBox = [&](const QString& id) {
         auto* b = new QCheckBox;
         b->setChecked(chosenReaders.contains(id));
         return b;
     };
-    darktable_ = box(QStringLiteral("darktable"));
-    xmp_ = box(QStringLiteral("xmp"));
-    dxo_ = box(QStringLiteral("dxo"));
-    lightcraft_ = box(QStringLiteral("lightcraft"));
-    rawtherapee_ = box(QStringLiteral("rawtherapee"));
-    art_ = box(QStringLiteral("art"));
+    darktable_ = readerBox(QStringLiteral("darktable"));
+    xmp_ = readerBox(QStringLiteral("xmp"));
+    dxo_ = readerBox(QStringLiteral("dxo"));
+    lightcraft_ = readerBox(QStringLiteral("lightcraft"));
+    rawtherapee_ = readerBox(QStringLiteral("rawtherapee"));
+    art_ = readerBox(QStringLiteral("art"));
     sidecarsLabel_ = new QLabel;
     sidecarsLabel_->setWordWrap(true);
     digikam_ = new QCheckBox;
