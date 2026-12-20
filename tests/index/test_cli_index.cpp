@@ -12,6 +12,10 @@
 
 #include <nlohmann/json.hpp>
 
+#ifndef _WIN32
+#include <sys/wait.h>
+#endif
+
 #include "check.h"
 #include "testfiles.h"
 #include "sillage/catalog.h"
@@ -26,10 +30,29 @@ using namespace sillage::testing;
 namespace fs = std::filesystem;
 
 namespace {
-// The whole command line is wrapped in one more pair of quotes: that is how cmd.exe keeps quoted paths.
 int run(const std::string& args, const fs::path& out, const fs::path& err) {
-    const std::string cmd = "\"\"" + std::string(SILLAGE_CLI_PATH) + "\" " + args + " > \"" + out.string() + "\" 2> \"" + err.string() + "\"\"";
-    return std::system(cmd.c_str());
+    const std::string line = "\"" + std::string(SILLAGE_CLI_PATH) + "\" " + args + " > \"" + out.string() + "\" 2> \"" + err.string() + "\"";
+#ifdef _WIN32
+    // The whole command line is wrapped in one more pair of quotes: that is how cmd.exe keeps quoted paths. Any other shell would read the
+    // doubled quotes as an empty word glued to the program name ("command not found", status 127).
+    const std::string cmd = "\"" + line + "\"";
+#else
+    const std::string cmd = line;
+#endif
+    const int status = std::system(cmd.c_str());
+#ifdef _WIN32
+    return status;
+#else
+    // system() gives the wait status on POSIX: the exit code is in its second byte.
+    return status != -1 && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+#endif
+}
+
+// What the command wrote, as a JSON object; an empty object when it wrote something else, so that a failure shows as a failed check
+// and not as an exception that aborts the test.
+nlohmann::json readJson(const fs::path& out) {
+    nlohmann::json j = nlohmann::json::parse(slurp(out), nullptr, false);
+    return j.is_object() ? j : nlohmann::json::object();
 }
 }  // namespace
 
@@ -51,22 +74,22 @@ int main() {
     const std::string base = "index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --folder \"" + (root / "photos").string() +
                              "\" --provider xmp --exiftool \"" + binary + "\"";
     CHECK_EQ(run(base, out, err), 0);
-    nlohmann::json counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    nlohmann::json counts = readJson(out);
     CHECK(counts.is_object() && counts.value("state", "") == "done" && counts.value("created", -1) == 2 && counts.value("errors", -1) == 0);
 
     // Again: the folder is remembered, nothing is read twice.
     CHECK_EQ(run("index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --provider xmp --exiftool \"" + binary + "\"", out, err), 0);
-    counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    counts = readJson(out);
     CHECK(counts.value("seen", -1) == 2 && counts.value("created", -1) == 0 && counts.value("updated", -1) == 0);
 
     // Naming the sidecar to trust changes how disagreements are settled: the next pass reads the sidecars again (the images are
     // not opened), and the one after has nothing left to do.
     const std::string prefer = "index \"" + catalog.string() + "\" --root \"" + root.string() + "\" --provider xmp --prefer xmp --exiftool \"" + binary + "\"";
     CHECK_EQ(run(prefer, out, err), 0);
-    counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    counts = readJson(out);
     CHECK(counts.value("updated", -1) == 2 && counts.value("created", -1) == 0);
     CHECK_EQ(run(prefer, out, err), 0);
-    counts = nlohmann::json::parse(slurp(out), nullptr, false);
+    counts = readJson(out);
     CHECK(counts.value("updated", -1) == 0);
 
     // The same folder written with a slash at the end is the same folder: one row in the catalog,

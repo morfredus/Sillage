@@ -257,7 +257,7 @@ void reportUpdate(QWidget* parent, bool ok, const QString& version, const QStrin
     }
     if (done.ok)
         QMessageBox::information(parent, title, QCoreApplication::translate("UpdateCheck",
-            "AppImageUpdate has finished. The new file is next to this one: close Sillage and start it to use the new version.\n\n%1").arg(done.output));
+            "AppImageUpdate has finished. The new file is next to this one: close Sillage, then start the new AppImage to use the new version.\n\n%1").arg(done.output));
     else
         QMessageBox::warning(parent, title, QCoreApplication::translate("UpdateCheck", "The update did not succeed:\n%1").arg(done.output));
 }

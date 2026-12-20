@@ -147,7 +147,7 @@ python tools/demo-catalog/make-demo-catalog.py demo.db --cli build/cli/sillage-c
 sillage demo.db --help-shots app/help/img
 ```
 
-The second command is a developer tool: it opens the windows in each language, saves them and exits, using its own
+The made-up catalog holds crops too, so that the parts of the profile about the focal length after the crop have something to show. The second command is a developer tool: it opens the windows in each language, saves them and exits, using its own
 settings so those of the person who runs it are untouched. A test checks that every topic exists in every page and
 that every image a page points to exists, in that page's language.
 

@@ -157,7 +157,7 @@ python tools/demo-catalog/make-demo-catalog.py demo.db --cli build/cli/sillage-c
 sillage demo.db --help-shots app/help/img
 ```
 
-La seconde commande est un outil de développement : elle ouvre les fenêtres dans chaque langue, les enregistre et se
+Le catalogue inventé contient aussi des recadrages, pour que les parties du profil sur la focale après recadrage aient quelque chose à montrer. La seconde commande est un outil de développement : elle ouvre les fenêtres dans chaque langue, les enregistre et se
 termine, avec ses propres réglages pour ne pas toucher ceux de la personne qui la lance. Un test vérifie que chaque
 rubrique existe dans chaque page et que chaque image visée par une page existe, dans la langue de cette page.
 

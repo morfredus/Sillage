@@ -5,6 +5,43 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.17.0-beta.1] - 2026-12-20
+
+### Added
+
+- **A worked integration** (`docs/en/INTEGRATION.md`, `docs/fr/INTEGRATION.md`): how morfPhoto embeds the engine and morfAnalytics shows its answers, the rules agreed between both sides, the measured costs and how the result was checked. It also says exactly what is vendored and linked, what the host code has to do, and why a library rather than a service. The READMEs now say that embedding the engine is a purpose of the project.
+- **`breakdown`**: one row per value of a dimension with the photos, the average rating and the shares edited and rejected, the figures of a "sort and edit" table; `overview` also counts the photos a sidecar or an XMP speaks of.
+- **`filters.place`, `overview` and `top_focals`**: a query can keep only the photos of some squares of the position grid (the same squares `places` returns); `overview` gives the period covered, how many different cameras, lenses and focal lengths, and the shots with usable or incomplete settings; `top_focals` gives the focal lengths most used in whole millimetres. They are what a page still lacked to stop downloading the whole dataset for its first tiles, its map filter and its list of usual focal lengths.
+- **`places`, `drift` and `timeline` operations**: the position grid of the photos (any step in degrees), the figures of each year (average rating, shares edited and rejected, the ten keywords that mark the years) and the cameras with the years they were used in. They were the last calculations a host still did by itself to draw its pages; with them, a host no longer needs the whole dataset to show a map, a chronology or a drift.
+- **`matrix` accepts `rows_ranges` and `cols_ranges`**: a host that groups focal lengths its own way (morfAnalytics) gives its buckets for a numeric axis; without them the engine's buckets apply as before.
+- **`SILLAGE_SYSTEM_SQLITE` option** (default off): links the system SQLite instead of the copy compiled with the project. morfPhoto embeds the engine as a library next to Qt, which loads the system SQLite in the same process; one copy only keeps the POSIX locks of the shared base intact. Used by morfPhoto 0.28.0 (indexing and analysis served from the engine).
+
+### Changed
+
+- **A full pass no longer reads again the sidecars that did not move.** It still reads every image again, but a photo whose size and date are unchanged and whose sidecars have the same digest keeps its library as it is. On the share of pi4fred, a full pass over 296 photos went from 49 s to 31 s (the former morfPhoto indexer: 37 s). A photo that really changed, or a changed sidecar, is read as before.
+- **The help and its screenshots are up to date with 0.16.0**: the help describes the focal lengths used lens by lens and make by make, the
+  focal length after the crop in the counts, the matrix and the comparison, and shows three new pictures (`profile-focal`, `profile-crops`,
+  `profile-crops-chart`). All the screenshots of both languages were taken again, the About window with the version 0.16.0-beta.1.
+- **The made-up catalog of the screenshots holds crops** (`tools/demo-catalog`), drawn apart from the other values so that the rest of the
+  catalog is as it was, and `--help-shots` scrolls the profile to the focal and crop parts and gives the About window the height its text needs
+  (the last lines of the French one were cut).
+
+### Tested
+
+- **Sillage runs on a Raspberry Pi 4**: tried there, everything works, and the indexing is faster than with morfPhoto.
+
+### Fixed
+
+- **The message after "Update in place" is no longer written to "tu"**: the French text told the person "ferme Sillage et lance-le". It now
+  reads "fermer Sillage, puis lancer la nouvelle AppImage", like the other instructions of the program, its help and its documentation, which
+  address nobody directly (a check of the French texts found no other case). The English text says which file to start ("start the new
+  AppImage"). Found while trying the update in place with the real AppImageUpdate, which worked.
+
+- **The test of the command line (`test_cli_index`) failed on Linux when ExifTool is installed**, and dumped core: it wrapped the command in one more
+  pair of quotes, which only cmd.exe wants (any other shell answered "command not found"), it read the raw status of `system()` instead of the
+  exit code, and it threw when the command wrote nothing. It runs on Linux now, and a failure shows as a failed check, not as an abort. Nothing
+  changes in the program.
+
 ## [0.16.0-beta.1] - 2026-12-17
 
 ### Added
@@ -211,6 +248,10 @@ after its first step and **never released**. Sillage stays a program that talks 
 
 The first step was written and tested on the branch `dev/morf-integration` (a test build numbered 0.14.0-beta.2). That branch is
 kept for memory only: it is not merged and not developed further.
+
+This concerns the **application** only. The **engine** has no network code, and embedding it in a host
+service (morfPhoto, since 2026-12-20, see `docs/en/INTEGRATION.md`) keeps the promise intact: the host is
+the one that already listens on the network, the application still talks to nobody but GitHub.
 
 ## [0.14.0-beta.1] - 2026-12-14
 

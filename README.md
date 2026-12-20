@@ -4,7 +4,7 @@
 
 *Read in another language: **English** (this document) · [Français](README.fr.md).*
 
-[![Version](https://img.shields.io/badge/version-0.16.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.17.0--beta.1-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20or%20commercial-blue)
@@ -19,8 +19,12 @@ It is made of two parts that never mix:
   and sidecars, merging sources, statistics, filters, comparisons, data quality;
 - **the application** (Qt 6 Widgets, Windows and Linux), which only presents what the engine returns.
 
-The same engine can be called from C++, from the C API, with JSON messages or from the command line,
-so another software can embed all of it without rewriting a rule.
+**The engine is made to be embedded.** It has no Qt, no network and no process of its own: another
+software links it as a library and gets indexing, filters and statistics without rewriting a rule. It can
+be called from C++, from the C API, with JSON messages or from the command line. This is not a
+promise on paper: the engine runs inside **morfPhoto**, a long-running photo catalog service, which
+indexes and answers through it, and **morfAnalytics** draws its pages from the answers. See
+[docs/en/INTEGRATION.md](docs/en/INTEGRATION.md).
 
 <p align="center"><img src="app/help/img/en/counts.png" alt="The main window of Sillage: filters on the left, counts of photos by camera on the right" width="820"></p>
 
@@ -47,7 +51,7 @@ switched off in the settings).
   new and a "Reindex everything" button. It has menus with keyboard shortcuts, an illustrated help, a right-click "Add to
   Sillage" on folders and the new-version check. It calculates nothing itself.
 
-See [docs/en/APP.md](docs/en/APP.md), [docs/en/API.md](docs/en/API.md), [docs/en/INDEXING.md](docs/en/INDEXING.md) and the [glossary](docs/en/GLOSSARY.md).
+See [docs/en/APP.md](docs/en/APP.md), [docs/en/API.md](docs/en/API.md), [docs/en/INDEXING.md](docs/en/INDEXING.md), [docs/en/INTEGRATION.md](docs/en/INTEGRATION.md) (a worked integration in a service) and the [glossary](docs/en/GLOSSARY.md).
 
 ## Principles
 

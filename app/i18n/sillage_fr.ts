@@ -676,10 +676,10 @@ Ses photos quittent les analyses. Rien n'est supprimé : le dossier peut être s
 %1</translation>
     </message>
     <message>
-        <source>AppImageUpdate has finished. The new file is next to this one: close Sillage and start it to use the new version.
+        <source>AppImageUpdate has finished. The new file is next to this one: close Sillage, then start the new AppImage to use the new version.
 
 %1</source>
-        <translation>AppImageUpdate a terminé. Le nouveau fichier est à côté de celui-ci : ferme Sillage et lance-le pour utiliser la nouvelle version.
+        <translation>AppImageUpdate a terminé. Le nouveau fichier est à côté de celui-ci : fermer Sillage, puis lancer la nouvelle AppImage pour utiliser la nouvelle version.
 
 %1</translation>
     </message>

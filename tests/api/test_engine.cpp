@@ -81,6 +81,81 @@ int main() {
     CHECK_EQ(m["result"]["unclassified"].get<int>(), 2);  // the undated photo and the one without camera
     CHECK(m["result"]["cells"][0][0]["value"].is_number());
 
+    // The host's own buckets on a numeric axis: two buckets, the labels it gave, in the order it gave.
+    const json mr = run(e, R"({"v":1,"op":"matrix","rows":"iso","rows_ranges":[{"min":0,"max":199,"label":"low"},{"min":200,"max":1e9,"label":"high"}],"cols":"year"})");
+    CHECK(mr["ok"].get<bool>());
+    CHECK_EQ(mr["result"]["rows"].size(), 2u);
+    CHECK_EQ(mr["result"]["rows"][0].get<std::string>(), std::string("low"));
+    CHECK_EQ(mr["result"]["rows"][1].get<std::string>(), std::string("high"));
+    CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"matrix","rows":"iso","rows_ranges":"x","cols":"year"})")), std::string("bad_request"));
+
+    // Places, drift and timeline, on the fixture and on a small dataset with positions.
+    {
+        const json t = run(e, R"({"v":1,"op":"timeline"})");
+        CHECK(t["ok"].get<bool>());
+        CHECK_EQ(t["result"]["first_year"].get<int>(), 2020);
+        CHECK_EQ(t["result"]["last_year"].get<int>(), 2022);
+        CHECK_EQ(t["result"]["cameras"][0]["camera"].get<std::string>(), std::string("Cam A"));   // the most used first
+        CHECK_EQ(t["result"]["cameras"][0]["first"].get<std::string>(), std::string("2020-05"));
+        CHECK_EQ(t["result"]["cameras"][0]["last"].get<std::string>(), std::string("2022-03"));
+        const json dr = run(e, R"({"v":1,"op":"drift"})");
+        CHECK(dr["ok"].get<bool>());
+        CHECK_EQ(dr["result"]["years"].size(), 3u);   // the undated photo is in no year
+        CHECK_EQ(dr["result"]["years"][0]["year"].get<int>(), 2020);
+        CHECK_EQ(dr["result"]["years"][0]["average_rating"]["value"].get<double>(), 4.0);
+        CHECK_EQ(dr["result"]["keywords"][0]["keyword"].get<std::string>(), std::string("dog"));
+        CHECK_EQ(dr["result"]["keywords"][0]["per_year"].size(), 3u);
+        CHECK_EQ(dr["result"]["keywords"][0]["per_year"][0].get<int>(), 2);   // both 2020 photos carry it
+
+        Engine g;
+        const char* geo = R"({"v":1,"op":"load","dataset":{"count":4,"dictionaries":{},"columns":{
+            "taken_at":["2020-01-01 10:00:00","2020-01-02 10:00:00","2020-01-03 10:00:00","2020-01-04 10:00:00"],
+            "latitude":[48.85,48.86,-33.9,null],"longitude":[2.35,2.36,151.2,null]}}})";
+        CHECK(run(g, geo)["ok"].get<bool>());
+        const json pl = run(g, R"({"v":1,"op":"places","step":1})");
+        CHECK(pl["ok"].get<bool>());
+        CHECK_EQ(pl["result"]["total"].get<int>(), 4);
+        CHECK_EQ(pl["result"]["located"].get<int>(), 3);   // the last photo has no position
+        CHECK_EQ(pl["result"]["cells"].size(), 2u);
+        CHECK_EQ(pl["result"]["cells"][0]["photos"].get<int>(), 2);       // Paris, the two photos in one 1 degree cell
+        CHECK_EQ(pl["result"]["cells"][0]["lat_index"].get<int>(), 48);
+        CHECK_EQ(pl["result"]["cells"][0]["lon_index"].get<int>(), 2);
+        CHECK_EQ(pl["result"]["cells"][1]["lat_index"].get<int>(), -34);  // floor, not truncation: the south-west corner
+        CHECK_EQ(errorCode(run(g, R"({"v":1,"op":"places","step":0})")), std::string("bad_request"));
+        // A place is also a filter: the squares of the grid, by the index of their south-west corner.
+        const json fp = run(g, R"({"v":1,"op":"count","query":{"filters":{"place":{"step":1,"cells":[[48,2]]}}}})");
+        CHECK(fp["ok"].get<bool>());
+        CHECK_EQ(fp["result"]["total"].get<int>(), 2);
+        CHECK_EQ(run(g, R"({"v":1,"op":"count","query":{"filters":{"place":{"step":1,"cells":[[-34,151]]}}}})")["result"]["total"].get<int>(), 1);
+        CHECK_EQ(errorCode(run(g, R"({"v":1,"op":"count","query":{"filters":{"place":{"cells":[[1.5,2]]}}}})")), std::string("bad_request"));
+        // ... and a filter on a place leaves out the photos without a position
+        CHECK_EQ(run(g, R"({"v":1,"op":"count","query":{"filters":{"place":{"step":90,"cells":[[0,0],[-1,1]]}}}})")["result"]["total"].get<int>(), 3);
+    }
+    {
+        const json ov = run(e, R"({"v":1,"op":"overview"})");
+        CHECK(ov["ok"].get<bool>());
+        CHECK_EQ(ov["result"]["photos"].get<int>(), 6);
+        CHECK_EQ(ov["result"]["first"].get<std::string>(), std::string("2020-05-01"));
+        CHECK_EQ(ov["result"]["last"].get<std::string>(), std::string("2022-03-03"));
+        CHECK_EQ(ov["result"]["cameras"].get<int>(), 2);
+        CHECK_EQ(ov["result"]["focal_lengths"].get<int>(), 4);   // 35, 50, 24, 85
+        CHECK_EQ(ov["result"]["exif_usable"].get<int>(), 5);     // the photo without a camera is not usable
+        CHECK_EQ(ov["result"]["with_library"].get<int>(), 0);   // the fixture has no version column
+        const json bk = run(e, R"({"v":1,"op":"breakdown","dim":"year","limit":2})");
+        CHECK(bk["ok"].get<bool>());
+        CHECK_EQ(bk["result"]["total"].get<int>(), 3);   // three years in the fixture
+        CHECK_EQ(bk["result"]["rows"].size(), 2u);        // limited, the most frequent first
+        CHECK_EQ(bk["result"]["rows"][0]["key"].get<std::string>(), std::string("2020"));
+        CHECK_EQ(bk["result"]["rows"][0]["photos"].get<int>(), 2);
+        CHECK_EQ(bk["result"]["rows"][0]["average_rating"]["value"].get<double>(), 4.0);
+        CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"breakdown","dim":"nope"})")), std::string("bad_request"));
+        const json tf = run(e, R"({"v":1,"op":"top_focals","limit":2})");
+        CHECK_EQ(tf["result"]["rows"].size(), 2u);
+        CHECK_EQ(tf["result"]["rows"][0]["key"].get<std::string>(), std::string("35 mm"));
+        CHECK_EQ(tf["result"]["rows"][0]["count"].get<int>(), 2);
+        CHECK_EQ(errorCode(run(e, R"({"v":1,"op":"top_focals","limit":0})")), std::string("bad_request"));
+    }
+
     // Summary and comparison.
     const json s = run(e, R"({"v":1,"op":"summary"})");
     CHECK_EQ(s["result"]["photos"].get<int>(), 6);
