@@ -13,15 +13,21 @@
 beyond counting photos: cameras and lenses, focal lengths and settings, how habits and gear change
 over the years, what was developed, rejected or rated, and how complete the metadata really is.
 
-It is made of two parts that never mix:
+It is made of two parts that never mix, and **you can take the engine without the application**:
 
-- **the engine**, written in standard C++17 without Qt, which holds every rule: reading metadata
-  and sidecars, merging sources, statistics, filters, comparisons, data quality;
-- **the application** (Qt 6 Widgets, Windows and Linux), which only presents what the engine returns.
+- **the engine**, written in standard C++17 without Qt and with no user interface, which holds every
+  rule: reading metadata and sidecars, merging sources, statistics, filters, comparisons, data quality.
+  It stands on its own: it builds, runs and is tested without Qt installed;
+- **the application** (Qt 6 Widgets, Windows and Linux), which is one client of the engine among
+  others (the command line and the software that embeds it are the other ones): it only presents what
+  the engine returns.
 
-**The engine is made to be embedded.** It has no Qt, no network and no process of its own: another
-software links it as a library and gets indexing, filters and statistics without rewriting a rule. It can
-be called from C++, from the C API, with JSON messages or from the command line. This is not a
+**The engine is made to be embedded, whatever the interface.** It has no Qt, no window, no network and
+no process of its own: another software (a service, a web back end, a desktop tool) links it as a library
+and gets indexing, filters and statistics without rewriting a rule, and draws the results its own way.
+It can be called from C++, from the C API, with JSON messages or from the command line. The application
+is an option of the build (`SILLAGE_BUILD_APP`, off by default): `cmake --preset linux` builds the engine
+and its tests alone. This is not a
 promise on paper: the engine runs inside **morfPhoto**, a long-running photo catalog service, which
 indexes and answers through it, and **morfAnalytics** draws its pages from the answers. See
 [docs/en/INTEGRATION.md](docs/en/INTEGRATION.md).

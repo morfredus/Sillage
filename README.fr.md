@@ -14,17 +14,21 @@ Il va plus loin que compter des photos : boîtiers et objectifs, focales et rég
 habitudes et du matériel au fil des années, ce qui a été développé, rejeté ou noté, et la complétude
 réelle des métadonnées.
 
-Il tient en deux parties qui ne se mélangent jamais :
+Il tient en deux parties qui ne se mélangent jamais, et **le moteur se prend sans l'application** :
 
-- **le moteur**, en C++17 standard sans Qt, qui porte toutes les règles : lecture des métadonnées et
-  des sidecars, fusion des sources, statistiques, filtres, comparaisons, qualité des données ;
-- **l'application** (Qt 6 Widgets, Windows et Linux), qui se contente de présenter ce que le moteur
-  renvoie.
+- **le moteur**, en C++17 standard sans Qt et sans aucune interface, qui porte toutes les règles :
+  lecture des métadonnées et des sidecars, fusion des sources, statistiques, filtres, comparaisons,
+  qualité des données. Il se suffit à lui-même : il se compile, tourne et se teste sans Qt installé ;
+- **l'application** (Qt 6 Widgets, Windows et Linux), qui est un client du moteur parmi d'autres (la
+  ligne de commande et les logiciels qui l'embarquent sont les autres) : elle se contente de présenter
+  ce que le moteur renvoie.
 
-**Le moteur est fait pour être embarqué.** Il n'a ni Qt, ni réseau, ni processus à lui : un autre
-logiciel le lie comme une bibliothèque et obtient l'indexation, les filtres et les statistiques sans
-réécrire une règle. Il s'appelle en C++, par l'API C, par messages JSON ou en ligne de commande. Ce
-n'est pas une promesse sur le papier : le moteur tourne dans **morfPhoto**, un service de catalogue
+**Le moteur est fait pour être embarqué, quelle que soit l'interface.** Il n'a ni Qt, ni fenêtre, ni
+réseau, ni processus à lui : un autre logiciel (un service, un serveur web, un outil de bureau) le lie
+comme une bibliothèque et obtient l'indexation, les filtres et les statistiques sans réécrire une règle,
+puis affiche les résultats à sa façon. Il s'appelle en C++, par l'API C, par messages JSON ou en ligne de
+commande. L'application est une option de la compilation (`SILLAGE_BUILD_APP`, désactivée par défaut) :
+`cmake --preset linux` ne construit que le moteur et ses tests. Ce n'est pas une promesse sur le papier : le moteur tourne dans **morfPhoto**, un service de catalogue
 photo toujours allumé, qui indexe et répond par lui, et **morfAnalytics** dessine ses pages à partir
 des réponses. Voir [docs/fr/INTEGRATION.md](docs/fr/INTEGRATION.md).
 
