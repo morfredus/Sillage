@@ -5,6 +5,8 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.19.0-beta.1] - 2026-12-21
+
 ### Added
 
 - **The libraries of darktable and Lightroom Classic as sources**, handled like digiKam's (`sillage-cli index --darktable library.db`, `--lightroom CATALOG.lrcat`, and a box each in the indexing window and the settings). Read only; the sidecars still come first. Read: ratings, rejections, color labels, keywords, positions, crops, and duplicates or virtual copies; "picked" for Lightroom, "edited" for darktable. darktable was checked on a library made by darktable 4.6.1. **Lightroom was not checked on a real catalog yet**: Adobe does not document it, the tables were taken from other programs that read catalogs. Both programs must be closed during the pass. See `docs/en/INDEXING.md`.

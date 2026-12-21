@@ -178,7 +178,10 @@ void LibraryBaseBox::changeEvent(QEvent* event) {
 }
 
 void LibraryBaseBox::retranslate() {
-    box_->setText(tr("Also read the library of %1 (read only)").arg(base_.name));
+    // Lightroom's catalog is not documented by Adobe and was not tried on a real one: said on the box itself.
+    box_->setText(base_.key == QLatin1String("lightroom")
+                      ? tr("Also read the library of %1 (read only, not checked on a real catalog)").arg(base_.name)
+                      : tr("Also read the library of %1 (read only)").arg(base_.name));
     box_->setToolTip(tr("%1 keeps ratings, labels, keywords and positions in its own base, and writes them into files only if asked to. "
                         "Sillage reads that base without changing anything: sidecars still come first, %1 fills what they do not say.")
                          .arg(base_.name));
