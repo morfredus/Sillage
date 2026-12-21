@@ -73,6 +73,35 @@ unnamed faces left out) and the position.
 - **Checked** on a real base (DBVersion 17, 26,257 images): over an album whose XMP digiKam also wrote, the library read from the base
   (`--prefer digikam`) and the library read from the XMP give the same rating, rejection, pick, labels and keywords for the 74 photos.
 
+## The libraries of darktable and Lightroom Classic
+
+They are handled like digiKam's: read **read only**, on request, as more sources. The sidecars come first and the base fills what they
+do not state; `--prefer darktable-db` or `--prefer lightroom` reverses that. What the base says of a photo is part of its digest, so a
+change is read again at the next pass.
+
+| | darktable | Lightroom Classic |
+|---|---|---|
+| Option | `darktableDb` (`--darktable library.db`) | `lightroomCatalog` (`--lightroom CATALOG.lrcat`) |
+| Provider | `darktable-db` | `lightroom` |
+| Rating and rejection | yes | yes |
+| "Picked" flag | does not exist | yes |
+| Color labels | yes | the names of the default sets in English, French, German, Spanish and Italian; another name stays unknown |
+| Keywords | yes, names read from `data.db` next to `library.db`; darktable's own are left out | yes, as a tree |
+| Position | yes | yes |
+| Crop | yes, decoded as in a sidecar | yes, unless it is straightened (an angle): unknown |
+| "Edited" | yes, as darktable itself tells it | unknown |
+| Copies | duplicates are versions | virtual copies are versions |
+
+- **Close the program.** darktable and Lightroom keep their base locked while they run. The pass then does not start, and says why.
+  Going on without the base would erase from the photos what it had given them.
+- **Moved folders.** Both bases hold full paths. A folder that is not on the machine is reported; `--darktable-root FROM=TO` and
+  `--lightroom-root FROM=TO` replace the beginning of the path.
+- **Not read.** Titles, captions, copyright, collections.
+- **Checked** for darktable on a library made by darktable 4.6.1.
+- **Not checked yet** for Lightroom Classic on a real catalog. Adobe does not document this database: the tables read are the ones other
+  programs that read catalogs use. Everything beyond the images and their folders is optional, and a table that is not as expected is
+  reported.
+
 ## Folder context
 
 Each folder of photos may hold a `.morfphoto.json` (contract `morfphoto-context/2`): the kind of outing (context)

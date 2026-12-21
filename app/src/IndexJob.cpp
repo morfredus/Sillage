@@ -82,11 +82,17 @@ void IndexJob::run() {
     }
     for (const QString& provider : request_.providers) options.providers.push_back(provider.toStdString());
     options.preferredSidecar = request_.preferredSidecar.toStdString();
-    if (!request_.digikamBase.isEmpty()) options.digikamDb = enginePath(request_.digikamBase);
-    for (const QString& line : request_.digikamRoots) {
-        const int eq = line.indexOf(QLatin1Char('='));
-        if (eq > 0) options.digikamRoots.emplace_back(enginePath(line.left(eq).trimmed()), enginePath(line.mid(eq + 1).trimmed()));
-    }
+    const auto base = [](const QString& file, const QStringList& lines, std::string& path,
+                         std::vector<std::pair<std::string, std::string>>& roots) {
+        if (!file.isEmpty()) path = enginePath(file);
+        for (const QString& line : lines) {
+            const int eq = line.indexOf(QLatin1Char('='));
+            if (eq > 0) roots.emplace_back(enginePath(line.left(eq).trimmed()), enginePath(line.mid(eq + 1).trimmed()));
+        }
+    };
+    base(request_.digikamBase, request_.digikamRoots, options.digikamDb, options.digikamRoots);
+    base(request_.darktableBase, request_.darktableRoots, options.darktableDb, options.darktableRoots);
+    base(request_.lightroomBase, request_.lightroomRoots, options.lightroomCatalog, options.lightroomRoots);
     options.full = request_.full;
     options.trigger = "app";
     const QString exiftool = request_.exiftool.isEmpty() ? bundledExiftool() : request_.exiftool;

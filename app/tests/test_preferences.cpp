@@ -18,6 +18,7 @@
 #include "ContextRulesEditor.h"
 #include "Fonts.h"
 #include "IndexDialog.h"
+#include "LibraryBases.h"
 #include "PreferencesDialog.h"
 #include "ShellIntegration.h"
 #include "check.h"
@@ -115,17 +116,17 @@ int main(int argc, char** argv) {
             return dk.filePath(name);
         };
         const QString baseFile = QDir::cleanPath(dk.filePath(QStringLiteral("digikam4.db")));
-        CHECK_EQ(detectedDigikamBase({writeRc(QStringLiteral("rc-sqlite"), QStringLiteral("QSQLITE"))}).toStdString(), baseFile.toStdString());
-        CHECK(detectedDigikamBase({writeRc(QStringLiteral("rc-mysql"), QStringLiteral("QMYSQL"))}).isEmpty());   // a server, not a file
-        CHECK(detectedDigikamBase({dk.filePath(QStringLiteral("no-such-rc"))}).isEmpty());
+        CHECK_EQ(detectedBase(QStringLiteral("digikam"), {writeRc(QStringLiteral("rc-sqlite"), QStringLiteral("QSQLITE"))}).toStdString(), baseFile.toStdString());
+        CHECK(detectedBase(QStringLiteral("digikam"), {writeRc(QStringLiteral("rc-mysql"), QStringLiteral("QMYSQL"))}).isEmpty());   // a server, not a file
+        CHECK(detectedBase(QStringLiteral("digikam"), {dk.filePath(QStringLiteral("no-such-rc"))}).isEmpty());
 
-        CHECK(savedDigikamBase().isEmpty());                                  // off until the person ticks the box
+        CHECK(savedBase(QStringLiteral("digikam")).isEmpty());                                  // off until the person ticks the box
         QSettings().setValue(QStringLiteral("digikamOn"), true);
         QSettings().setValue(QStringLiteral("digikamBase"), baseFile);
-        CHECK_EQ(savedDigikamBase().toStdString(), baseFile.toStdString());
+        CHECK_EQ(savedBase(QStringLiteral("digikam")).toStdString(), baseFile.toStdString());
         CHECK_EQ(savedIndexRequest(QStringLiteral("c.db")).digikamBase.toStdString(), baseFile.toStdString());
         QSettings().setValue(QStringLiteral("digikamBase"), dk.filePath(QStringLiteral("gone.db")));
-        CHECK(savedDigikamBase().isEmpty());                                  // the file is gone: nothing is asked of the engine
+        CHECK(savedBase(QStringLiteral("digikam")).isEmpty());                                  // the file is gone: nothing is asked of the engine
         QSettings().remove(QStringLiteral("digikamOn"));
         QSettings().remove(QStringLiteral("digikamBase"));
 
@@ -163,15 +164,52 @@ int main(int argc, char** argv) {
             static_cast<QDialog&>(dialog).accept();
         }
         CHECK(!savedProviders().contains(QStringLiteral("dxo")) && savedProviders().contains(QStringLiteral("darktable")));
-        CHECK(digikamEnabled());
-        CHECK_EQ(digikamRootLines(QStringLiteral(" /Photos=/mnt/p \nnonsense\n\n=x\n/A=B")).size(), 2);
-        saveDigikamRootsText(QStringLiteral("/Photos=/mnt/p"));
+        CHECK(baseEnabled(QStringLiteral("digikam")));
+        CHECK_EQ(rootLines(QStringLiteral(" /Photos=/mnt/p \nnonsense\n\n=x\n/A=B")).size(), 2);
+        saveBaseRootsText(QStringLiteral("digikam"), QStringLiteral("/Photos=/mnt/p"));
         CHECK_EQ(savedIndexRequest(QStringLiteral("c.db")).digikamRoots.size(), 1);
-        saveDigikamRootsText(QString());
-        CHECK_EQ(savedDigikamBase().toStdString(), QDir::cleanPath(dk.filePath(QStringLiteral("digikam4.db"))).toStdString());
+        saveBaseRootsText(QStringLiteral("digikam"), QString());
+        CHECK_EQ(savedBase(QStringLiteral("digikam")).toStdString(), QDir::cleanPath(dk.filePath(QStringLiteral("digikam4.db"))).toStdString());
         QSettings().remove(QStringLiteral("digikamOn"));
         QSettings().remove(QStringLiteral("digikamBase"));
         QSettings().remove(QStringLiteral("indexProviders"));
+    }
+
+    // darktable and Lightroom Classic, handled as digiKam is: found where they keep their base, never read unless asked.
+    {
+        QTemporaryDir folder;
+        const auto touch = [&](const QString& name) {
+            QFile f(folder.filePath(name));
+            CHECK(f.open(QIODevice::WriteOnly));
+            f.write("x");
+            return QDir::cleanPath(f.fileName());
+        };
+        CHECK(detectedBase(QStringLiteral("darktable"), {folder.path()}).isEmpty());
+        CHECK(detectedBase(QStringLiteral("lightroom"), {folder.path()}).isEmpty());
+        const QString library = touch(QStringLiteral("library.db"));
+        const QString catalog = touch(QStringLiteral("Catalogue.lrcat"));
+        CHECK_EQ(detectedBase(QStringLiteral("darktable"), {folder.path()}).toStdString(), library.toStdString());
+        CHECK_EQ(detectedBase(QStringLiteral("lightroom"), {folder.path()}).toStdString(), catalog.toStdString());
+
+        for (const QString& key : {QStringLiteral("darktable"), QStringLiteral("lightroom")}) {
+            const QString file = key == QLatin1String("darktable") ? library : catalog;
+            QSettings().setValue(key + QStringLiteral("Base"), file);
+            CHECK(savedBase(key).isEmpty());                        // off until the person ticks the box
+            QSettings().setValue(key + QStringLiteral("On"), true);
+            CHECK_EQ(savedBase(key).toStdString(), file.toStdString());
+            saveBaseRootsText(key, QStringLiteral("/old=/new\nnonsense"));
+        }
+        const IndexRequest request = savedIndexRequest(QStringLiteral("c.db"));
+        CHECK_EQ(request.darktableBase.toStdString(), library.toStdString());
+        CHECK_EQ(request.lightroomBase.toStdString(), catalog.toStdString());
+        CHECK(request.darktableRoots.size() == 1 && request.lightroomRoots.size() == 1 && request.digikamBase.isEmpty());
+        for (const QString& key : {QStringLiteral("darktable"), QStringLiteral("lightroom")})
+            for (const char* suffix : {"On", "Base", "Roots"}) QSettings().remove(key + QLatin1String(suffix));
+        for (const QString& id : {QStringLiteral("darktable-db"), QStringLiteral("lightroom")}) {
+            setPreferredSidecar(id);
+            CHECK(preferredSidecar() == id);
+        }
+        setPreferredSidecar(QString());
     }
 
     CHECK(!shellIntegrationInstalled(places));

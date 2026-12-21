@@ -36,6 +36,7 @@
 <li><b>Add folders</b> puts one or several folders in the list: Ctrl or Shift selects more than one in the dialog (their sub-folders are read too). Folders already known are listed with a first pass done.</li>
 <li><b>Sidecars</b>: the files that sit next to a photo and hold its development (darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee, ART). Untick a source to ignore it.</li>
 <li><b>digiKam</b>: digiKam keeps ratings, labels, keywords and positions in its own base and writes them into the files only if asked to. When Sillage finds digiKam on the computer, it offers to read that base too (tick the box). It is read without changing anything; the sidecars still come first and digiKam fills what they do not say. You can also choose the base file (<code>digikam4.db</code>) yourself. digiKam notes where each collection of photos is relative to its disk: Sillage finds it by itself on this computer's drives and mounted disks, and a collection it cannot find (an unplugged disk, a share mounted elsewhere) is named at the end of the pass. Write it in the box under the base, one line per collection: <code>/Photos=/media/me/disk/Photos</code> (as digiKam writes it, then where it is here).</li>
+<li><b>darktable and Lightroom Classic</b>: their bases can be read the same way (tick the box). <b>Close the program during the update</b>: it keeps its base locked. darktable already has its sidecars; reading its base mostly helps if you switched their writing off. Reading a Lightroom Classic catalog (<code>.lrcat</code>) has not been checked on a real catalog yet: compare a few photos, and report what does not match. A straightened crop and Lightroom's "edited" state stay unknown.</li>
 <li><b>Start</b> closes the window and the pass runs in the band at the bottom of the main window, so the tabs stay usable.</li>
 </ul>
 <p>Once the folders are known, two buttons of that band run the pass again without any window:</p>
@@ -115,7 +116,7 @@
 <p><b>Settings, Settings</b> (Ctrl+,) is a window in tabs, one per theme. Every choice is a box or a field and takes effect with <b>OK</b>; <b>Cancel</b> keeps nothing.</p>
 <ul>
 <li><b>Language and appearance</b>: the language, the appearance (follow the system, light or dark) and the font.</li>
-<li><b>Indexing</b>: the place of new catalogs, the update of the index at start-up and the sources of the library (the sidecar readers, digiKam's library, and which source counts when two of a photo disagree: the most recently written one, or the one of your main cataloguer) and the ExifTool program (the one shipped with Sillage on Windows is used unless another is chosen; typing <code>exiftool</code> uses the one on the PATH).</li>
+<li><b>Indexing</b>: the place of new catalogs, the update of the index at start-up and the sources of the library (the sidecar readers, the libraries of digiKam, darktable and Lightroom Classic, and which source counts when two of a photo disagree: the most recently written one, or the one of your main cataloguer) and the ExifTool program (the one shipped with Sillage on Windows is used unless another is chosen; typing <code>exiftool</code> uses the one on the PATH).</li>
 <li><b>Contexts</b>: the keyword rules, described above.</li>
 <li><b>Updates</b>: the new-version check.</li>
 <li><b>File manager</b>: the right-click menu entry.</li>

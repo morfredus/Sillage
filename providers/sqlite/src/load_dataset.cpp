@@ -104,7 +104,13 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             r.error = "this is a digiKam database, not a Sillage catalog. digiKam's base is read as a source while indexing: "
                       "create or open a catalog (File, New catalog), then in the indexing window tick \"Also read the library of digiKam\" "
                       "and choose this file there.";
-        else
+        else if (Stmt other(db, "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('film_rolls', 'Adobe_images')");
+                 other.ok() && other.next()) {
+            const std::string program = other.text(0) == "film_rolls" ? "darktable" : "Lightroom Classic";
+            r.error = "this is a " + program + " library, not a Sillage catalog. It is read as a source while indexing: create or open "
+                      "a catalog (File, New catalog), then in the indexing window tick \"Also read the library of " + program +
+                      "\" and choose this file there.";
+        } else
             r.error = "this file is not a Sillage catalog (it holds no catalog, schema version 0)";
         return r;
     }

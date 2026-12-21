@@ -50,7 +50,7 @@ version (activée par défaut, désactivable dans les préférences).
   commande `sillage-cli` : filtres, comptages, histogrammes, tableaux croisés, résumés de groupe et rapport de qualité
   des données. Ses résultats sont comparés à la page Photo de morfAnalytics.
 - **L'indexation** : il lit seul des dossiers de photos (ExifTool, sidecars de darktable, XMP générique, Lightcraft, DxO
-  PhotoLab, RawTherapee et ART, fichier de contexte de chaque dossier, et sur demande la bibliothèque de digiKam, en lecture
+  PhotoLab, RawTherapee et ART, fichier de contexte de chaque dossier, et sur demande les bibliothèques de digiKam, darktable et Lightroom Classic, en lecture
   seule) dans un catalogue que morfPhoto sait lire aussi.
 - **L'application** (Qt 6 Widgets, anglais et français) ouvre un catalogue et propose des filtres, des comptages, un
   tableau croisé en carte de chaleur, le rapport de qualité des données et la comparaison de deux groupes. Elle indexe

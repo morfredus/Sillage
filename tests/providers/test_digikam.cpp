@@ -146,11 +146,11 @@ int main() {
         ProviderRead r;
         r.source = "digikam";
         r.rating = 3;
-        const std::string one = digikamDigest(r);
+        const std::string one = sourceDigest(r);
         r.rating = 4;
-        CHECK(digikamDigest(r) != one);
-        CHECK(digikamDigest(ProviderRead()).empty());
-        CHECK(libraryFingerprint({}, {"digikam"}, "", one) != libraryFingerprint({}, {"digikam"}, "", digikamDigest(r)));
+        CHECK(sourceDigest(r) != one);
+        CHECK(sourceDigest(ProviderRead()).empty());
+        CHECK(libraryFingerprint({}, {"digikam"}, "", one) != libraryFingerprint({}, {"digikam"}, "", sourceDigest(r)));
         CHECK(libraryFingerprint({}, {"xmp"}, "", "") == libraryFingerprint({}, {"xmp"}));
     }
 

@@ -15,12 +15,13 @@ class QComboBox;
 class QGroupBox;
 class QLabel;
 class QLineEdit;
-class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 class QTabWidget;
 
 namespace sillage::app {
+
+class LibraryBaseBox;
 
 class PreferencesDialog : public QDialog {
     Q_OBJECT
@@ -52,8 +53,6 @@ private:
     void chooseDirectory();
     void chooseExiftool();
     void refreshExiftool();
-    void chooseDigikam();
-    void refreshDigikam();
     QStringList sidecarChoice() const;
     void applyShellChoice();
     FontChoice fontChoice() const;
@@ -104,11 +103,7 @@ private:
     QCheckBox* lightcraft_ = nullptr;
     QCheckBox* rawtherapee_ = nullptr;
     QCheckBox* art_ = nullptr;
-    QCheckBox* digikam_ = nullptr;
-    QLineEdit* digikamBase_ = nullptr;
-    QPushButton* digikamButton_ = nullptr;
-    QLabel* digikamState_ = nullptr;
-    QPlainTextEdit* digikamRoots_ = nullptr;
+    QList<LibraryBaseBox*> bases_;
     QCheckBox* check_ = nullptr;
     QCheckBox* prereleases_ = nullptr;
     QPushButton* checkNow_ = nullptr;
