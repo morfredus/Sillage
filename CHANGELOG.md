@@ -5,6 +5,10 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening digiKam's base (`digikam4.db`) with "Open catalog" said "the database holds no catalog (schema version 0)". It now says it is a digiKam database, not a Sillage catalog, and where to use it: tick "Also read the library of digiKam" in the indexing window and choose the file there. Reported on r/digiKam.
+
 ## [0.18.0-beta.1] - 2026-12-20
 
 ### Added

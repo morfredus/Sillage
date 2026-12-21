@@ -59,6 +59,23 @@ int main() {
     const std::string collection = normalizedPath((dir / "collection").string());
     fs::create_directories(dir / "collection" / "2016");
 
+    // 0. A digiKam base picked as a catalog: the message names digiKam and says where it goes; any other empty base is just "not a catalog".
+    {
+        const std::string base = (dir / "as-catalog.db").string();
+        makeBase(base, collection);
+        std::string error;
+        auto db = Database::open(base, Database::Mode::ReadOnly, &error);
+        CHECK_MSG(db != nullptr, error);
+        const LoadResult r = loadDataset(*db);
+        CHECK(!r.dataset);
+        CHECK(r.error.find("digiKam database") != std::string::npos);
+        const std::string other = (dir / "other.db").string();
+        { auto o = Database::open(other, Database::Mode::ReadWrite, &error); CHECK(o != nullptr); CHECK(o->exec("CREATE TABLE t (x)", &error)); }
+        auto odb = Database::open(other, Database::Mode::ReadOnly, &error);
+        CHECK(odb != nullptr);
+        CHECK(loadDataset(*odb).error.find("digiKam") == std::string::npos);
+    }
+
     // 1. Reading: ratings, labels, pick, keywords as a tree, position, what is left out.
     {
         const std::string base = (dir / "digikam4.db").string();
