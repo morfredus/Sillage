@@ -48,7 +48,7 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
 
 ## Status
 
-**0.10.0-beta.5, a pre-release.** What exists today:
+**0.19.0-beta.1, a pre-release.** What exists today:
 
 - **The engine** reads a dataset or a catalog and answers through C++, a C interface, JSON and the `sillage-cli`
   command line: filters, counts, histograms, cross tables, group summaries and a data quality report. Its results are

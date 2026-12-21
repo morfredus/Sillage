@@ -43,6 +43,8 @@ PhotoHub (desktop client)  -- declares the folders to follow -->  morfPhoto (ser
 
 The host code that talks to the engine is two small pieces:
 
+- **the libraries of other programs** (optional): `digikamDb`, `darktableDb` and `lightroomCatalog` in the same options, each read
+  only; see [INDEXING.md](INDEXING.md);
 - **an indexing pass**: open the catalog read-write, `migrate()`, fill `IndexOptions` (roots, providers,
   ExifTool binary, `full`, `trigger`, and the `progress` and `cancelled` callbacks), call `runIndex`.
   A state `interrupted` is not an error: a vanished source or a requested stop leaves the base sound;

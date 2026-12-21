@@ -242,7 +242,7 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             // The Indexing tab, with the ExifTool choice.
             if (auto* tabs = settings.findChild<QTabWidget*>()) {
                 tabs->setCurrentIndex(1);
-                settings.resize(880, 690);   // tall enough for the whole page: it scrolls in a smaller window
+                settings.resize(880, 730);   // tall enough for the whole page: it scrolls in a smaller window
                 showInventedDigikam(settings);
                 waitForExiftool(settings);
                 save(settings, QDir(dir).filePath(QStringLiteral("settings-indexing.png")), written);

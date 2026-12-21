@@ -125,6 +125,16 @@ recently written one wins otherwise; see [SIDECARS.md](SIDECARS.md)). `--full` r
 binary. `--catalog` lets the analysis commands read the photos straight from a catalog made by Sillage or
 morfPhoto, with no JSON dataset in between.
 
+The libraries of other programs are given by their file, each with its `-root` option for folders that moved:
+
+```
+sillage-cli index catalog.db --root D:/Photos --folder D:/Photos --digikam digikam4.db
+sillage-cli index catalog.db --darktable library.db --darktable-root /old/disk=/media/me/disk
+sillage-cli index catalog.db --lightroom "Lightroom Catalog.lrcat" --prefer lightroom
+```
+
+A library given once is not remembered: give it again at each pass, or the photos are read again without it.
+
 ## Not covered yet
 
 Watching the folders for changes: a pass runs when it is asked for.

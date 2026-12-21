@@ -3,6 +3,12 @@
 Chaque test est un exécutable qui renvoie 0 quand toutes ses vérifications tiennent (aucun
 framework). `ctest` les lance tous, sous Windows et Linux, sans Qt.
 
+## Les bibliothèques d'autres logiciels
+
+`test_digikam` et `test_darktable_lightroom` lisent de petites bases fabriquées par le test, puis lancent une passe d'indexation
+(qui demande ExifTool). Les tables de darktable sont celles d'une vraie bibliothèque ; celles de Lightroom ne viennent pas d'un
+vrai catalogue : ce test prouve le lecteur, pas que Lightroom écrit son catalogue ainsi.
+
 ## Non-régression contre la page Photo de morfAnalytics
 
 Le moteur doit donner les mêmes chiffres que la page qu'il remplace. `test_characterization` le

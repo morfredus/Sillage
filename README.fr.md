@@ -44,7 +44,7 @@ version (activée par défaut, désactivable dans les préférences).
 
 ## État
 
-**0.10.0-beta.5, une préversion.** Ce qui existe aujourd'hui :
+**0.19.0-beta.1, une préversion.** Ce qui existe aujourd'hui :
 
 - **Le moteur** lit un jeu de données ou un catalogue et répond par C++, une interface C, du JSON et la ligne de
   commande `sillage-cli` : filtres, comptages, histogrammes, tableaux croisés, résumés de groupe et rapport de qualité
