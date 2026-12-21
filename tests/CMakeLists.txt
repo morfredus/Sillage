@@ -63,6 +63,9 @@ sillage_add_test(test_crop providers/test_crop.cpp sillage::sqlite)
 # digiKam's own base as a source of the library: reading it, and the fingerprint.
 sillage_add_test(test_digikam providers/test_digikam.cpp sillage::sqlite sillage::index)
 
+# darktable's library and a Lightroom Classic catalog as sources of the library.
+sillage_add_test(test_darktable_lightroom providers/test_darktable_lightroom.cpp sillage::sqlite sillage::index)
+
 # Walking the watched folders: images, sidecar files, interruption, allowed roots, reachability.
 sillage_add_test(test_scanner providers/test_scanner.cpp sillage::fs)
 

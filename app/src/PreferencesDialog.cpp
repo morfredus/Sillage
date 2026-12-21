@@ -28,6 +28,7 @@
 #include "CatalogLocation.h"
 #include "CsvTable.h"
 #include "IndexDialog.h"
+#include "LibraryBases.h"
 #include "Languages.h"
 #include "Theme.h"
 #include "UpdateChecker.h"
@@ -124,10 +125,10 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     prefer_ = new QComboBox;
     prefer_->addItem(QString(), QString());   // the most recently written sidecar wins
     for (const QString& id : allSidecarProviders()) prefer_->addItem(QString(), id);
-    prefer_->addItem(QString(), QStringLiteral("digikam"));   // digiKam's own library, when it is read
+    for (const LibraryBase& base : libraryBases()) prefer_->addItem(QString(), base.provider);   // when its library is read
     prefer_->setCurrentIndex(std::max(0, prefer_->findData(preferredSidecar())));
-    // The sources of the library, the same choice as the indexing window (the same settings): the sidecar readers ticked, digiKam's
-    // own library, and which one counts when two disagree.
+    // The sources of the library, the same choice as the indexing window (the same settings): the sidecar readers ticked, the libraries of
+    // other programs, and which one counts when two disagree.
     const QStringList chosenReaders = savedProviders();
     const auto readerBox = [&](const QString& id) {
         auto* b = new QCheckBox;
@@ -142,33 +143,18 @@ PreferencesDialog::PreferencesDialog(QWidget* parent, const ShellPlaces& places,
     art_ = readerBox(QStringLiteral("art"));
     sidecarsLabel_ = new QLabel;
     sidecarsLabel_->setWordWrap(true);
-    digikam_ = new QCheckBox;
-    digikam_->setChecked(digikamEnabled());
-    digikamBase_ = new QLineEdit(digikamBaseChoice());
-    digikamBase_->setObjectName(QStringLiteral("digikamBase"));
-    digikamButton_ = new QPushButton;
-    digikamState_ = new QLabel;
-    digikamState_->setWordWrap(true);
-    digikamRoots_ = new QPlainTextEdit(digikamRootsText());
-    digikamRoots_->setFixedHeight(54);
     auto* sidecarsLayout = new QVBoxLayout(sidecarsBox_);
     sidecarsLayout->addWidget(sidecarsLabel_);
     auto* readerRow = new QHBoxLayout;
     for (QCheckBox* b : {darktable_, xmp_, dxo_, lightcraft_, rawtherapee_, art_}) readerRow->addWidget(b);
     readerRow->addStretch(1);
     sidecarsLayout->addLayout(readerRow);
-    sidecarsLayout->addWidget(digikam_);
-    auto* digikamRow = new QHBoxLayout;
-    digikamRow->addWidget(digikamBase_, 1);
-    digikamRow->addWidget(digikamButton_);
-    sidecarsLayout->addLayout(digikamRow);
-    sidecarsLayout->addWidget(digikamState_);
-    sidecarsLayout->addWidget(digikamRoots_);
+    for (const LibraryBase& base : libraryBases()) {
+        bases_ << new LibraryBaseBox(base.key);
+        sidecarsLayout->addWidget(bases_.last());
+    }
     sidecarsLayout->addWidget(preferLabel_);
     sidecarsLayout->addWidget(prefer_);
-    connect(digikamButton_, &QPushButton::clicked, this, &PreferencesDialog::chooseDigikam);
-    connect(digikamBase_, &QLineEdit::editingFinished, this, &PreferencesDialog::refreshDigikam);
-    connect(digikam_, &QCheckBox::toggled, this, &PreferencesDialog::refreshDigikam);
 
     csvBox_ = new QGroupBox;
     csvLabel_ = new QLabel;
@@ -271,11 +257,6 @@ void PreferencesDialog::retranslate() {
     lightcraft_->setText(QStringLiteral("Lightcraft"));
     rawtherapee_->setText(QStringLiteral("RawTherapee"));
     art_->setText(QStringLiteral("ART"));
-    digikam_->setText(tr("Also read the library of digiKam (read only)"));
-    digikamButton_->setText(tr("Choose..."));
-    digikamRoots_->setPlaceholderText(tr("A collection of digiKam not found? One line per collection: as digiKam writes it = where it is here "
-                                         "(for example /Photos=/media/me/disk/Photos)"));
-    refreshDigikam();
     csvBox_->setTitle(tr("CSV export"));
     csvLabel_->setText(tr("The format of the files that File, Export the table as CSV writes."));
     csv_->setItemText(0, tr("International: comma between the cells, decimal point"));
@@ -308,7 +289,12 @@ void PreferencesDialog::retranslate() {
     const QStringList sidecarNames = {QStringLiteral("darktable"), QStringLiteral("XMP"), QStringLiteral("DxO PhotoLab"), QStringLiteral("Lightcraft"),
                                       QStringLiteral("RawTherapee"), QStringLiteral("ART")};
     for (int i = 0; i < sidecarNames.size(); ++i) prefer_->setItemText(i + 1, tr("Always %1 (my main cataloguer)").arg(sidecarNames[i]));
-    prefer_->setItemText(sidecarNames.size() + 1, tr("Always %1 (my main cataloguer)").arg(QStringLiteral("digiKam")));
+    for (int i = 0; i < libraryBases().size(); ++i) {
+        const LibraryBase& base = libraryBases()[i];
+        // darktable is in the list twice: its sidecars, and its library.
+        const QString name = base.key == QLatin1String("darktable") ? tr("darktable (library)") : base.name;
+        prefer_->setItemText(sidecarNames.size() + 1 + i, tr("Always %1 (my main cataloguer)").arg(name));
+    }
     prefer_->setToolTip(tr("The default follows the last software used. Choose one program if it is the one the work is done in: its sidecar then "
                            "wins whenever it states the field, and the others fill in what it leaves empty."));
     autoIndex_->setToolTip(tr("In the background: only the photos that are new or changed in the watched folders are read, and the window stays "
@@ -352,26 +338,6 @@ void PreferencesDialog::chooseExiftool() {
     if (path.isEmpty()) return;
     exiftool_->setText(path);
     refreshExiftool();
-}
-
-void PreferencesDialog::chooseDigikam() {
-    const QString start = digikamBase_->text().isEmpty() ? QDir::homePath() : digikamBase_->text();
-    const QString path = QFileDialog::getOpenFileName(this, tr("digiKam base"), start, tr("digiKam base (digikam4.db);;All files (*)"));
-    if (path.isEmpty()) return;
-    digikamBase_->setText(path);
-    refreshDigikam();
-}
-
-void PreferencesDialog::refreshDigikam() {
-    const QString base = digikamBase_->text().trimmed();
-    if (base.isEmpty())
-        digikamState_->setText(tr("No digiKam found on this computer. If you use it, choose its base file (digikam4.db)."));
-    else if (!QFileInfo(base).isFile())
-        digikamState_->setText(tr("This file does not exist."));
-    else if (digikam_->isChecked())
-        digikamState_->setText(tr("The library of digiKam is read at each update: ratings, labels, keywords and positions. Nothing is changed in digiKam."));
-    else
-        digikamState_->setText(tr("digiKam found. Tick the box to read its library too (read only, nothing is changed in digiKam)."));
 }
 
 QStringList PreferencesDialog::sidecarChoice() const {
@@ -432,8 +398,7 @@ void PreferencesDialog::accept() {
     setAutoIndexUpdate(autoIndex_->isChecked());
     setPreferredSidecar(prefer_->currentData().toString());
     saveSidecarProviders(sidecarChoice());
-    saveDigikamRootsText(digikamRoots_->toPlainText());
-    saveDigikamChoice(digikam_->isChecked() && QFileInfo(digikamBase_->text().trimmed()).isFile(), digikamBase_->text());
+    for (const LibraryBaseBox* base : bases_) base->save();
     setCsvFormat(static_cast<CsvFormat>(csv_->currentData().toInt()));
     saveExiftoolSetting(exiftool_->text());
     changedRules_ = contextRulesToJson(contexts_->rules()) != rulesAtOpening_;

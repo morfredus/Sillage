@@ -5,6 +5,14 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+### Added
+
+- **The libraries of darktable and Lightroom Classic as sources**, handled like digiKam's (`sillage-cli index --darktable library.db`, `--lightroom CATALOG.lrcat`, and a box each in the indexing window and the settings). Read only; the sidecars still come first. Read: ratings, rejections, color labels, keywords, positions, crops, and duplicates or virtual copies; "picked" for Lightroom, "edited" for darktable. darktable was checked on a library made by darktable 4.6.1. **Lightroom was not checked on a real catalog yet**: Adobe does not document it, the tables were taken from other programs that read catalogs. Both programs must be closed during the pass. See `docs/en/INDEXING.md`.
+
+### Changed
+
+- In the indexing window and the settings, the line of a library shows its file and its folders only once its box is ticked.
+
 ### Fixed
 
 - Opening digiKam's base (`digikam4.db`) with "Open catalog" said "the database holds no catalog (schema version 0)". It now says it is a digiKam database, not a Sillage catalog, and where to use it: tick "Also read the library of digiKam" in the indexing window and choose the file there. Reported on r/digiKam.

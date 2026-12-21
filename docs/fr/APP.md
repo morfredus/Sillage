@@ -29,8 +29,8 @@ une valeur impossible à lire.
 Indexation, Ajouter et indexer des dossiers (Ctrl+I) ouvre la fenêtre qui choisit ce qui est lu dans un catalogue, pour
 la même passe que `sillage-cli index`. Elle propose le catalogue en cours (ou n'importe quel fichier, créé s'il manque),
 liste les dossiers que le catalogue surveille déjà, permet d'en ajouter, et propose les sources de sidecars
-(darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee, ART), la bibliothèque propre de digiKam et le programme ExifTool (la fenêtre dit s'il est trouvé).
-La ligne de digiKam est trouvée dans la configuration de digiKam (une base SQLite seulement) et reste décochée tant que la personne ne la
+(darktable, XMP, DxO PhotoLab, Lightcraft, RawTherapee, ART), les bibliothèques de digiKam, darktable et Lightroom Classic et le programme ExifTool (la fenêtre dit s'il est trouvé).
+Les trois bibliothèques se présentent de la même façon : darktable est cherché dans son dossier de configuration (`library.db`), Lightroom Classic dans `Images/Lightroom` (le catalogue `.lrcat` écrit le plus récemment). La ligne de digiKam est trouvée dans la configuration de digiKam (une base SQLite seulement) et reste décochée tant que la personne ne la
 coche pas : la base (`digikam4.db`) est alors lue, en lecture seule, comme une source de plus (voir [INDEXING.md](INDEXING.md)) ; le
 fichier peut aussi être choisi à la main. Elle ne
 lance rien elle-même : Démarrer la ferme et confie la demande au bandeau du bas de la fenêtre principale.
@@ -56,7 +56,7 @@ dans le bandeau (« 1 mise à jour »). Préférences, Indexation, « Mettre à 
 par défaut) lance la même passe en tâche de fond une seconde après l'ouverture de la fenêtre, sur le catalogue ouvert quand il
 a des dossiers surveillés : rien ne s'ouvre, rien n'est demandé, le bandeau montre la progression, et les onglets restent
 utilisables. La même section choisit quel sidecar compte quand deux d'une photo se contredisent : le plus récemment écrit (par
-défaut), ou un programme cru dès qu'il énonce le champ (un catalogueur principal ; la bibliothèque de digiKam peut l'être). Cela s'applique à la prochaine mise à jour
+défaut), ou un programme cru dès qu'il énonce le champ (un catalogueur principal ; la bibliothèque d'un des trois programmes peut l'être). Cela s'applique à la prochaine mise à jour
 de l'index.
 
 Sans catalogue ouvert, ou sans dossier surveillé, les deux ouvrent la fenêtre qui choisit les dossiers.
@@ -96,7 +96,7 @@ Réinitialiser les filtres et Filtres enregistrés demandent un catalogue ouvert
 ## La fenêtre des préférences
 
 `PreferencesDialog` est une fenêtre à onglets par thème, dans cet ordre : Langue et apparence (langue, apparence, police),
-Indexation (l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage, le programme ExifTool, et les sources de la bibliothèque : les lecteurs de sidecars, la bibliothèque de digiKam et la source qui compte, les mêmes choix que dans la fenêtre d'indexation),
+Indexation (l'emplacement des nouveaux catalogues, la mise à jour de l'index au démarrage, le programme ExifTool, et les sources de la bibliothèque : les lecteurs de sidecars, les bibliothèques des autres programmes et la source qui compte, les mêmes choix que dans la fenêtre d'indexation),
 Contextes (les règles de mots-clés), Mises à jour (la recherche de nouvelle version) et Gestionnaire de fichiers (l'entrée du
 clic droit, masqué là où elle n'est pas gérée). Chaque choix est un contrôle simple gardé avec OK ; Annuler ne garde rien et
 rend la police précédente.

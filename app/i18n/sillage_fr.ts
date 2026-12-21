@@ -463,40 +463,12 @@
         <translation>Ce qui alimente la bibliothèque de chaque photo (notes, étiquettes, mots-clés, positions). Le même choix que dans la fenêtre d'indexation ; il s'applique à la prochaine mise à jour de l'index.</translation>
     </message>
     <message>
-        <source>Also read the library of digiKam (read only)</source>
-        <translation>Lire aussi la bibliothèque de digiKam (lecture seule)</translation>
-    </message>
-    <message>
-        <source>digiKam base</source>
-        <translation>Base de digiKam</translation>
-    </message>
-    <message>
-        <source>digiKam base (digikam4.db);;All files (*)</source>
-        <translation>Base de digiKam (digikam4.db);;Tous les fichiers (*)</translation>
-    </message>
-    <message>
-        <source>No digiKam found on this computer. If you use it, choose its base file (digikam4.db).</source>
-        <translation>Aucun digiKam trouvé sur cet ordinateur. Si vous l'utilisez, choisir son fichier de base (digikam4.db).</translation>
-    </message>
-    <message>
-        <source>This file does not exist.</source>
-        <translation>Ce fichier n'existe pas.</translation>
-    </message>
-    <message>
-        <source>The library of digiKam is read at each update: ratings, labels, keywords and positions. Nothing is changed in digiKam.</source>
-        <translation>La bibliothèque de digiKam est lue à chaque mise à jour : notes, étiquettes, mots-clés et positions. Rien n'est modifié dans digiKam.</translation>
-    </message>
-    <message>
-        <source>digiKam found. Tick the box to read its library too (read only, nothing is changed in digiKam).</source>
-        <translation>digiKam trouvé. Cocher la case pour lire aussi sa bibliothèque (lecture seule, rien n'est modifié dans digiKam).</translation>
-    </message>
-    <message>
         <source>When two sources of a photo disagree (a rating of 4 in one, 2 in the other), which one counts? Applies at the next update of the index.</source>
         <translation>Quand deux sources d'une photo ne sont pas d'accord (une note de 4 dans l'une, 2 dans l'autre), laquelle compte ? S'applique à la prochaine mise à jour de l'index.</translation>
     </message>
     <message>
-        <source>A collection of digiKam not found? One line per collection: as digiKam writes it = where it is here (for example /Photos=/media/me/disk/Photos)</source>
-        <translation>Une collection de digiKam introuvable ? Une ligne par collection : comme digiKam l'écrit = où elle est ici (par exemple /Photos=/media/moi/disque/Photos)</translation>
+        <source>darktable (library)</source>
+        <translation>darktable (bibliothèque)</translation>
     </message>
 </context>
 <context>
@@ -950,48 +922,8 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Recherche d'ExifTool (le premier démarrage peut prendre quelques secondes)...</translation>
     </message>
     <message>
-        <source>digiKam:</source>
-        <translation>digiKam :</translation>
-    </message>
-    <message>
-        <source>Also read the library of digiKam (read only)</source>
-        <translation>Lire aussi la bibliothèque de digiKam (lecture seule)</translation>
-    </message>
-    <message>
-        <source>digiKam keeps ratings, labels, keywords and positions in its own base, and writes them into the photo files only if asked to. Sillage reads that base without changing anything: sidecars still come first, digiKam fills what they do not say.</source>
-        <translation>digiKam garde notes, étiquettes, mots-clés et positions dans sa propre base, et ne les écrit dans les fichiers photo que si on le lui demande. Sillage lit cette base sans rien changer : les sidecars passent toujours d'abord, digiKam comble ce qu'ils ne disent pas.</translation>
-    </message>
-    <message>
-        <source>digiKam base</source>
-        <translation>Base de digiKam</translation>
-    </message>
-    <message>
-        <source>digiKam base (digikam4.db);;All files (*)</source>
-        <translation>Base de digiKam (digikam4.db);;Tous les fichiers (*)</translation>
-    </message>
-    <message>
-        <source>No digiKam found on this computer. If you use it, choose its base file (digikam4.db).</source>
-        <translation>Aucun digiKam trouvé sur cet ordinateur. Si vous l'utilisez, choisir son fichier de base (digikam4.db).</translation>
-    </message>
-    <message>
-        <source>This file does not exist.</source>
-        <translation>Ce fichier n'existe pas.</translation>
-    </message>
-    <message>
-        <source>The library of digiKam is read at each update: ratings, labels, keywords and positions. Nothing is changed in digiKam.</source>
-        <translation>La bibliothèque de digiKam est lue à chaque mise à jour : notes, étiquettes, mots-clés et positions. Rien n'est modifié dans digiKam.</translation>
-    </message>
-    <message>
-        <source>digiKam found. Tick the box to read its library too (read only, nothing is changed in digiKam).</source>
-        <translation>digiKam trouvé. Cocher la case pour lire aussi sa bibliothèque (lecture seule, rien n'est modifié dans digiKam).</translation>
-    </message>
-    <message>
-        <source>Choose the base file of digiKam (digikam4.db), or untick the box.</source>
-        <translation>Choisir le fichier de base de digiKam (digikam4.db), ou décocher la case.</translation>
-    </message>
-    <message>
-        <source>A collection of digiKam not found? One line per collection: as digiKam writes it = where it is here (for example /Photos=/media/me/disk/Photos)</source>
-        <translation>Une collection de digiKam introuvable ? Une ligne par collection : comme digiKam l'écrit = où elle est ici (par exemple /Photos=/media/moi/disque/Photos)</translation>
+        <source>Libraries:</source>
+        <translation>Bibliothèques :</translation>
     </message>
 </context>
 <context>
@@ -1085,8 +1017,8 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>%1 photos vues, %2 nouvelles, %3 mises à jour, %4 disparues, %5 erreurs.</translation>
     </message>
     <message>
-        <source>digiKam: %1</source>
-        <translation>digiKam : %1</translation>
+        <source>Libraries: %1</source>
+        <translation>Bibliothèques : %1</translation>
     </message>
 </context>
 <context>
@@ -2068,6 +2000,53 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>%1 File</source>
         <translation>Fichier %1</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::LibraryBaseBox</name>
+    <message>
+        <source>Choose the base file of %1 (%2), or untick the box.</source>
+        <translation>Choisir le fichier de base de %1 (%2), ou décocher la case.</translation>
+    </message>
+    <message>
+        <source>%1 found. Tick the box to read its library too (read only, nothing is changed in %1).</source>
+        <translation>%1 trouvé. Cocher la case pour lire aussi sa bibliothèque (lecture seule, rien n&apos;est modifié dans %1).</translation>
+    </message>
+    <message>
+        <source>Also read the library of %1 (read only)</source>
+        <translation>Lire aussi la bibliothèque de %1 (lecture seule)</translation>
+    </message>
+    <message>
+        <source>%1 keeps ratings, labels, keywords and positions in its own base, and writes them into files only if asked to. Sillage reads that base without changing anything: sidecars still come first, %1 fills what they do not say.</source>
+        <translation>%1 garde notes, étiquettes, mots-clés et positions dans sa propre base, et ne les écrit dans des fichiers que si on le lui demande. Sillage lit cette base sans rien changer : les sidecars passent toujours d&apos;abord, %1 comble ce qu&apos;ils ne disent pas.</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Choisir...</translation>
+    </message>
+    <message>
+        <source>A folder of %1 not found? One line per folder: as %1 writes it = where it is here (for example /Photos=/media/me/disk/Photos)</source>
+        <translation>Un dossier de %1 introuvable ? Une ligne par dossier : tel que %1 l&apos;écrit = où il est ici (par exemple /Photos=/media/moi/disque/Photos)</translation>
+    </message>
+    <message>
+        <source>Base of %1</source>
+        <translation>Base de %1</translation>
+    </message>
+    <message>
+        <source>Base of %1 (%2);;All files (*)</source>
+        <translation>Base de %1 (%2);;Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>No %1 found on this computer. If you use it, choose its base file (%2).</source>
+        <translation>Aucun %1 trouvé sur cet ordinateur. Si vous l&apos;utilisez, choisir son fichier de base (%2).</translation>
+    </message>
+    <message>
+        <source>This file does not exist.</source>
+        <translation>Ce fichier n&apos;existe pas.</translation>
+    </message>
+    <message>
+        <source>The library of %1 is read at each update. Close %1 during the update. Nothing is changed in it.</source>
+        <translation>La bibliothèque de %1 est lue à chaque mise à jour. Fermer %1 pendant la mise à jour. Rien n&apos;y est modifié.</translation>
     </message>
 </context>
 </TS>

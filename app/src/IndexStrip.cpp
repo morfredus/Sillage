@@ -209,7 +209,7 @@ void IndexStrip::onFinished(const IndexSummary& s) {
         else lastResult_.clear();
         lastResult_ += tr("%1 photos seen, %2 new, %3 updated, %4 gone, %5 errors.")
                            .arg(locale.toString(s.seen), locale.toString(s.created), locale.toString(s.updated), locale.toString(s.missing), locale.toString(s.errors));
-        if (!s.warnings.isEmpty()) lastResult_ += QLatin1Char(' ') + tr("digiKam: %1").arg(s.warnings.join(QStringLiteral("; ")));
+        if (!s.warnings.isEmpty()) lastResult_ += QLatin1Char(' ') + tr("Libraries: %1").arg(s.warnings.join(QStringLiteral("; ")));
     }
     setRunning(false);
     retranslate();

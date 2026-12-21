@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-#include "sillage/sidecars.h"
+#include "sillage/baselibrary.h"
 
 namespace sillage {
 
@@ -42,8 +42,5 @@ public:
 private:
     std::unordered_map<std::string, ProviderRead> reads_;  // by lower-cased normalized path
 };
-
-// What a read says, as a text: it goes into the library fingerprint, so a photo whose digiKam data changed is read again.
-std::string digikamDigest(const ProviderRead& read);
 
 }  // namespace sillage

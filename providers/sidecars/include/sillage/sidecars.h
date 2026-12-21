@@ -96,6 +96,11 @@ std::optional<double> cropShare(const CropKept& crop, std::optional<double> fram
 // `1 / sqrt(share)`, exact for a crop that keeps the ratio; for a crop that changes it, a compromise between the width and the diagonal.
 double cropZoom(double share);
 
+// A crop given by its left, top, right and bottom edges as shares of the frame; empty when they make no sense.
+std::optional<CropKept> cropFromEdges(double left, double top, double right, double bottom);
+// The crop darktable's development history holds (a sidecar's, or the one of its library).
+std::optional<CropKept> darktableCrop(const XmpDocument& doc);
+
 // What ONE provider knows about ONE version of a photo.
 struct ProviderRead {
     std::string source;  // darktable | xmp | dxo | lightcraft | rawtherapee | art | file ; empty = nothing usable

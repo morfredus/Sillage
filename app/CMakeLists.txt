@@ -80,6 +80,7 @@ add_library(sillage_window STATIC
     src/AboutDialog.cpp
     src/HelpWindow.cpp
     src/HelpShots.cpp
+    src/LibraryBases.cpp
 )
 target_include_directories(sillage_window PUBLIC src)
 target_link_libraries(sillage_window PUBLIC Qt6::Widgets sillage_report sillage_csv sillage_charts sillage_labels sillage_filter sillage_indexjob sillage_languages sillage_theme
