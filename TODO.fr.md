@@ -2,6 +2,12 @@
 
 Ce qui est prévu, sans ordre fixe. Version anglaise : [TODO.md](TODO.md).
 
+## Lightroom Classic : à vérifier sur un vrai catalogue
+
+La lecture du `.lrcat` (0.19.0-beta.1) n'a été essayée que sur une base fabriquée. Il faut : le schéma d'un vrai catalogue
+(`sqlite3 copie.lrcat .schema`, sans aucune photo ni chemin), puis un petit catalogue d'essai pour le drapeau, les noms des
+labels, le recadrage droit et redressé, les copies virtuelles. Ensuite : le recadrage redressé et l'état « retouchée ».
+
 ## Prochainement, venu du forum (0.14.0-beta.4 et après)
 
 Dans l'ordre annoncé au forum, sans dates :

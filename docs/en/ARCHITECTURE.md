@@ -57,6 +57,10 @@ used by most catalogs and RAW developers), DxO PhotoLab, Lightcraft, and XMP emb
 Another format is added as one more provider, without touching the calculations, once a real file exists to
 read it from. Nothing in the engine names a particular software outside its provider.
 
+The libraries some programs keep in a database (digiKam, darktable, Lightroom Classic) are providers too. Their readers live
+in the SQLite provider (`providers/sqlite`): each opens the base read only, loads it once, and hands the indexing pass what it
+says of a photo, in the same shape as a sidecar read. Reading a base of another program never goes further than that.
+
 ## Languages
 
 The application is bilingual (English and French) and open to more languages. The engine never returns a

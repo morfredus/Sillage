@@ -43,6 +43,8 @@ PhotoHub (client de bureau)  -- déclare les dossiers à suivre -->  morfPhoto (
 
 Le code de l'hôte qui parle au moteur tient en deux petits morceaux :
 
+- **les bibliothèques d'autres logiciels** (facultatif) : `digikamDb`, `darktableDb` et `lightroomCatalog` dans les mêmes options,
+  chacune en lecture seule ; voir [INDEXING.md](INDEXING.md) ;
 - **une passe d'indexation** : ouvrir le catalogue en lecture-écriture, `migrate()`, remplir
   `IndexOptions` (racines, fournisseurs, binaire ExifTool, `full`, `trigger`, et les rappels `progress`
   et `cancelled`), appeler `runIndex`. Un état `interrupted` n'est pas une erreur : une source partie ou

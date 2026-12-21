@@ -60,6 +60,11 @@ embarqué dans le fichier image. Un autre format s'ajoute comme un fournisseur d
 calculs, dès qu'un vrai fichier existe pour le lire. RawTherapee (`.pp3`) et ART (`.arp`) ont été ajoutés après les autres. Rien
 dans le moteur ne nomme un logiciel particulier en dehors de son fournisseur.
 
+Les bibliothèques que certains logiciels gardent dans une base (digiKam, darktable, Lightroom Classic) sont aussi des
+fournisseurs. Leurs lecteurs sont dans le fournisseur SQLite (`providers/sqlite`) : chacun ouvre la base en lecture seule, la
+charge une fois, et donne à la passe d'indexation ce qu'elle dit d'une photo, sous la même forme que la lecture d'un sidecar.
+La lecture de la base d'un autre logiciel ne va jamais plus loin.
+
 ## Langues
 
 L'application est bilingue (anglais et français) et ouverte à d'autres langues. Le moteur ne renvoie jamais

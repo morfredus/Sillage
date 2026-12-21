@@ -134,6 +134,16 @@ contredisent (sinon le plus récemment écrit l'emporte ; voir [SIDECARS.md](SID
 `--exiftool FICHIER` désigne le binaire. `--catalog` permet aux commandes d'analyse de lire les photos directement
 dans un catalogue fait par Sillage ou morfPhoto, sans jeu de données JSON entre les deux.
 
+Les bibliothèques d'autres logiciels sont données par leur fichier, chacune avec son option `-root` pour les dossiers déplacés :
+
+```
+sillage-cli index catalogue.db --root D:/Photos --folder D:/Photos --digikam digikam4.db
+sillage-cli index catalogue.db --darktable library.db --darktable-root /ancien/disque=/media/moi/disque
+sillage-cli index catalogue.db --lightroom "Lightroom Catalog.lrcat" --prefer lightroom
+```
+
+Une bibliothèque donnée une fois n'est pas retenue : la redonner à chaque passe, sinon les photos sont relues sans elle.
+
 ## Pas encore couvert
 
 La surveillance des dossiers : une passe se lance quand on la demande.

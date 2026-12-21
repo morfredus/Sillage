@@ -2,6 +2,12 @@
 
 What is planned, in no fixed order. French version: [TODO.fr.md](TODO.fr.md).
 
+## Lightroom Classic: to be checked on a real catalog
+
+Reading the `.lrcat` (0.19.0-beta.1) was only tried on a made-up base. Needed: the schema of a real catalog
+(`sqlite3 copy.lrcat .schema`, with no photo nor path), then a small test catalog for the flag, the label names, the plain and
+straightened crops, the virtual copies. Then: the straightened crop and the "edited" state.
+
 ## Next, from the forum (0.14.0-beta.4 and after)
 
 In the order told to the forum, no dates:
