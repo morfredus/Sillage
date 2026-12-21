@@ -97,7 +97,15 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     sqlite3* db = database.handle();
     const int version = database.schemaVersion();
     if (version < 1) {
-        r.error = "the database holds no catalog (schema version 0)";
+        // digiKam's own base (digikam4.db) is a valid SQLite file too, and is the one a person is most likely to pick here by mistake:
+        // it is a source of the library, read while indexing, not a catalog. Say so rather than "schema version 0".
+        Stmt dk(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('Images', 'Albums', 'AlbumRoots')");
+        if (dk.ok() && dk.next() && dk.integer(0) == 3)
+            r.error = "this is a digiKam database, not a Sillage catalog. digiKam's base is read as a source while indexing: "
+                      "create or open a catalog (File, New catalog), then in the indexing window tick \"Also read the library of digiKam\" "
+                      "and choose this file there.";
+        else
+            r.error = "this file is not a Sillage catalog (it holds no catalog, schema version 0)";
         return r;
     }
     // The library tables exist from version 7 and the "picked" column from 8. Older: left out, said so.
