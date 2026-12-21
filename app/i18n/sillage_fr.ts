@@ -2005,6 +2005,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
 <context>
     <name>sillage::app::LibraryBaseBox</name>
     <message>
+        <source>Also read the library of %1 (read only, not checked on a real catalog)</source>
+        <translation>Lire aussi la bibliothèque de %1 (lecture seule, non vérifié sur un vrai catalogue)</translation>
+    </message>
+    <message>
         <source>Choose the base file of %1 (%2), or untick the box.</source>
         <translation>Choisir le fichier de base de %1 (%2), ou décocher la case.</translation>
     </message>

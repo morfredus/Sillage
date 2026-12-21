@@ -4,7 +4,7 @@
 
 *Read in another language: **English** (this document) · [Français](README.fr.md).*
 
-[![Version](https://img.shields.io/badge/version-0.18.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.19.0--beta.1-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20or%20commercial-blue)
@@ -54,7 +54,7 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
   command line: filters, counts, histograms, cross tables, group summaries and a data quality report. Its results are
   checked against the Photo page of morfAnalytics.
 - **Indexing**: it reads photo folders on its own (ExifTool, the sidecars of darktable, generic XMP, Lightcraft, DxO
-  PhotoLab, RawTherapee and ART, the context file of each folder, and on request the libraries of digiKam, darktable and Lightroom Classic, read only) into a
+  PhotoLab, RawTherapee and ART, the context file of each folder, and on request the libraries of digiKam, darktable and Lightroom Classic, read only; Lightroom not checked on a real catalog yet) into a
   catalog that morfPhoto can read too.
 - **The application** (Qt 6 Widgets, English and French) opens a catalog and offers filters, counts, a cross table
   drawn as a heat map, the data quality report and the comparison of two groups. It indexes folders in a band
