@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/sillage-logo.svg" alt="Sillage" width="420"></p>
+<p align="center"><img src="assets/sillage-logo.svg" alt="Sillage - Analyse de photothèques" width="420"></p>
 
-# Sillage
+# Sillage - Analyse de photothèques
 
 *Lire dans une autre langue : [English](README.md) · **Français** (ce document).*
 

@@ -5,6 +5,12 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.21.0-test.4] - 2026-12-23
+
+### Changed
+
+- READMEs: the title now says what Sillage is ("Photo Library Analysis"), so the name is not found alone.
+
 ## [0.21.0-test.3] - 2026-12-22
 
 ### Fixed
