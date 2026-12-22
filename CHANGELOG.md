@@ -5,6 +5,12 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.21.0-test.5] - 2026-12-23
+
+### Changed
+
+- New logo, with the "Photo Library Analysis" caption (drawn as outlines, so it does not depend on an installed font). The icon is unchanged: the caption would not be readable at icon sizes.
+
 ## [0.21.0-test.4] - 2026-12-23
 
 ### Changed
