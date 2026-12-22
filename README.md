@@ -4,9 +4,9 @@
 
 *Read in another language: **English** (this document) · [Français](README.fr.md).*
 
-[![Version](https://img.shields.io/badge/version-0.19.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.20.0--beta.1-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
-![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
+![Build](https://img.shields.io/badge/CMake-3.22+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20or%20commercial-blue)
 
 **Sillage helps a photographer read their own practice from the data of their library.** It goes
@@ -48,7 +48,10 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
 
 ## Status
 
-**0.20.0-beta.1, a pre-release.** What exists today:
+**0.20.0-beta.1, a pre-release.** The `main` branch is ahead of it (0.21.0, in testing): the quick start
+and the integration examples are not part of a release yet.
+
+What exists today:
 
 - **The engine** reads a dataset or a catalog and answers through C++, a C interface, JSON and the `sillage-cli`
   command line: filters, counts, histograms, cross tables, group summaries and a data quality report. Its results are

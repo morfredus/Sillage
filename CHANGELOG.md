@@ -5,6 +5,12 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.21.0-test.3] - 2026-12-22
+
+### Fixed
+
+- READMEs: the version badge showed 0.19.0-beta.1 and the CMake badge 3.21; they now show the published 0.20.0-beta.1 and the required 3.22, and say that `main` is ahead of the release.
+
 ## [0.21.0-test.2] - 2026-12-22
 
 ### Changed

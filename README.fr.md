@@ -4,9 +4,9 @@
 
 *Lire dans une autre langue : [English](README.md) · **Français** (ce document).*
 
-[![Version](https://img.shields.io/badge/version-0.19.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.20.0--beta.1-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
-![Build](https://img.shields.io/badge/CMake-3.21+-064F8C?logo=cmake)
+![Build](https://img.shields.io/badge/CMake-3.22+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20ou%20commerciale-blue)
 
 **Sillage aide un photographe à relire sa propre pratique à partir des données de sa photothèque.**
@@ -44,7 +44,10 @@ version (activée par défaut, désactivable dans les préférences).
 
 ## État
 
-**0.20.0-beta.1, une préversion.** Ce qui existe aujourd'hui :
+**0.20.0-beta.1, une préversion.** La branche `main` est en avance sur elle (0.21.0, en test) : le
+démarrage rapide et les exemples d'intégration ne font pas encore partie d'une release.
+
+Ce qui existe aujourd'hui :
 
 - **Le moteur** lit un jeu de données ou un catalogue et répond par C++, une interface C, du JSON et la ligne de
   commande `sillage-cli` : filtres, comptages, histogrammes, tableaux croisés, résumés de groupe et rapport de qualité
