@@ -2,7 +2,7 @@
 
 ([Version française](../fr/QUICKSTART.md))
 
-Sillage is an engine that analyses **information about photos**: when they were taken, with which camera and lens, at
+**Sillage - Photo Library Analysis** is an engine that analyses **information about photos**: when they were taken, with which camera and lens, at
 which settings, with which keywords and ratings. You give it that information, you ask questions, you get figures. It
 never needs the images, it has no window, no network and no Qt.
 
@@ -34,7 +34,7 @@ This is the whole `CMakeLists.txt` you need ([examples/host](../../examples/host
 ```cmake
 set(SILLAGE_BUILD_TESTS OFF CACHE BOOL "")
 include(FetchContent)
-FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.20.0-beta.1)
+FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.21.0-beta.1)
 FetchContent_MakeAvailable(sillage)
 
 target_link_libraries(my_app PRIVATE sillage::api)

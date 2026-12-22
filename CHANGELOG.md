@@ -5,6 +5,22 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.21.0-beta.1] - 2026-12-23
+
+First release of the 0.21.0 series; it gathers the local test builds below. The application does the same as in 0.20.0-beta.1.
+
+### Added
+
+- A quick start and compiled examples for developers who want to embed the engine.
+
+### Changed
+
+- New logo and a descriptive signature, "Sillage - Photo Library Analysis", also in the help title and the quick start.
+
+### Fixed
+
+- On Windows, the C library no longer needs `libwinpthread-1.dll`.
+
 ## [0.21.0-test.5] - 2026-12-23
 
 ### Changed

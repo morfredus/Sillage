@@ -2,7 +2,7 @@
 
 ([English version](../en/QUICKSTART.md))
 
-Sillage est un moteur qui analyse **des informations sur des photos** : quand elles ont été prises, avec quel boîtier et
+**Sillage - Analyse de photothèques** est un moteur qui analyse **des informations sur des photos** : quand elles ont été prises, avec quel boîtier et
 quel objectif, à quels réglages, avec quels mots-clés et quelles notes. Vous lui donnez ces informations, vous posez des
 questions, il rend des chiffres. Il n'a jamais besoin des images, il n'a ni fenêtre, ni réseau, ni Qt.
 
@@ -34,7 +34,7 @@ Voici tout le `CMakeLists.txt` nécessaire ([examples/host](../../examples/host)
 ```cmake
 set(SILLAGE_BUILD_TESTS OFF CACHE BOOL "")
 include(FetchContent)
-FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.20.0-beta.1)
+FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.21.0-beta.1)
 FetchContent_MakeAvailable(sillage)
 
 target_link_libraries(mon_appli PRIVATE sillage::api)
