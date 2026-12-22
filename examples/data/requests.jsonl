@@ -1,0 +1,11 @@
+{"v":1,"id":"1","op":"describe"}
+{"v":1,"id":"2","op":"count"}
+{"v":1,"id":"3","op":"histogram","dim":"aperture"}
+{"v":1,"id":"4","op":"breakdown","dim":"camera"}
+{"v":1,"id":"5","op":"matrix","rows":"camera","cols":"year"}
+{"v":1,"id":"6","op":"matrix","rows":"lens","cols":"year","measure":"median_iso"}
+{"v":1,"id":"7","op":"summary","query":{"filters":{"camera":["Fujifilm X100VI"],"year":{"from":2023,"to":2024}}}}
+{"v":1,"id":"8","op":"compare","query_a":{"filters":{"year":[2022]}},"query_b":{"filters":{"year":[2024]}}}
+{"v":1,"id":"9","op":"histogram","dim":"focal_length","ranges":[{"min":0,"max":34},{"min":35,"max":300}]}
+{"v":1,"id":"10","op":"quality"}
+{"v":1,"id":"11","op":"overview","query":{"filters":{"keyword":["travel"]}}}

@@ -63,6 +63,8 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
   new and a "Reindex everything" button. It has menus with keyboard shortcuts, an illustrated help, a right-click "Add to
   Sillage" on folders and the new-version check. It calculates nothing itself.
 
+**Embedding the engine?** Start with [docs/en/QUICKSTART.md](docs/en/QUICKSTART.md) and its examples.
+
 See [docs/en/APP.md](docs/en/APP.md), [docs/en/API.md](docs/en/API.md), [docs/en/INDEXING.md](docs/en/INDEXING.md), [docs/en/INTEGRATION.md](docs/en/INTEGRATION.md) (a worked integration in a service) and the [glossary](docs/en/GLOSSARY.md).
 
 ## Principles

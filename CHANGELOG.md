@@ -5,6 +5,16 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.21.0-test.1] - 2026-12-22
+
+### Added
+
+- **A quick start for developers who want to embed the engine** (`docs/en/QUICKSTART.md`, `docs/fr/QUICKSTART.md`) and small examples in `examples/`: C++, C, Python, command line, and a complete host project. They are built and run by the tests.
+
+### Fixed
+
+- On Windows, the C library (`libsillage_c.dll`) still needed `libwinpthread-1.dll`, so a Python host could not load it.
+
 ## [0.20.0-beta.1] - 2026-12-22
 
 ### Added
@@ -20,7 +30,7 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ### Tested
 
-- Automated tests on Windows, among them one that clicks every bar of the profile and compares the number of files with the bar. Opening a file location was not tried on Linux or macOS.
+- Automated tests on Windows, among them one that clicks every bar of the profile and compares the number of files with the bar. Opening a file location was tried by hand on Windows 11 and on Fedora KDE with the AppImage, not on macOS.
 
 ## [0.19.0-beta.1] - 2026-12-21
 

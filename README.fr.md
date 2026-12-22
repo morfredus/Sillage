@@ -60,6 +60,8 @@ version (activée par défaut, désactivable dans les préférences).
   avec raccourcis clavier, une aide illustrée, un clic droit « Ajouter à Sillage » sur les dossiers et la recherche de nouvelle version. Elle ne calcule
   rien elle-même.
 
+**Pour embarquer le moteur**, commencer par [docs/fr/QUICKSTART.md](docs/fr/QUICKSTART.md) et ses exemples.
+
 Voir [docs/fr/APP.md](docs/fr/APP.md), [docs/fr/API.md](docs/fr/API.md), [docs/fr/INDEXING.md](docs/fr/INDEXING.md), [docs/fr/INTEGRATION.md](docs/fr/INTEGRATION.md) (une intégration réussie dans un service) et le [glossaire](docs/fr/GLOSSARY.md).
 
 ## Principes

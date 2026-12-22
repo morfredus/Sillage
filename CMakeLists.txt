@@ -61,6 +61,7 @@ add_subdirectory(cli)
 if(SILLAGE_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+    add_subdirectory(examples)
 endif()
 
 if(SILLAGE_BUILD_APP)
