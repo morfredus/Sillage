@@ -7,6 +7,8 @@
 #include <QLabel>
 #include <QSettings>
 
+#include "BarChart.h"
+
 #include "ProfileView.h"
 #include "check.h"
 #include "sillage/datetime.h"
@@ -33,6 +35,24 @@ QString allText(const QWidget& w) {
     return out;
 }
 
+// Every bar of the page finds as many shots as it shows.
+void checkBars(ProfileView& view) {
+    Selection got;
+    int clicked = 0;
+    const auto link = QObject::connect(&view, &ProfileView::filesRequested, [&](const QString&, const Selection& rows) { got = rows; });
+    for (BarChart* chart : view.findChildren<BarChart*>()) {
+        for (int i = 0; i < chart->bars().size(); ++i) {
+            CHECK(static_cast<bool>(chart->bars()[i].keeps));
+            got.clear();
+            emit chart->clicked(i);
+            CHECK_EQ(static_cast<qint64>(got.size()), chart->bars()[i].value);
+            ++clicked;
+        }
+    }
+    CHECK(clicked > 0);
+    QObject::disconnect(link);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -50,6 +70,7 @@ int main(int argc, char** argv) {
 
     ProfileView view;
     view.show(&engine, Filter{});
+    checkBars(view);
     bool focalInReport = false;   // the PDF is made from the same blocks as the page
     for (const ReportBlock& blk : view.reportBlocks())
         if (blk.kind == ReportBlock::Kind::Heading && blk.html == "Focal lengths really used") focalInReport = true;
@@ -112,5 +133,36 @@ int main(int argc, char** argv) {
     CHECK(side.contains("Work") && side.contains("Leisure"));
     CHECK(side.contains("compared with the other shots"));
     CHECK(side.contains("goes from"));                          // the focal length and the aperture differ from the rest
-    return 0;
+
+    // Values on the edge of two ranges, a JPEG twin, unknown values, two years, every hour: the bars still agree.
+    DatasetBuilder mixed;
+    const double edges[] = {1.9, 2.9, 4.1, 5.7, 8.1};
+    for (int i = 0; i < 120; ++i) {
+        const std::string when = std::string(i % 2 ? "2023" : "2024") + "-0" + std::to_string(1 + i % 9) + "-1" + std::to_string(i % 10) +
+                                 " " + std::to_string(10 + i % 14) + ":15:00";
+        Photo p = shot(when.c_str(), i % 3 ? "Cam A" : "Cam B", i % 4 ? 35.4 : 34.6, edges[i % 5]);
+        p.iso = Value<double>::known(i % 2 ? 100 : 101);
+        p.shutterSpeedS = Value<double>::known(i % 2 ? 0.004 : 0.008);
+        p.exposureCompensation = Value<double>::known(i % 3 - 1);
+        p.context = Value<std::string>::known(i % 2 ? "Work" : "Leisure");
+        p.subject = Value<std::string>::known("Street");
+        p.make = Value<std::string>::known("Make");
+        p.exposureProgram = Value<std::string>::known("manual");
+        p.pictureStyle = Value<std::string>::known("Standard");
+        p.fileKind = Value<std::string>::known(i % 6 == 0 ? "jpeg_of_pair" : "raw");
+        if (i % 11 == 0) p.takenAt = Value<std::int64_t>::absent();
+        if (i % 13 == 0) p.aperture = Value<double>::absent();
+        mixed.add(p);
+    }
+    Engine varied;
+    varied.load(mixed.build());
+    ProfileView bars;
+    bars.show(&varied, Filter{});
+    checkBars(bars);
+    Filter oneCamera;
+    oneCamera.categories[Dim::Camera] = {"Cam A"};
+    bars.show(&varied, oneCamera);
+    QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    checkBars(bars);
+    return TEST_RESULT();
 }

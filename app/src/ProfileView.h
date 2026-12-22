@@ -23,6 +23,10 @@ public:
     // The page as the PDF report takes it: what the widgets show, in order (empty before a catalog is open).
     QVector<ReportBlock> reportBlocks() const { return blocks_; }
 
+signals:
+    // A bar was clicked: the rows it counts (shots, so a RAW and its JPEG are one), and how to name them.
+    void filesRequested(const QString& what, const sillage::Selection& rows);
+
 protected:
     void changeEvent(QEvent* event) override;
 

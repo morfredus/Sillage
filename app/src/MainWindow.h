@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include <QMainWindow>
 
 #include "sillage/engine.h"
@@ -16,6 +19,7 @@ namespace sillage::app {
 
 class ComparisonView;
 class CountsView;
+class FilesView;
 class FilterPanel;
 class HelpWindow;
 class IndexStrip;
@@ -66,6 +70,7 @@ private:
     QString ensureCatalog();
 
     Engine engine_;
+    std::vector<std::string> paths_;  // the file of each row of the engine's dataset
     QString catalog_;
     UpdateChecker* updater_ = nullptr;
     HelpWindow* help_ = nullptr;
@@ -76,6 +81,7 @@ private:
     ProfileView* profile_ = nullptr;
     QualityView* quality_ = nullptr;
     ComparisonView* comparison_ = nullptr;
+    FilesView* files_ = nullptr;
     IndexStrip* strip_ = nullptr;
     QLabel* selection_ = nullptr;
     QToolButton* quitButton_ = nullptr;
@@ -90,7 +96,7 @@ private:
     QAction* updateIndexAction_ = nullptr;
     QAction* reindexAction_ = nullptr;
     QAction* indexAction_ = nullptr;
-    QAction* tabActions_[5] = {};
+    QAction* tabActions_[6] = {};
     QAction* filtersAction_ = nullptr;
     QAction* resetFiltersAction_ = nullptr;
     QMenu* savedFiltersMenu_ = nullptr;

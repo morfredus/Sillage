@@ -5,6 +5,23 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.20.0-beta.1] - 2026-12-22
+
+### Added
+
+- **A Files tab: where the photos kept by the filters are.** Name, folder, date, camera and lens of each file, sortable; a double-click opens the folder with the file selected, a right-click copies the path, and the list is exported as CSV like the other tables. The paths come from the catalog as it is: indexing is unchanged and nothing has to be read again.
+- **From the profile to the files.** A click on any bar of the Profile page lists the shots that bar counts (a RAW and its JPEG are one, the RAW is listed).
+
+### Changed
+
+- The name column of the Files tab is wide enough for long camera file names.
+- Comparison is now the last tab (Ctrl+6), after Files (Ctrl+5): it is the only one without the filters panel.
+- **The help is completed and all its screenshots taken again, from a sample of a real library**: a Files topic, the list of the filter categories, what the figures of the profile say, subjects and contexts, and the gathered bars of the counts.
+
+### Tested
+
+- Automated tests on Windows, among them one that clicks every bar of the profile and compares the number of files with the bar. Opening a file location was not tried on Linux or macOS.
+
 ## [0.19.0-beta.1] - 2026-12-21
 
 ### Added
@@ -21,6 +38,10 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 ### Fixed
 
 - Opening digiKam's base (`digikam4.db`) with "Open catalog" said "the database holds no catalog (schema version 0)". It now says it is a digiKam database, not a Sillage catalog, and where to use it: tick "Also read the library of digiKam" in the indexing window and choose the file there. Reported on r/digiKam.
+
+### Tested
+
+- Installation and operation checked by hand on Fedora KDE with the AppImage of 0.19.0-beta.1. Not tried: Lightroom Classic on a real catalog, darktable 5 libraries, the other packages of this build.
 
 ## [0.18.0-beta.1] - 2026-12-20
 

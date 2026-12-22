@@ -36,6 +36,7 @@ const Topic kTopics[] = {
     {"cross", QT_TRANSLATE_NOOP("HelpWindow", "Cross table")},
     {"profile", QT_TRANSLATE_NOOP("HelpWindow", "Profile")},
     {"quality", QT_TRANSLATE_NOOP("HelpWindow", "Data quality")},
+    {"files", QT_TRANSLATE_NOOP("HelpWindow", "Files")},
     {"compare", QT_TRANSLATE_NOOP("HelpWindow", "Comparison")},
     {"contexts", QT_TRANSLATE_NOOP("HelpWindow", "Contexts from keywords")},
     {"settings", QT_TRANSLATE_NOOP("HelpWindow", "Settings")},

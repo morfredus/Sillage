@@ -377,6 +377,10 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         const std::optional<std::pair<double, double>> frame = frameSize(rawJson);
         return cropShare(crop, frame ? std::optional<double>(frame->first) : std::nullopt, frame ? std::optional<double>(frame->second) : std::nullopt);
     };
+    std::unordered_map<std::int64_t, std::string> pathOf;
+    Stmt pq(db, "SELECT id, path FROM files WHERE state = 'present'");
+    if (pq.ok())
+        while (pq.next()) pathOf.emplace(pq.integer(0), pq.text(1));
     DatasetBuilder builder;
     while (q.next()) {
         Photo p;
@@ -491,6 +495,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             p.gpsSource = q.str(gpsBase + 2);
         }
         builder.add(p);
+        r.paths.push_back(std::move(pathOf[q.integer(14)]));
     }
 
     // Labels of the folders: the label when there is one, else the path.

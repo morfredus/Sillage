@@ -48,7 +48,7 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
 
 ## Status
 
-**0.19.0-beta.1, a pre-release.** What exists today:
+**0.20.0-beta.1, a pre-release.** What exists today:
 
 - **The engine** reads a dataset or a catalog and answers through C++, a C interface, JSON and the `sillage-cli`
   command line: filters, counts, histograms, cross tables, group summaries and a data quality report. Its results are
@@ -57,7 +57,8 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
   PhotoLab, RawTherapee and ART, the context file of each folder, and on request the libraries of digiKam, darktable and Lightroom Classic, read only; Lightroom not checked on a real catalog yet) into a
   catalog that morfPhoto can read too.
 - **The application** (Qt 6 Widgets, English and French) opens a catalog and offers filters, counts, a cross table
-  drawn as a heat map, the data quality report and the comparison of two groups. It indexes folders in a band
+  drawn as a heat map, the data quality report, the comparison of two groups and the list of the files kept, with their
+  location one double-click away (from the bars of the profile too). It indexes folders in a band
   under every tab (a bar for the whole pass, one for the folder in hand), with an "Update the index" button for what is
   new and a "Reindex everything" button. It has menus with keyboard shortcuts, an illustrated help, a right-click "Add to
   Sillage" on folders and the new-version check. It calculates nothing itself.

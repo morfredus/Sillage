@@ -16,6 +16,7 @@
 #include <QVBoxLayout>
 
 #include "BarChart.h"
+#include "sillage/datetime.h"
 #include "Labels.h"
 
 namespace sillage::app {
@@ -100,6 +101,74 @@ QVector<Bar> gearBars(const std::vector<GearSpan>& gear, bool cameras = false) {
                     static_cast<qint64>(g.shots)});
     }
     return out;
+}
+
+// What each bar stands on, so that a click can list its files. The counting is the engine's, told again row by row
+// (test_profileview checks that every bar finds as many rows as it shows). The lambdas keep the dataset they read.
+void keepText(QVector<Bar>& bars, const DatasetPtr& d, DictColumn Dataset::*column, const std::vector<std::string>& labels) {
+    for (int i = 0; i < bars.size(); ++i)
+        bars[i].keeps = [d, column, label = labels[static_cast<std::size_t>(i)]](std::size_t row) {
+            const DictColumn& c = (*d).*column;
+            return c.known(row) && c.text(row) == label;
+        };
+}
+
+std::vector<std::string> labelsOf(const std::vector<CountRow>& rows) {
+    std::vector<std::string> out;
+    for (const CountRow& r : rows) out.push_back(r.label);
+    return out;
+}
+
+std::vector<std::string> labelsOf(const std::vector<GearSpan>& gear) {
+    std::vector<std::string> out;
+    for (const GearSpan& g : gear) out.push_back(g.label);
+    return out;
+}
+
+// A value on the edge of two buckets is counted in the first one only, here as in the engine.
+void keepRanges(QVector<Bar>& bars, const DatasetPtr& d, sillage::Column<double> Dataset::*column, const std::vector<CountRow>& rows) {
+    std::vector<Range> before;
+    for (int i = 0; i < bars.size(); ++i) {
+        const Range range = *rows[static_cast<std::size_t>(i)].range;
+        bars[i].keeps = [d, column, range, before](std::size_t row) {
+            const sillage::Column<double>& c = (*d).*column;
+            if (!c.known(row)) return false;
+            const double v = c.value(row);
+            const auto holds = [v](const Range& r) { return v >= r.min && v <= r.max; };
+            return holds(range) && std::none_of(before.begin(), before.end(), holds);
+        };
+        before.push_back(range);
+    }
+}
+
+// The bars of the most used whole millimetres, 35 mm equivalent.
+QVector<Bar> millimetreBars(const std::vector<CountRow>& rows, const DatasetPtr& d) {
+    QVector<Bar> out;
+    for (const CountRow& r : rows) {
+        const long long mm = std::llround((r.range->min + r.range->max) / 2);
+        out.append({QString::fromStdString(r.label), static_cast<qint64>(r.count), [d, mm](std::size_t row) {
+                        return d->focalLength35.known(row) && std::llround(d->focalLength35.value(row)) == mm;
+                    }});
+    }
+    return out;
+}
+
+void keepRhythm(QVector<Bar>& bars, const DatasetPtr& d, const Counts& c, Kind kind) {
+    for (int i = 0; i < bars.size(); ++i) {
+        const std::string& label = c.rows[static_cast<std::size_t>(i)].label;
+        // Weekdays and hours come in calendar order with their empty rows, so the place of the bar is its value.
+        const int wanted = kind == Kind::Weekday || kind == Kind::Hour ? i : std::stoi(label);
+        bars[i].keeps = [d, kind, wanted](std::size_t row) {
+            if (!d->takenAt.known(row)) return false;
+            const std::int64_t seconds = d->takenAt.value(row);
+            const CivilTime t = civilFromLocalSeconds(seconds);
+            if (kind == Kind::Month) return t.month == wanted;
+            if (kind == Kind::Hour) return t.hour == wanted;
+            if (kind == Kind::Plain) return t.year == wanted;
+            const std::int64_t day = seconds >= 0 ? seconds / 86400 : -((-seconds + 86399) / 86400);
+            return static_cast<int>(((day + 3) % 7 + 7) % 7) == wanted;  // Monday is 0: 1970-01-01 was a Thursday
+        };
+    }
 }
 
 QString percentOf(double share) { return QLocale().toString(share * 100, 'f', 0) + QLocale().percent(); }
@@ -345,9 +414,25 @@ void ProfileView::refresh() {
         return;
     }
     const Profile p = engine_->profile(filter_);
+    const DatasetPtr d = engine_->dataset();
     auto add = [this](QWidget* w) {
         record(w);
         contentLayout_->addWidget(w);
+    };
+    // A chart whose bars lead to their files: a click gives the rows of the bar among the shots of the page.
+    auto addChart = [this, d, &add](const QString& title, QVector<Bar> bars) {
+        BarChart* c = chart(std::move(bars));
+        c->setToolTip(tr("Click a bar to list its files."));
+        connect(c, &BarChart::clicked, this, [this, c, d, title](int i) {
+            const Bar bar = c->bars().at(i);
+            Selection rows;
+            for (const std::uint32_t row : select(*d, filter_)) {
+                const bool twin = d->fileKind.known(row) && (d->fileKind.text(row) == "jpeg_of_pair" || d->fileKind.text(row) == "derived");
+                if (!twin && bar.keeps(row)) rows.push_back(row);
+            }
+            emit filesRequested(QStringLiteral("%1, %2").arg(title, bar.label), rows);
+        });
+        add(c);
     };
 
     add(text(tr("<b>%1 shots</b> analysed (%2 files; a RAW and its JPEG count as one shot).").arg(count(p.shots), count(p.photos))));
@@ -410,14 +495,15 @@ void ProfileView::refresh() {
     add(heading(tr("Rhythm")));
     add(text(tr("%1 days with at least one shot; %2 shots on such a day (median).")
                  .arg(count(p.activeDays), p.shotsPerActiveDay.value ? formatMeasure(Measure::Count, *p.shotsPerActiveDay.value) : tr("no data"))));
-    add(text(tr("By year")));
-    add(chart(barsOf(p.byYear, Dim::Year)));
-    add(text(tr("By month of the year, all years together")));
-    add(chart(barsOf(p.byMonth, Dim::Month, Kind::Month)));
-    add(text(tr("By day of the week")));
-    add(chart(barsOf(p.byWeekday, Dim::Year, Kind::Weekday)));
-    add(text(tr("By hour of the day")));
-    add(chart(barsOf(p.byHour, Dim::Year, Kind::Hour)));
+    const struct { const char* title; const Counts* counts; Dim dim; Kind kind; } rhythm[] = {
+        {QT_TR_NOOP("By year"), &p.byYear, Dim::Year, Kind::Plain}, {QT_TR_NOOP("By month of the year, all years together"), &p.byMonth, Dim::Month, Kind::Month},
+        {QT_TR_NOOP("By day of the week"), &p.byWeekday, Dim::Year, Kind::Weekday}, {QT_TR_NOOP("By hour of the day"), &p.byHour, Dim::Year, Kind::Hour}};
+    for (const auto& h : rhythm) {
+        add(text(tr(h.title)));
+        QVector<Bar> bars = barsOf(*h.counts, h.dim, h.kind);
+        keepRhythm(bars, d, *h.counts, h.kind);
+        addChart(tr(h.title), bars);
+    }
     add(text(tr("Counted on the %1 shots with a known date.").arg(count(p.byYear.known)), true));
 
     // Technique
@@ -437,34 +523,42 @@ void ProfileView::refresh() {
         add(text(tr("%1 of the shots with a known focal length were made at the three most used focal lengths; %2 focal lengths hold at least 2% of the shots each. "
                     "A high share is a habit, a low one a wide use of the range: neither is better.")
                      .arg(percent(p.topFocalShare), count(p.focalLengthsUsed))));
-    QVector<Bar> top;
-    for (const CountRow& r : p.topFocalLengths35) top.append({QString::fromStdString(r.label), static_cast<qint64>(r.count)});
-    if (!top.isEmpty()) {
+    if (!p.topFocalLengths35.empty()) {
         add(text(tr("Most used focal lengths (35 mm equivalent)")));
-        add(chart(top));
+        addChart(tr("Most used focal lengths (35 mm equivalent)"), millimetreBars(p.topFocalLengths35, d));
     }
-    const struct { const char* title; const Counts* counts; } hist[] = {
-        {QT_TR_NOOP("Focal length (real, by range)"), &p.focalLengths}, {QT_TR_NOOP("Aperture"), &p.apertures},
-        {QT_TR_NOOP("Shutter speed"), &p.shutterSpeeds}, {QT_TR_NOOP("ISO"), &p.isos}, {QT_TR_NOOP("Exposure compensation"), &p.compensations}};
+    const auto addRanges = [&](const QString& title, const Counts& counts, sillage::Column<double> Dataset::*column) {
+        QVector<Bar> bars = barsOf(counts, Dim::Year);
+        keepRanges(bars, d, column, counts.rows);
+        addChart(title, bars);
+    };
+    const struct { const char* title; const Counts* counts; sillage::Column<double> Dataset::*column; } hist[] = {
+        {QT_TR_NOOP("Focal length (real, by range)"), &p.focalLengths, &Dataset::focalLength}, {QT_TR_NOOP("Aperture"), &p.apertures, &Dataset::aperture},
+        {QT_TR_NOOP("Shutter speed"), &p.shutterSpeeds, &Dataset::shutterSpeedS}, {QT_TR_NOOP("ISO"), &p.isos, &Dataset::iso},
+        {QT_TR_NOOP("Exposure compensation"), &p.compensations, &Dataset::exposureCompensation}};
     for (const auto& h : hist) {
         add(text(tr(h.title)));
-        add(chart(barsOf(*h.counts, Dim::Year)));
+        addRanges(tr(h.title), *h.counts, h.column);
         add(text(standsOn(*h.counts), true));
         if (h.counts == &p.focalLengths && p.cropped > 0) {
             add(text(tr("Focal length (real, after the crop, by range)")));
-            add(chart(barsOf(p.focalLengthsEffective, Dim::Year)));
+            addRanges(tr("Focal length (real, after the crop, by range)"), p.focalLengthsEffective, &Dataset::focalEffective);
             add(text(standsOn(p.focalLengthsEffective), true));
         }
     }
 
     // Habits
     add(heading(tr("Habits")));
-    const struct { const char* title; const Counts* counts; Dim dim; } habits[] = {
-        {QT_TR_NOOP("Exposure mode"), &p.exposureProgram, Dim::ExposureProgram}, {QT_TR_NOOP("Prime or zoom"), &p.lensKind, Dim::LensKind},
-        {QT_TR_NOOP("Files of the shot"), &p.fileKind, Dim::FileKind}, {QT_TR_NOOP("Picture style"), &p.pictureStyle, Dim::PictureStyle}};
+    const struct { const char* title; const Counts* counts; Dim dim; DictColumn Dataset::*column; } habits[] = {
+        {QT_TR_NOOP("Exposure mode"), &p.exposureProgram, Dim::ExposureProgram, &Dataset::exposureProgram},
+        {QT_TR_NOOP("Prime or zoom"), &p.lensKind, Dim::LensKind, &Dataset::lensKind},
+        {QT_TR_NOOP("Files of the shot"), &p.fileKind, Dim::FileKind, &Dataset::fileKind},
+        {QT_TR_NOOP("Picture style"), &p.pictureStyle, Dim::PictureStyle, &Dataset::pictureStyle}};
     for (const auto& h : habits) {
         add(text(tr(h.title)));
-        add(chart(barsOf(*h.counts, h.dim)));
+        QVector<Bar> bars = barsOf(*h.counts, h.dim);
+        keepText(bars, d, h.column, labelsOf(h.counts->rows));
+        addChart(tr(h.title), bars);
         add(text(standsOn(*h.counts), true));
     }
     if (!p.stylesByCamera.empty()) {
@@ -484,12 +578,16 @@ void ProfileView::refresh() {
         add(heading(tr("Subjects and contexts")));
         if (p.contexts.known > 0) {
             add(text(tr("Contexts")));
-            add(chart(barsOf(p.contexts, Dim::Context)));
+            QVector<Bar> bars = barsOf(p.contexts, Dim::Context);
+            keepText(bars, d, &Dataset::context, labelsOf(p.contexts.rows));
+            addChart(tr("Contexts"), bars);
             add(text(standsOn(p.contexts), true));
         }
         if (p.subjects.known > 0) {
             add(text(tr("Subjects")));
-            add(chart(barsOf(p.subjects, Dim::Subject)));
+            QVector<Bar> bars = barsOf(p.subjects, Dim::Subject);
+            keepText(bars, d, &Dataset::subject, labelsOf(p.subjects.rows));
+            addChart(tr("Subjects"), bars);
             add(text(standsOn(p.subjects), true));
         }
     }
@@ -498,12 +596,18 @@ void ProfileView::refresh() {
     add(heading(tr("Equipment")));
     if (!p.makes.empty()) {
         add(text(tr("Makes, models confused, with the years they were used in")));
-        add(chart(gearBars(p.makes)));
+        QVector<Bar> bars = gearBars(p.makes);
+        keepText(bars, d, &Dataset::make, labelsOf(p.makes));
+        addChart(tr("Makes"), bars);
     }
     add(text(tr("Cameras, with the years they were used in")));
-    add(chart(gearBars(p.cameras, true)));
+    QVector<Bar> cameraBars = gearBars(p.cameras, true);
+    keepText(cameraBars, d, &Dataset::camera, labelsOf(p.cameras));
+    addChart(tr("Cameras"), cameraBars);
     add(text(tr("Lenses, with the years they were used in")));
-    add(chart(gearBars(p.lenses)));
+    QVector<Bar> lensBars = gearBars(p.lenses);
+    keepText(lensBars, d, &Dataset::lens, labelsOf(p.lenses));
+    addChart(tr("Lenses"), lensBars);
 
     // Focal lengths really used, per lens and per camera
     if (!p.focalByLens.empty() || !p.focalByCamera.empty()) {
@@ -524,7 +628,16 @@ void ProfileView::refresh() {
                              .arg(name.toHtmlEscaped(), count(u.shots), count(u.known), formatMeasure(Measure::MedianFocalLength35, *u.lowest),
                                   formatMeasure(Measure::MedianFocalLength35, *u.highest), formatMeasure(Measure::MedianFocalLength35, *u.median), tops.join(QStringLiteral(", ")),
                                   basisNote(u.computed, u.estimated))));
-                add(chart(barsOf(u.ranges, Dim::Year)));
+                // The bars of one lens or camera: its shots only, with a focal length above zero.
+                QVector<Bar> bars = barsOf(u.ranges, Dim::Year);
+                keepRanges(bars, d, &Dataset::focalLength35, u.ranges.rows);
+                const DictColumn Dataset::*gear = cameras ? &Dataset::camera : &Dataset::lens;
+                for (Bar& bar : bars)
+                    bar.keeps = [d, gear, label = u.label, inRange = bar.keeps](std::size_t row) {
+                        const DictColumn& c = (*d).*gear;
+                        return c.known(row) && c.text(row) == label && inRange(row) && d->focalLength35.value(row) > 0;
+                    };
+                addChart(name, bars);
             }
         };
         usage(tr("By lens"), p.focalByLens, false);

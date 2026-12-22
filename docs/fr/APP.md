@@ -84,7 +84,7 @@ quand aucun n'est ouvert.
   nomme) en haut à droite de la barre de menus, dans le style des autres programmes de la famille.
 - **Indexation** : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I),
   Dossiers surveillés.
-- **Affichage** : les cinq onglets (Ctrl+1 à Ctrl+5, l'entrée de l'onglet affiché est cochée), Panneau des filtres
+- **Affichage** : les six onglets (Ctrl+1 à Ctrl+6, l'entrée de l'onglet affiché est cochée), Panneau des filtres
   (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
   Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).
 - **Réglages** : Préférences (Ctrl+,), et Contextes depuis les mots-clés (la même fenêtre, ouverte sur son onglet Contextes ; un catalogue doit être ouvert).
@@ -235,6 +235,14 @@ reste du filtre est appliqué.
 connue, donc cocher les boîtiers qu'on possède et enregistrer le filtre écarte déjà les photos des boîtiers prêtés et les
 photos sans boîtier dans leurs métadonnées. Quand un boîtier est acheté, le cocher aussi et enregistrer de nouveau sous le même
 nom (Enregistrer... demande avant de remplacer l'ancien).
+
+## Fichiers
+
+Les fichiers que gardent les filtres : nom, dossier, date, boîtier et objectif, triables par n'importe quelle colonne. Un double-clic (ou Entrée) ouvre le dossier avec le fichier sélectionné (l'Explorateur sous Windows, le Finder sous macOS, le gestionnaire de fichiers par D-Bus sous Linux, sinon le dossier seul) ; un clic droit copie le chemin. Un fichier absent est signalé, pas ouvert. **Exporter le tableau en CSV** écrit la liste telle qu'affichée.
+
+Un clic sur une barre du profil ouvre l'onglet sur les prises de vue de cette barre (un RAW et son JPEG n'en font qu'une, le RAW est listé), jusqu'à un changement de filtre ou un appui sur « Afficher tous les fichiers filtrés ». Chaque barre porte un test sur une ligne (`Bar::keeps`) qui redit le comptage du moteur ; `test_profileview` vérifie que chaque barre retrouve autant de lignes qu'elle en affiche, donc un changement de comptage dans `analysis.cpp` se répercute aussi là.
+
+Le moteur ne connaît aucun chemin : `loadDataset` remet à l'hôte un chemin par ligne du jeu de données (`LoadResult::paths`), lu dans le catalogue. L'indexation ne change pas et aucun catalogue n'est à relire.
 
 ## Tableau croisé
 
