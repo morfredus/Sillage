@@ -115,6 +115,8 @@ void DatasetBuilder::add(const Photo& p) {
     d.fingerprint.push(p.fingerprint);
     d.keywords.push(p.keywords);
     d.colorLabels.push(p.colorLabels);
+    d.developedIn.push(p.developedIn);
+    d.editedIn.push(p.editedIn);
 }
 
 void DatasetBuilder::setFolderLabel(std::int32_t folderId, std::string label) {

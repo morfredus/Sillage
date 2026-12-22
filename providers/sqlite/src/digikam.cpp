@@ -231,15 +231,4 @@ ProviderRead DigikamLibrary::read(const std::string& path) const {
     return it == reads_.end() ? ProviderRead() : it->second;
 }
 
-std::string digikamDigest(const ProviderRead& r) {
-    if (r.source.empty()) return std::string();
-    std::string out = "r" + (r.rating ? std::to_string(*r.rating) : "-");
-    out += r.rejected ? (*r.rejected ? "x" : "o") : "?";
-    out += r.picked ? (*r.picked ? "p" : "n") : "?";
-    out += "l" + std::to_string(r.labels);
-    if (r.latitude && r.longitude) out += "g" + std::to_string(*r.latitude) + "," + std::to_string(*r.longitude);
-    out += "k" + text::join(r.keywords, '\n');
-    return out;
-}
-
 }  // namespace sillage

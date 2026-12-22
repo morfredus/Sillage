@@ -23,7 +23,7 @@ class DimView {
 public:
     DimView(const Dataset& d, Dim dim) : d_(d), dim_(dim) {}
 
-    bool multi() const { return dim_ == Dim::ColorLabel || dim_ == Dim::Keyword; }
+    bool multi() const { return dim_ == Dim::ColorLabel || dim_ == Dim::Keyword || dim_ == Dim::DevelopedIn || dim_ == Dim::EditedIn; }
 
     State state(std::size_t i) const {
         switch (dim_) {
@@ -43,6 +43,8 @@ public:
             case Dim::Source: return d_.source.state(i);
             case Dim::ColorLabel: return d_.colorLabels.state(i);
             case Dim::Keyword: return d_.keywords.state(i);
+            case Dim::DevelopedIn: return d_.developedIn.state(i);
+            case Dim::EditedIn: return d_.editedIn.state(i);
             case Dim::ExposureProgram: return d_.exposureProgram.state(i);
             case Dim::PictureStyle: return d_.pictureStyle.state(i);
             case Dim::FileKind: return d_.fileKind.state(i);
@@ -81,7 +83,12 @@ public:
 
     // The keys of a multi-valued dimension at row i (empty unless Known).
     const std::vector<int>& keys(std::size_t i) const {
-        return dim_ == Dim::ColorLabel ? d_.colorLabels.codes(i) : d_.keywords.codes(i);
+        switch (dim_) {
+            case Dim::ColorLabel: return d_.colorLabels.codes(i);
+            case Dim::DevelopedIn: return d_.developedIn.codes(i);
+            case Dim::EditedIn: return d_.editedIn.codes(i);
+            default: return d_.keywords.codes(i);
+        }
     }
 
     std::string label(std::int64_t k) const {
@@ -94,6 +101,8 @@ public:
             case Dim::Source: return dictLabel(d_.source.dictionary(), k);
             case Dim::ColorLabel: return dictLabel(d_.colorLabels.dictionary(), k);
             case Dim::Keyword: return dictLabel(d_.keywords.dictionary(), k);
+            case Dim::DevelopedIn: return dictLabel(d_.developedIn.dictionary(), k);
+            case Dim::EditedIn: return dictLabel(d_.editedIn.dictionary(), k);
             case Dim::ExposureProgram: return dictLabel(d_.exposureProgram.dictionary(), k);
             case Dim::PictureStyle: return dictLabel(d_.pictureStyle.dictionary(), k);
             case Dim::FileKind: return dictLabel(d_.fileKind.dictionary(), k);
@@ -123,6 +132,8 @@ public:
             case Dim::Source: dictKeys(d_.source.dictionary(), text, out); break;
             case Dim::ColorLabel: dictKeys(d_.colorLabels.dictionary(), text, out); break;
             case Dim::Keyword: dictKeys(d_.keywords.dictionary(), text, out); break;
+            case Dim::DevelopedIn: dictKeys(d_.developedIn.dictionary(), text, out); break;
+            case Dim::EditedIn: dictKeys(d_.editedIn.dictionary(), text, out); break;
             case Dim::ExposureProgram: dictKeys(d_.exposureProgram.dictionary(), text, out); break;
             case Dim::PictureStyle: dictKeys(d_.pictureStyle.dictionary(), text, out); break;
             case Dim::FileKind: dictKeys(d_.fileKind.dictionary(), text, out); break;
@@ -552,7 +563,7 @@ Matrix crossTab(const Dataset& data, const Selection& sel, const Axis& rows, con
                 Measure what) {
     Matrix m;
     for (const Axis* a : {&rows, &cols}) {
-        if (!a->numeric && (a->dim == Dim::Keyword || a->dim == Dim::ColorLabel)) {
+        if (!a->numeric && (a->dim == Dim::Keyword || a->dim == Dim::ColorLabel || a->dim == Dim::DevelopedIn || a->dim == Dim::EditedIn)) {
             m.error = "keyword and color label cannot be a matrix axis";
             return m;
         }
@@ -1211,6 +1222,8 @@ Quality quality(const Dataset& data, const Selection& sel) {
         {"developed", "development", [&d](std::size_t i) { return d.developed.state(i); }},
         {"keywords", "development", [&d](std::size_t i) { return d.keywords.state(i); }},
         {"color_labels", "development", [&d](std::size_t i) { return d.colorLabels.state(i); }},
+        {"developed_in", "development", [&d](std::size_t i) { return d.developedIn.state(i); }},
+        {"edited_in", "development", [&d](std::size_t i) { return d.editedIn.state(i); }},
         {"source", "development", [&d](std::size_t i) { return d.source.state(i); }},
     };
 

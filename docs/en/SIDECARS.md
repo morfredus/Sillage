@@ -4,6 +4,10 @@ A sidecar is a small file a photo program writes next to an image to remember wh
 (a rating, a rejection, color labels, keywords, "edited"). The engine reads them through providers,
 one per format, and merges them field by field. The engine itself never names a software.
 
+Some programs keep this in a database of their own and write no file unless asked to. The libraries of digiKam, darktable and
+Lightroom Classic can be read too, as more providers (`digikam`, `darktable-db`, `lightroom`) merged by the same rules: see
+[INDEXING.md](INDEXING.md). Lightroom Classic is not checked on a real catalog yet.
+
 ## What is read
 
 | Provider | File | Read |

@@ -5,6 +5,23 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.19.0-beta.1] - 2026-12-21
+
+### Added
+
+- **Who developed and who edited a photo.** The filters (and `developed_in` / `edited_in` in the API) name every program that developed (demosaiced) or edited a shot: "darktable", "dxo", "art"... or "None". A photo touched in two programs shows both. "Developed" and "edited" in the figures follow the order of trust of the other fields: the program chosen as main, else the one used last (the date of the sidecar), else the sidecars before the bases. A doubt counts as "None".
+- darktable's library tells "developed": a raw darktable has opened in its darkroom (checked on a real library). digiKam and Lightroom Classic tell nothing yet: their tables are not verified on a real base, so they count as "None".
+- **The libraries of darktable and Lightroom Classic as sources**, handled like digiKam's (`sillage-cli index --darktable library.db`, `--lightroom CATALOG.lrcat`, and a box each in the indexing window and the settings). Read only; the sidecars still come first. Read: ratings, rejections, color labels, keywords, positions, crops, and duplicates or virtual copies; "picked" for Lightroom, "edited" for darktable. darktable was checked on a library made by darktable 4.6.1. **Lightroom was not checked on a real catalog yet**: Adobe does not document it, the tables were taken from other programs that read catalogs. Both programs must be closed during the pass. See `docs/en/INDEXING.md`.
+
+### Changed
+
+- "Edited" no longer wins as soon as one sidecar says yes: it follows the order of trust, like the rating. Every program that says yes is still named.
+- In the indexing window and the settings, the line of a library shows its file and its folders only once its box is ticked.
+
+### Fixed
+
+- Opening digiKam's base (`digikam4.db`) with "Open catalog" said "the database holds no catalog (schema version 0)". It now says it is a digiKam database, not a Sillage catalog, and where to use it: tick "Also read the library of digiKam" in the indexing window and choose the file there. Reported on r/digiKam.
+
 ## [0.18.0-beta.1] - 2026-12-20
 
 ### Added

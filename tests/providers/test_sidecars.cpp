@@ -279,7 +279,19 @@ int main() {
     CHECK_EQ(v.sources.at("rating"), std::string("darktable"));
     CHECK(v.rejected && *v.rejected);                    // one "rejected" wins
     CHECK_EQ(v.sources.at("rejected"), std::string("dxo"));
-    CHECK(v.edited && *v.edited);                        // one "edited" wins
+    // Edited follows the order of trust like the rating (darktable first here), but every program that says yes is named.
+    CHECK(v.edited && !*v.edited);
+    CHECK_EQ(v.sources.at("edited"), std::string("darktable"));
+    CHECK_EQ(v.editedIn.size(), 1u);
+    CHECK_EQ(v.editedIn[0], std::string("dxo"));
+    // Developed: darktable's library says yes, the order of trust has darktable first, and the library is named "darktable".
+    ProviderRead dtLib;
+    dtLib.source = "darktable-db"; dtLib.developed = true; dtLib.edited = true;
+    const LibraryResult dtMerged = mergeReads({b, dtLib}, {"darktable-db", "dxo"});
+    CHECK(dtMerged.versions[0].developed && *dtMerged.versions[0].developed);
+    CHECK_EQ(dtMerged.versions[0].developedIn.size(), 1u);
+    CHECK_EQ(dtMerged.versions[0].developedIn[0], std::string("darktable"));
+    CHECK_EQ(dtMerged.versions[0].editedIn.size(), 2u);        // both programs touched it
     CHECK_EQ(merged.mainSource, std::string("darktable"));
     CHECK_EQ(mergeReads({a}, {"dxo"}).mainSource, std::string("darktable"));   // not listed: ranked after the others, still the main one
 

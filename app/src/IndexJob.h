@@ -19,8 +19,16 @@ struct IndexRequest {
     QStringList folders;   // folders to watch; each is also an allowed root
     QStringList providers; // sidecar providers, best first; empty switches the library off
     QString preferredSidecar;  // when two sidecars disagree: empty = the most recently written wins, else the provider id that wins
-    QString digikamBase;   // digiKam's own library (digikam4.db), read only, as one more source of the library; empty: not used
-    QStringList digikamRoots;  // "FROM=TO": where a collection of digiKam is on this machine when it is not found by itself
+    // The libraries other programs keep in their own base, read only, as more sources of the library; empty: not used. The
+    // roots are "FROM=TO" lines: where a folder of that base is on this machine when it is not found by itself.
+    QString digikamBase, darktableBase, lightroomBase;
+    QStringList digikamRoots, darktableRoots, lightroomRoots;
+    // `key` is "digikam", "darktable" or "lightroom".
+    void setBase(const QString& key, const QString& file, const QStringList& roots) {
+        if (key == QLatin1String("digikam")) { digikamBase = file; digikamRoots = roots; }
+        else if (key == QLatin1String("darktable")) { darktableBase = file; darktableRoots = roots; }
+        else if (key == QLatin1String("lightroom")) { lightroomBase = file; lightroomRoots = roots; }
+    }
     bool full = false;     // read every photo again, not only what changed
     QString exiftool;      // empty: the ExifTool shipped next to the program (Windows), else "exiftool" from the PATH
 };
@@ -59,7 +67,7 @@ struct IndexSummary {
     int seen = 0, created = 0, updated = 0, missing = 0, unavailable = 0, errors = 0;
     int writeFailures = 0;  // writes to the catalog that failed (they are in `errors` too)
     bool cancelled = false;  // the person stopped it (state is then "interrupted")
-    QStringList warnings;    // what was left out and why (a digiKam collection that is not on this computer)
+    QStringList warnings;    // what was left out and why (a folder of another program that is not on this computer)
 };
 
 class IndexJob : public QObject {

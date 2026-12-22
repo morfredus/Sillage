@@ -26,6 +26,7 @@ constexpr DimName kDims[] = {
     {"year", Dim::Year},       {"month", Dim::Month},     {"rating", Dim::Rating},
     {"rejected", Dim::Rejected}, {"picked", Dim::Picked}, {"edited", Dim::Edited},
     {"developed", Dim::Developed}, {"source", Dim::Source},   {"color_label", Dim::ColorLabel}, {"keyword", Dim::Keyword},
+    {"developed_in", Dim::DevelopedIn}, {"edited_in", Dim::EditedIn},
     {"exposure_program", Dim::ExposureProgram}, {"picture_style", Dim::PictureStyle},
     {"file_kind", Dim::FileKind}, {"lens_kind", Dim::LensKind}, {"make", Dim::Make}};
 

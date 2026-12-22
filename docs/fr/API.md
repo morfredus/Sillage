@@ -235,7 +235,8 @@ sillage-cli index catalogue.db --root D:/Photos --folder D:/Photos/2024 --provid
 
 `--catalog` lit les photos directement dans un catalogue (celui de Sillage ou de morfPhoto) au lieu d'un jeu de données JSON.
 `--context-rules FICHIER` donne les règles de mots-clés (un fichier JSON, voir plus haut) à toute commande d'analyse.
-`index` n'est pas une opération du moteur : il remplit un catalogue (voir `INDEXING.md`) et affiche ses compteurs.
+`index` n'est pas une opération du moteur : il remplit un catalogue (voir `INDEXING.md`) et affiche ses compteurs. Il peut aussi lire
+les bibliothèques d'autres logiciels (`--digikam`, `--darktable`, `--lightroom`, voir `INDEXING.md`).
 
 Chaque commande construit une requête et affiche le `result` ; `--raw` affiche la réponse entière.
 Code de sortie 0 en cas de succès, 1 quand le moteur répond par une erreur, 2 pour une erreur d'usage.

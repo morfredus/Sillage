@@ -81,6 +81,35 @@ par ` | `, une personne nommée comprise, les tags propres à digiKam et les vis
   dans la base (`--prefer digikam`) et celle lue dans les XMP donnent la même note, le même rejet, le même choix, les mêmes
   étiquettes et les mêmes mots-clés pour les 74 photos.
 
+## Les bibliothèques de darktable et de Lightroom Classic
+
+Elles se traitent comme celle de digiKam : lues **en lecture seule**, sur demande, comme des sources de plus. Les sidecars passent
+d'abord et la base comble ce qu'ils ne disent pas ; `--prefer darktable-db` ou `--prefer lightroom` inverse cela. Ce que la base dit
+d'une photo entre dans son empreinte : un changement est relu à la passe suivante.
+
+| | darktable | Lightroom Classic |
+|---|---|---|
+| Option | `darktableDb` (`--darktable library.db`) | `lightroomCatalog` (`--lightroom CATALOGUE.lrcat`) |
+| Fournisseur | `darktable-db` | `lightroom` |
+| Note et rejet | oui | oui |
+| Drapeau « sélectionnée » | n'existe pas | oui |
+| Labels couleur | oui | les noms des jeux par défaut en français, anglais, allemand, espagnol et italien ; un autre nom reste inconnu |
+| Mots-clés | oui, noms lus dans `data.db` à côté de `library.db` ; ceux de darktable sont écartés | oui, en arbre |
+| Position | oui | oui |
+| Recadrage | oui, le même décodage que dans un sidecar | oui, sauf s'il est redressé (angle non nul) : inconnu |
+| « Retouchée » | oui, comme darktable le dit lui-même | inconnu |
+| Copies | les duplicata sont des versions | les copies virtuelles sont des versions |
+
+- **Fermer le programme.** darktable et Lightroom gardent leur base verrouillée tant qu'ils tournent. La passe ne démarre alors pas, avec
+  un message qui le dit. Continuer sans la base effacerait des photos ce qu'elle leur avait donné.
+- **Dossiers déplacés.** Les deux bases notent des chemins complets. Un dossier absent de la machine est signalé ;
+  `--darktable-root DE=VERS` et `--lightroom-root DE=VERS` remplacent le début du chemin.
+- **Pas lu.** Titres, légendes, droits d'auteur, collections.
+- **Vérifié** pour darktable sur une base créée par darktable 4.6.1.
+- **Pas encore vérifié** pour Lightroom Classic sur un vrai catalogue. Adobe ne documente pas cette base : les tables lues sont celles
+  qu'utilisent d'autres programmes qui lisent des catalogues. Tout ce qui dépasse les images et leurs dossiers est facultatif, et une
+  table différente de l'attendu est signalée.
+
 ## Contexte d'un dossier
 
 Chaque dossier de photos peut contenir un `.morfphoto.json` (contrat `morfphoto-context/2`) : le genre de sortie
@@ -104,6 +133,16 @@ suivante), lance une passe et imprime ses compteurs en JSON ; la progression va 
 contredisent (sinon le plus récemment écrit l'emporte ; voir [SIDECARS.md](SIDECARS.md)). `--full` relit tous les fichiers,
 `--exiftool FICHIER` désigne le binaire. `--catalog` permet aux commandes d'analyse de lire les photos directement
 dans un catalogue fait par Sillage ou morfPhoto, sans jeu de données JSON entre les deux.
+
+Les bibliothèques d'autres logiciels sont données par leur fichier, chacune avec son option `-root` pour les dossiers déplacés :
+
+```
+sillage-cli index catalogue.db --root D:/Photos --folder D:/Photos --digikam digikam4.db
+sillage-cli index catalogue.db --darktable library.db --darktable-root /ancien/disque=/media/moi/disque
+sillage-cli index catalogue.db --lightroom "Lightroom Catalog.lrcat" --prefer lightroom
+```
+
+Une bibliothèque donnée une fois n'est pas retenue : la redonner à chaque passe, sinon les photos sont relues sans elle.
 
 ## Pas encore couvert
 

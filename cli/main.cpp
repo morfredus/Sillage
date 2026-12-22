@@ -32,7 +32,8 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
   sillage-cli --version
   sillage-cli serve --stdio [--dataset FILE]     one JSON request per line in, one response per line out
   sillage-cli call [--dataset FILE] [REQUEST]    one JSON request (argument or standard input)
-  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--digikam DB [--digikam-root FROM=TO]...] [--full] [--exiftool FILE]
+  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--digikam DB [--digikam-root FROM=TO]...]
+        [--darktable library.db [--darktable-root FROM=TO]...] [--lightroom CATALOG.lrcat [--lightroom-root FROM=TO]...] [--full] [--exiftool FILE]
                                                   index photo folders into a catalog (SQLite file)
   sillage-cli describe
   sillage-cli count|summary|profile|profile-by-context|quality|keyword-usage --dataset FILE|--catalog FILE [--context-rules FILE] [filters]
@@ -106,6 +107,22 @@ int runIndexCommand(const std::vector<std::string>& args) {
             const std::size_t eq = v.find('=');
             if (eq == std::string::npos || eq == 0 || eq + 1 >= v.size()) return usageError("--digikam-root needs FROM=TO");
             options.digikamRoots.emplace_back(v.substr(0, eq), v.substr(eq + 1));
+        }
+        else if (a == "--darktable") options.darktableDb = value();
+        else if (a == "--darktable-root") {
+            // FROM=TO: the beginning of a folder as darktable writes it, and where it is on this machine.
+            const std::string v = value();
+            const std::size_t eq = v.find('=');
+            if (eq == std::string::npos || eq == 0 || eq + 1 >= v.size()) return usageError("--darktable-root needs FROM=TO");
+            options.darktableRoots.emplace_back(v.substr(0, eq), v.substr(eq + 1));
+        }
+        else if (a == "--lightroom") options.lightroomCatalog = value();
+        else if (a == "--lightroom-root") {
+            // FROM=TO: the beginning of a folder as Lightroom writes it, and where it is on this machine.
+            const std::string v = value();
+            const std::size_t eq = v.find('=');
+            if (eq == std::string::npos || eq == 0 || eq + 1 >= v.size()) return usageError("--lightroom-root needs FROM=TO");
+            options.lightroomRoots.emplace_back(v.substr(0, eq), v.substr(eq + 1));
         }
         else if (a == "--full") options.full = true;
         else if (a == "--exiftool") options.exif.binary = value();

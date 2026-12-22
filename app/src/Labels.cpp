@@ -36,6 +36,8 @@ const DimName kDims[] = {
     {Dim::Source, QT_TRANSLATE_NOOP("Labels", "Metadata source")},
     {Dim::ColorLabel, QT_TRANSLATE_NOOP("Labels", "Color label")},
     {Dim::Keyword, QT_TRANSLATE_NOOP("Labels", "Keyword")},
+    {Dim::DevelopedIn, QT_TRANSLATE_NOOP("Labels", "Developed in")},
+    {Dim::EditedIn, QT_TRANSLATE_NOOP("Labels", "Edited in")},
     {Dim::ExposureProgram, QT_TRANSLATE_NOOP("Labels", "Exposure mode")},
     {Dim::PictureStyle, QT_TRANSLATE_NOOP("Labels", "Picture style")},
     {Dim::FileKind, QT_TRANSLATE_NOOP("Labels", "Files of the shot")},
@@ -145,7 +147,7 @@ QString choiceName(Choice choice) {
 QVector<Choice> countChoices() {
     QVector<Choice> out;
     for (Dim d : {Dim::Camera, Dim::Make, Dim::Lens, Dim::FileType, Dim::Year, Dim::Month, Dim::Rating, Dim::Rejected, Dim::Picked,
-                  Dim::Edited, Dim::Developed, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword,
+                  Dim::Edited, Dim::Developed, Dim::EditedIn, Dim::DevelopedIn, Dim::Context, Dim::Subject, Dim::Source, Dim::ColorLabel, Dim::Keyword,
                   Dim::ExposureProgram, Dim::PictureStyle, Dim::FileKind, Dim::LensKind})
         out.append(choiceOf(d));
     for (const NumName& n : kNums) out.append(choiceOf(n.num));
@@ -155,7 +157,7 @@ QVector<Choice> countChoices() {
 QVector<Choice> axisChoices() {
     QVector<Choice> out;
     for (Choice c : countChoices())
-        if (c != choiceOf(Dim::Keyword) && c != choiceOf(Dim::ColorLabel)) out.append(c);
+        if (c != choiceOf(Dim::Keyword) && c != choiceOf(Dim::ColorLabel) && c != choiceOf(Dim::DevelopedIn) && c != choiceOf(Dim::EditedIn)) out.append(c);
     return out;
 }
 
@@ -168,7 +170,7 @@ QVector<Dim> filterDims() {
             Dim::FileType, Dim::FileKind,
             Dim::Context, Dim::Subject,
             Dim::Rating, Dim::Rejected, Dim::Picked, Dim::ColorLabel,
-            Dim::Edited, Dim::Developed, Dim::Source};
+            Dim::Edited, Dim::EditedIn, Dim::Developed, Dim::DevelopedIn, Dim::Source};
 }
 
 QString dimName(Dim dim) {
@@ -286,6 +288,16 @@ QString categoryLabel(Dim dim, const std::string& key) {
     if (dim == Dim::Rejected || dim == Dim::Picked || dim == Dim::Edited || dim == Dim::Developed) {
         if (key == "true") return tr("Yes");
         if (key == "false") return tr("No");
+    }
+    if (dim == Dim::DevelopedIn || dim == Dim::EditedIn) {
+        if (key == "none") return tr("None");
+        if (key == "dxo") return QStringLiteral("DxO PhotoLab");
+        if (key == "art") return QStringLiteral("ART");
+        if (key == "rawtherapee") return QStringLiteral("RawTherapee");
+        if (key == "digikam") return QStringLiteral("digiKam");
+        if (key == "lightroom") return QStringLiteral("Lightroom Classic");
+        if (key == "lightcraft") return QStringLiteral("Lightcraft");
+        return text;
     }
     if (dim == Dim::ExposureProgram || dim == Dim::FileKind || dim == Dim::LensKind) return keyLabel(key);
     return text;
