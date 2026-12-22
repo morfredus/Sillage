@@ -287,11 +287,11 @@ int main() {
     // Developed: darktable's library says yes, the order of trust has darktable first, and the library is named "darktable".
     ProviderRead dtLib;
     dtLib.source = "darktable-db"; dtLib.developed = true; dtLib.edited = true;
-    const LibraryResult both = mergeReads({b, dtLib}, {"darktable-db", "dxo"});
-    CHECK(both.versions[0].developed && *both.versions[0].developed);
-    CHECK_EQ(both.versions[0].developedIn.size(), 1u);
-    CHECK_EQ(both.versions[0].developedIn[0], std::string("darktable"));
-    CHECK_EQ(both.versions[0].editedIn.size(), 2u);        // both programs touched it
+    const LibraryResult dtMerged = mergeReads({b, dtLib}, {"darktable-db", "dxo"});
+    CHECK(dtMerged.versions[0].developed && *dtMerged.versions[0].developed);
+    CHECK_EQ(dtMerged.versions[0].developedIn.size(), 1u);
+    CHECK_EQ(dtMerged.versions[0].developedIn[0], std::string("darktable"));
+    CHECK_EQ(dtMerged.versions[0].editedIn.size(), 2u);        // both programs touched it
     CHECK_EQ(merged.mainSource, std::string("darktable"));
     CHECK_EQ(mergeReads({a}, {"dxo"}).mainSource, std::string("darktable"));   // not listed: ranked after the others, still the main one
 
