@@ -125,6 +125,10 @@ std::unique_ptr<DarktableLibrary> DarktableLibrary::open(const BaseOptions& opti
         const auto e = edited.find(id);
         if (e != edited.end()) r.edited = e->second;
         const auto history = histories.find(id);
+        // Developed: a raw darktable has opened in its darkroom. Opening it applies the automatic presets (the flag 512, set
+        // on every image opened, verified on a real library) and writes a history; a raw never opened has neither, and a
+        // photo that is not a raw has no demosaicing to speak of. Both are told "no", never left unknown.
+        r.developed = (flags & 64) != 0 && ((flags & 512) != 0 || history != histories.end());
         if (history != histories.end()) {
             if (!s.isNull(7)) history->second.props["darktable:history_end"] = {std::to_string(s.integer(7))};
             r.crop = darktableCrop(history->second);

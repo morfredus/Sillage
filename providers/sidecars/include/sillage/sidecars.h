@@ -109,6 +109,8 @@ struct ProviderRead {
     std::optional<std::string> name, title, description, creator, rights;
     std::optional<int> rating;
     std::optional<bool> rejected, edited, picked;
+    // The program has opened the photo to develop it (demosaiced a raw): only a base that tells it with certainty says so. Empty = unknown.
+    std::optional<bool> developed;
     std::optional<double> latitude, longitude;
     std::optional<CropKept> crop;  // unknown (empty), or what the person kept; a known "no crop" is a crop that keeps everything
     bool hasLabels = false;  // the provider KNOWS this field, even when it is empty
@@ -147,6 +149,10 @@ struct LibraryVersion {
     std::optional<std::string> name, title, description, creator, rights;
     std::optional<int> rating;
     std::optional<bool> rejected, edited, picked;
+    // Developed (demosaiced) as a program's base says it; `editedIn` and `developedIn` name every program that says "edited" or "developed"
+    // (see `programOf`), so that a photo touched in two programs shows both.
+    std::optional<bool> developed;
+    std::vector<std::string> editedIn, developedIn;
     std::optional<CropKept> crop;  // a real crop in any sidecar wins over a "no crop"; among crops, the first by rank or date
     int labels = 0;
     std::vector<std::string> keywords;
@@ -170,8 +176,11 @@ struct LibraryResult {
 //     no known date, fall back to `priority`.
 //   - `preferred` names a provider: that provider wins whenever it states the field; the others settle it between themselves
 //     by the first rule. For a person whose main cataloguer is that program. A photo with no sidecar from it follows the first rule.
-// `priority` lists providers, best first; `file` (the image's own XMP) always comes last. For rejected and edited, one
-// provider saying "yes" wins whatever the rule (a rejection is a gesture another software cannot undo).
+// `priority` lists providers, best first; `file` (the image's own XMP) always comes last. For rejected, one
+// provider saying "yes" wins whatever the rule (a rejection is a gesture another software cannot undo); `edited` and `developed` follow the rule.
+// The program a source belongs to, as a person names it: the library of darktable and its sidecars are both "darktable".
+std::string programOf(const std::string& source);
+
 LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vector<std::string>& priority,
                          const std::string& preferred = std::string());
 

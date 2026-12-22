@@ -33,6 +33,7 @@ std::string sourceDigest(const ProviderRead& r) {
     // What digiKam never gives is added only when present, so the digest of a digiKam read stays what it was.
     if (r.version > 0) out += "v" + std::to_string(r.version);
     if (r.edited) out += *r.edited ? "E" : "e";
+    if (r.developed) out += *r.developed ? "D" : "d";
     if (r.crop) out += "c" + std::to_string(r.crop->w) + "x" + std::to_string(r.crop->h);
     out += "k" + text::join(r.keywords, '\n');
     return out;

@@ -1709,6 +1709,18 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Source des métadonnées</translation>
     </message>
     <message>
+        <source>Developed in</source>
+        <translation>Dématricée dans</translation>
+    </message>
+    <message>
+        <source>Edited in</source>
+        <translation>Retouchée dans</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
         <source>Color label</source>
         <translation>Label couleur</translation>
     </message>

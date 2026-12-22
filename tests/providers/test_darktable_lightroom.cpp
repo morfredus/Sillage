@@ -55,6 +55,9 @@ void makeDarktable(const fs::path& dir, const std::string& folder) {
     // middle quarter. Its duplicate: 2 stars, crop switched off.
     run(*db, "INSERT INTO images VALUES (1, 1, 'a.jpg', 1571, 0, 11.25, 43.5, 1), (2, 1, 'b.jpg', 1576, 0, NULL, NULL, 1), "
              "(3, 1, 'b.jpg', 1570, 1, NULL, NULL, 1)");
+    // Two raws: c.nef opened in the darkroom (flag 512, a history), d.nef never opened.
+    run(*db, "INSERT INTO images VALUES (4, 1, 'c.nef', 577, 0, NULL, NULL, 1), (5, 1, 'd.nef', 65, 0, NULL, NULL, 0)");
+    run(*db, "INSERT INTO history VALUES (4, 0, 'exposure', X'01', 1)");
     run(*db, "INSERT INTO tagged_images VALUES (1, 1, 0), (1, 2, 1)");
     run(*db, "INSERT INTO color_labels VALUES (2, 0), (2, 4)");
     run(*db, "INSERT INTO history VALUES (1, 0, 'colorin', X'01', 1), "
@@ -103,7 +106,7 @@ int main() {
         auto lib = DarktableLibrary::open({u8(dir / "dt" / "library.db"), {}}, &error, &warnings);
         CHECK_MSG(lib != nullptr, error);
         CHECK(warnings.empty());
-        CHECK_EQ(lib->photos(), std::size_t(2));
+        CHECK_EQ(lib->photos(), std::size_t(4));
 
         const auto a = lib->read(photos + "/A.JPG");  // case does not matter
         CHECK_EQ(a.size(), std::size_t(1));
@@ -114,6 +117,11 @@ int main() {
         CHECK(a[0].hasKeywords && a[0].keywords == std::vector<std::string>{"Places | Italy"});  // its own tags are left out
         CHECK(a[0].latitude && *a[0].latitude == 43.5 && *a[0].longitude == 11.25);
         CHECK(a[0].edited && !*a[0].edited);
+        // Developed: only a raw that darktable has opened. A jpeg and a raw never opened are a known "no".
+        CHECK(a[0].developed && !*a[0].developed);
+        const auto c = lib->read(photos + "/c.nef"), d = lib->read(photos + "/d.nef");
+        CHECK(c.size() == 1 && c[0].developed && *c[0].developed);
+        CHECK(d.size() == 1 && d[0].developed && !*d[0].developed);
         CHECK(a[0].crop && a[0].crop->isNone());
 
         const auto b = lib->read(photos + "/b.jpg");

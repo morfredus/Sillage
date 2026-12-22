@@ -28,7 +28,7 @@ STYLES = {"Alpha 1": ["Standard", "Neutral", "Vivid"], "Beta Mark II": ["Natural
 # The exposure mode as the EXIF standard numbers it: aperture priority is the habit of this made-up photographer.
 PROGRAMS = [3, 3, 3, 3, 3, 1, 1, 4, 2]
 KEYWORDS = ["street", "portrait", "landscape", "family", "travel", "night", "macro"]
-SOURCES = ["xmp", "darktable", "dop"]
+SOURCES = ["xmp", "darktable", "dxo"]
 # The practice drifts over the years, so the page that compares two periods has something to say: the first years favour the
 # Alpha 1 and its prime, the last ones the Beta Mark II and its longer lenses, and more photos are edited.
 WEIGHTS_BY_YEAR = {2022: [6, 1, 1, 0, 2], 2023: [5, 3, 2, 1, 3], 2024: [3, 3, 4, 2, 4], 2025: [1, 1, 6, 5, 4]}
@@ -37,6 +37,31 @@ FOLDERS = ["Photos/2022", "Photos/2023", "Photos/2024", "Photos/2025"]
 CONTEXTS = {2022: ("VOYAGE", "PAYSAGE", "Coast"), 2023: ("FAMILLE", "PORTRAIT", "Garden"),
             2024: ("QUOTIDIEN", "RUE", "Market"), 2025: ("DECOUVERTE", "NATURE", "Forest")}
 
+
+
+def sources_of(src, edited, rnd):
+    """The sources of a version, as the merge writes them: who gave each field, who edited, who developed (darktable's library
+    for some of the photos darktable's sidecar speaks of, a DxO sidecar always does)."""
+    if not src:
+        return {}
+    out = {"rating": src, "keywords": src, "color_labels": src}
+    program = "darktable" if src == "darktable" else src
+    developed = []
+    if src == "dxo":
+        developed.append("dxo")
+    if src in ("darktable", "xmp") and rnd.random() < 0.45:
+        developed.append("darktable")
+        out["developed"] = "darktable-db"
+        out["developed_is"] = "yes"
+    if edited:
+        editors = [program]
+        if "darktable" in developed and "darktable" not in editors:
+            editors.append("darktable")
+        out["edited"] = src
+        out["edited_in"] = ",".join(editors)
+    if developed:
+        out["developed_in"] = ",".join(developed)
+    return out
 
 def main():
     ap = argparse.ArgumentParser()
@@ -52,6 +77,7 @@ def main():
         subprocess.run([args.cli, "index", args.catalog, "--root", empty], check=True, stdout=subprocess.DEVNULL)
 
     rnd = random.Random(2026)
+    tools = random.Random(2028)  # apart as well: who developed and who edited a photo
     crops = random.Random(2027)  # apart, so that adding the crops left every other value of the catalog as it was
     db = sqlite3.connect(args.catalog)
     now = "2026-12-01 10:00:00"
@@ -95,7 +121,7 @@ def main():
             "INSERT INTO library_versions (file_id, version, is_copy, rating, rejected, labels, edited, sources, picked)"
             " VALUES (?,0,0,?,?,0,?,?,?)",
             (fid, rnd.choice([None, 3, 4, 5]), int(rejected) if src else None, int(edited) if src else None,
-             json.dumps({"rating": src, "keywords": src, "color_labels": src} if src else {}), None)).lastrowid
+             json.dumps(sources_of(src, edited, tools)), None)).lastrowid
         # Most of the photos a sidecar speaks of are cropped (it is a made-up photographer who crops a lot, so that the page shows the effect); the others are a known "no crop" (1 x 1). The share is of the frame, as the sidecars of
         # darktable or DxO give it. A photo no sidecar speaks of stays unknown (NULL).
         if src:

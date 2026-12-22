@@ -113,6 +113,9 @@ struct Photo {
     Value<bool> rejected, edited, editedAny, picked, developed;
     Value<std::uint64_t> fingerprint;  // identity of the shot across copies (name, size, date)
     Value<std::vector<std::string>> keywords, colorLabels;
+    // The programs that developed (demosaiced) or edited the shot, each named once ("darktable", "digikam", "dxo"...); "none" when the
+    // library says no or cannot say with certainty (a doubt counts as no). Absent when the library was not read.
+    Value<std::vector<std::string>> developedIn, editedIn;
 };
 
 // The dataset
@@ -140,7 +143,7 @@ struct Dataset {
     Column<std::int32_t> focalBasis;  // 0 written, 1 computed, 2 estimated (see `Photo::focalBasis`); `build()` adds the estimates
     Column<bool> rejected, edited, editedAny, picked, developed;
     Column<std::uint64_t> fingerprint;
-    SetColumn keywords, colorLabels;
+    SetColumn keywords, colorLabels, developedIn, editedIn;
     // Display labels of the folders, by folder id (an application shows them, the engine never reads them).
     std::map<std::int32_t, std::string> folderLabels;
 

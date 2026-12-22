@@ -32,7 +32,8 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
   sillage-cli --version
   sillage-cli serve --stdio [--dataset FILE]     one JSON request per line in, one response per line out
   sillage-cli call [--dataset FILE] [REQUEST]    one JSON request (argument or standard input)
-  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--digikam DB [--digikam-root FROM=TO]...]\n        [--darktable library.db [--darktable-root FROM=TO]...] [--lightroom CATALOG.lrcat [--lightroom-root FROM=TO]...] [--full] [--exiftool FILE]
+  sillage-cli index CATALOG --root DIR [--folder DIR]... [--provider NAME]... [--prefer NAME] [--digikam DB [--digikam-root FROM=TO]...]
+        [--darktable library.db [--darktable-root FROM=TO]...] [--lightroom CATALOG.lrcat [--lightroom-root FROM=TO]...] [--full] [--exiftool FILE]
                                                   index photo folders into a catalog (SQLite file)
   sillage-cli describe
   sillage-cli count|summary|profile|profile-by-context|quality|keyword-usage --dataset FILE|--catalog FILE [--context-rules FILE] [filters]
