@@ -70,6 +70,7 @@ add_library(sillage_window STATIC
     src/MatrixView.cpp
     src/QualityView.cpp
     src/ProfileView.cpp
+    src/FilesView.cpp
     src/ComparisonView.cpp
     src/IndexDialog.cpp
     src/IndexStrip.cpp

@@ -64,6 +64,8 @@ int main() {
         CHECK(r.error.empty() && r.dataset);
         const Dataset& d = *r.dataset;
         CHECK_EQ(d.rows(), 3u);   // files 1, 2 and 5: missing and excluded ones are left out
+        CHECK_EQ(r.paths.size(), d.rows());   // one path per row, in the order of the rows
+        CHECK(r.paths.size() == 3 && r.paths[0] == "/photos/a/DSC_0001.NEF" && r.paths[1] == "/photos/a/DSC_0005.NEF" && r.paths[2] == "/photos/a/DSC_0002.NEF");
         // Order: chronological, unknown dates last (file 5's date is unusable but it is the third row by id)
         CHECK(d.takenAt.known(0));                                  // file 1
         CHECK_EQ(d.camera.text(0), std::string("X-T5"));

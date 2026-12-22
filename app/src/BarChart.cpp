@@ -5,6 +5,7 @@
 
 #include <QFontMetrics>
 #include <QLocale>
+#include <QMouseEvent>
 #include <QPainter>
 
 namespace sillage::app {
@@ -64,6 +65,9 @@ BarChart::BarChart(QWidget* parent) : QWidget(parent) { setAutoFillBackground(tr
 
 void BarChart::setBars(QVector<Bar> bars) {
     bars_ = std::move(bars);
+    const bool clickable = std::any_of(bars_.cbegin(), bars_.cend(), [](const Bar& b) { return static_cast<bool>(b.keeps); });
+    if (clickable) setCursor(Qt::PointingHandCursor);
+    else unsetCursor();
     updateGeometry();
     update();
 }
@@ -73,6 +77,18 @@ QSize BarChart::sizeHint() const {
 }
 
 QSize BarChart::minimumSizeHint() const { return QSize(240, sizeHint().height()); }
+
+void BarChart::mouseReleaseEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) return;
+    const BarLayout layout = layoutBars(rect(), fontMetrics(), bars_);
+    const int y = event->position().toPoint().y();
+    for (int i = 0; i < bars_.size(); ++i) {
+        if (y >= layout.labels[i].top() && y <= layout.labels[i].bottom() && bars_[i].keeps) {
+            emit clicked(i);
+            return;
+        }
+    }
+}
 
 void BarChart::paintEvent(QPaintEvent*) {
     QPainter painter(this);

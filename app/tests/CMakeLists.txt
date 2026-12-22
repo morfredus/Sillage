@@ -29,12 +29,13 @@ sillage_add_test(test_profileview test_profileview.cpp sillage_window)
 sillage_add_test(test_contextrules test_contextrules.cpp sillage_window)
 sillage_add_test(test_pathtext test_pathtext.cpp sillage_window)
 sillage_add_test(test_exporttables test_exporttables.cpp sillage_window)
+sillage_add_test(test_filesview test_filesview.cpp sillage_window)
 target_compile_definitions(test_help PRIVATE SILLAGE_APP_DIR="${CMAKE_SOURCE_DIR}/app")
 # One screenshot as a resource, as in the program, for the test that clicks on it.
 qt_add_resources(test_help help PREFIX /help BASE "${CMAKE_SOURCE_DIR}/app/help"
                  FILES "${CMAKE_SOURCE_DIR}/app/help/img/en/counts.png")
 foreach(t test_csv test_report test_languages test_theme test_fonts test_barchart test_heatmap test_labels test_filterpanel test_indexjob test_location test_shell test_update test_single
-          test_folders test_indexstrip test_folderpicker test_mainwindow test_help test_preferences test_profileview test_contextrules test_pathtext test_exporttables)
+          test_folders test_indexstrip test_folderpicker test_mainwindow test_help test_preferences test_profileview test_contextrules test_pathtext test_exporttables test_filesview)
     target_include_directories(${t} PRIVATE ${CMAKE_SOURCE_DIR}/tests)
     set_tests_properties(${t} PROPERTIES ENVIRONMENT "${SILLAGE_OFFSCREEN}")
 endforeach()

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #pragma once
 
+#include <cstddef>
+#include <functional>
+
 #include <QPalette>
 #include <QRect>
 #include <QString>
@@ -12,6 +15,8 @@ namespace sillage::app {
 struct Bar {
     QString label;
     qint64 value = 0;
+    // Whether a row of the dataset is one of those the bar counts. Empty: the bar leads nowhere and cannot be clicked.
+    std::function<bool(std::size_t)> keeps = {};
 };
 
 // Where each part of a horizontal bar chart goes inside `area`. Computed apart from the painting so a test can
@@ -36,7 +41,11 @@ public:
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
+signals:
+    void clicked(int bar);  // a bar (or its label or value) that has `keeps`
+
 protected:
+    void mouseReleaseEvent(QMouseEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:

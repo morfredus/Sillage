@@ -251,6 +251,14 @@
         <source>Page %1 of %2</source>
         <translation>Page %1 sur %2</translation>
     </message>
+    <message>
+        <source>Fil&amp;es</source>
+        <translation>Fic&amp;hiers</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Fichiers</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::PreferencesDialog</name>
@@ -538,6 +546,10 @@
     <message>
         <source>Cross table</source>
         <translation>Tableau croisé</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Fichiers</translation>
     </message>
     <message>
         <source>Data quality</source>
@@ -1611,6 +1623,22 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>Makes, models confused, with the years they were used in</source>
         <translation>Marques, modèles confondus, avec les années où elles ont servi</translation>
     </message>
+    <message>
+        <source>Click a bar to list its files.</source>
+        <translation>Cliquer sur une barre liste ses fichiers.</translation>
+    </message>
+    <message>
+        <source>Makes</source>
+        <translation>Marques</translation>
+    </message>
+    <message>
+        <source>Cameras</source>
+        <translation>Boîtiers</translation>
+    </message>
+    <message>
+        <source>Lenses</source>
+        <translation>Objectifs</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::ComparisonView</name>
@@ -2063,6 +2091,59 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>The library of %1 is read at each update. Close %1 during the update. Nothing is changed in it.</source>
         <translation>La bibliothèque de %1 est lue à chaque mise à jour. Fermer %1 pendant la mise à jour. Rien n&apos;y est modifié.</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::FilesView</name>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Boîtier</translation>
+    </message>
+    <message>
+        <source>Lens</source>
+        <translation>Objectif</translation>
+    </message>
+    <message>
+        <source>Open the file location</source>
+        <translation>Ouvrir l'emplacement du fichier</translation>
+    </message>
+    <message>
+        <source>Copy the path</source>
+        <translation>Copier le chemin</translation>
+    </message>
+    <message>
+        <source>This file is not there:
+%1
+
+Its disk or network share may not be connected, or it was moved since the last indexing.</source>
+        <translation>Ce fichier n'est pas là :
+%1
+
+Son disque ou son partage réseau n'est peut-être pas connecté, ou il a été déplacé depuis la dernière indexation.</translation>
+    </message>
+    <message>
+        <source>%1 files. Double-click a file to open its location, right-click to copy its path.</source>
+        <translation>%1 fichiers. Double-cliquer sur un fichier ouvre son emplacement, le clic droit copie son chemin.</translation>
+    </message>
+    <message>
+        <source>Show all the filtered files</source>
+        <translation>Afficher tous les fichiers filtrés</translation>
+    </message>
+    <message>
+        <source>Profile, %1: %2 shots (a RAW and its JPEG count as one, the RAW is listed).</source>
+        <translation>Profil, %1 : %2 prises de vue (un RAW et son JPEG comptent pour une, le RAW est listé).</translation>
     </message>
 </context>
 </TS>

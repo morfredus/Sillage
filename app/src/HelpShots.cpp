@@ -134,8 +134,8 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                 save(*panel, QDir(dir).filePath(QStringLiteral("filters.png")), written);
             }
             auto* tabs = window.findChild<QTabWidget*>();
-            const char* names[] = {"counts", "cross", "profile", "quality", "compare"};
-            for (int i = 0; tabs && i < tabs->count() && i < 5; ++i) {
+            const char* names[] = {"counts", "cross", "profile", "quality", "files", "compare"};
+            for (int i = 0; tabs && i < tabs->count() && i < 6; ++i) {
                 tabs->setCurrentIndex(i);
                 save(window, QDir(dir).filePath(QStringLiteral("%1.png").arg(QLatin1String(names[i]))), written);
             }

@@ -77,7 +77,7 @@ the one a request from outside (see "Right-click menu") works on when none is op
   the other programs of the family.
 - **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched
   folders.
-- **View**: the five tabs (Ctrl+1 to Ctrl+5, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
+- **View**: the six tabs (Ctrl+1 to Ctrl+6, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
   for the next start, off on the comparison tab, which has its own conditions), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).
 - **Settings**: Settings (Ctrl+,), and Contexts from keywords (the same window, opened on its Contexts tab; a catalog must be open).
 - **Help**: Help (F1), Check for updates, About.
@@ -220,6 +220,14 @@ filter is applied.
 cameras that are owned and saving the filter already leaves out the photos of borrowed cameras and the photos with no
 camera in their metadata. When a camera is bought, tick it too and save again under the same name (Save... asks before it
 replaces the old one).
+
+## Files
+
+The files the filters keep: name, folder, date, camera and lens, sortable by any column. Double-click (or Enter) opens the folder with the file selected (Explorer on Windows, Finder on macOS, the file manager over D-Bus on Linux, else the folder alone); a right-click copies the path. A file that is not there is said so, not opened. **Export the table as CSV** writes the list as shown.
+
+A click on a bar of the profile opens the tab on the shots of that bar (a RAW and its JPEG are one, the RAW is listed), until the filters change or "Show all the filtered files" is pressed. Each bar carries a test of one row (`Bar::keeps`) that repeats the counting of the engine; `test_profileview` checks that every bar finds as many rows as it shows, so a change of counting in `analysis.cpp` must be told there too.
+
+The engine holds no path: `loadDataset` hands the host one path per row of the dataset (`LoadResult::paths`), read from the catalog, so indexing is unchanged and no catalog needs to be read again.
 
 ## Cross table
 

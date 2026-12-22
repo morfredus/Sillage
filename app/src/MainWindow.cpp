@@ -34,6 +34,7 @@
 #include "ComparisonView.h"
 #include "CountsView.h"
 #include "CsvTable.h"
+#include "FilesView.h"
 #include "Labels.h"
 #include "ProfileReport.h"
 #include "FilterPanel.h"
@@ -61,12 +62,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     profile_ = new ProfileView;
     quality_ = new QualityView;
     comparison_ = new ComparisonView;
+    files_ = new FilesView;
     tabs_ = new QTabWidget;
     tabs_->addTab(counts_, QString());
     tabs_->addTab(matrix_, QString());
     tabs_->addTab(profile_, QString());
     tabs_->addTab(quality_, QString());
-    tabs_->addTab(comparison_, QString());
+    tabs_->addTab(files_, QString());
+    tabs_->addTab(comparison_, QString());  // last: the only tab without the filters panel
 
     auto* split = new QSplitter;
     split->addWidget(filters_);
@@ -87,6 +90,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     buildMenus();
     connect(filters_, &FilterPanel::changed, this, &MainWindow::refresh);
+    connect(profile_, &ProfileView::filesRequested, this, [this](const QString& what, const Selection& rows) {
+        files_->showOnly(&engine_, rows, &paths_, what);
+        tabs_->setCurrentWidget(files_);
+    });
     connect(strip_, &IndexStrip::updateRequested, this, [this] { runWatched(false); });
     connect(strip_, &IndexStrip::reindexRequested, this, [this] { runWatched(true); });
     connect(strip_, &IndexStrip::indexed, this, &MainWindow::openCatalog);  // what the pass wrote is shown as soon as it ends
@@ -150,7 +157,7 @@ void MainWindow::buildMenus() {
     // The tabs by number, the panel of filters on and off, and a way back to every photo.
     viewMenu_ = menuBar()->addMenu(QString());
     auto* tabGroup = new QActionGroup(this);
-    for (int i = 0; i < 5; ++i) {
+    for (int i = 0; i < 6; ++i) {
         tabActions_[i] = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | static_cast<Qt::Key>(Qt::Key_1 + i)), this, [this, i] { tabs_->setCurrentIndex(i); });
         tabActions_[i]->setCheckable(true);
         tabGroup->addAction(tabActions_[i]);
@@ -227,7 +234,8 @@ void MainWindow::retranslate() {
     tabActions_[1]->setText(tr("C&ross table"));
     tabActions_[2]->setText(tr("&Profile"));
     tabActions_[3]->setText(tr("&Data quality"));
-    tabActions_[4]->setText(tr("Co&mparison"));
+    tabActions_[4]->setText(tr("Fil&es"));
+    tabActions_[5]->setText(tr("Co&mparison"));
     filtersAction_->setText(tr("&Filters panel"));
     resetFiltersAction_->setText(tr("Reset the f&ilters"));
     savedFiltersMenu_->setTitle(tr("Sa&ved filters"));
@@ -243,7 +251,8 @@ void MainWindow::retranslate() {
     tabs_->setTabText(1, tr("Cross table"));
     tabs_->setTabText(2, tr("Profile"));
     tabs_->setTabText(3, tr("Data quality"));
-    tabs_->setTabText(4, tr("Comparison"));
+    tabs_->setTabText(4, tr("Files"));
+    tabs_->setTabText(5, tr("Comparison"));
     if (!engine_.dataset()) statusBar()->showMessage(tr("No catalog open: File, New catalog, or Open catalog."));
     refresh();
 }
@@ -375,7 +384,7 @@ void MainWindow::updateEnabled() {
 void MainWindow::updateView() {
     const int tab = tabs_->currentIndex();
     const bool onComparison = tab == tabs_->indexOf(comparison_);
-    if (tab >= 0 && tab < 5) tabActions_[tab]->setChecked(true);
+    if (tab >= 0 && tab < 6) tabActions_[tab]->setChecked(true);
     updateEnabled();
     filtersAction_->setEnabled(!onComparison);
     filters_->setVisible(!onComparison && filtersAction_->isChecked());
@@ -390,6 +399,7 @@ void MainWindow::exportCsv() {
     else if (tab == matrix_) table = matrix_->exportTable(), name = QStringLiteral("cross-table");
     else if (tab == quality_) table = quality_->exportTable(), name = QStringLiteral("data-quality");
     else if (tab == comparison_) table = comparison_->exportTable(), name = QStringLiteral("comparison");
+    else if (tab == files_) table = files_->exportTable(), name = QStringLiteral("files");
     if (table.size() < 2) {
         QMessageBox::information(this, tr("Export"), tr("There is nothing to export in this tab."));
         return;
@@ -528,6 +538,7 @@ bool MainWindow::openCatalog(const QString& path) {
         QMessageBox::warning(this, tr("Open a catalog"), QString::fromStdString(loaded.error));
         return false;
     }
+    paths_ = loaded.paths;
     engine_.load(loaded.dataset);
     setCameraMakes(*loaded.dataset);
     catalog_ = path;
@@ -547,6 +558,7 @@ void MainWindow::refresh() {
     matrix_->show(&engine_, filter);
     profile_->show(&engine_, filter);
     quality_->show(&engine_, filter);
+    files_->show(&engine_, filter, &paths_);
 
     if (!engine_.dataset()) {
         selection_->clear();

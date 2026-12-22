@@ -11,3 +11,6 @@
 *.user
 
 /third_party/exiftool-win/
+
+# Written by `sillage --help-shots` next to the screenshots; the help does not show them
+/app/help/img/*/profile.pdf
