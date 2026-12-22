@@ -5,6 +5,12 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.21.0-test.2] - 2026-12-22
+
+### Changed
+
+- CI: ExifTool is installed in the engine job, so the tests that index files, among them examples 07 and 08, run on Linux instead of being skipped.
+
 ## [0.21.0-test.1] - 2026-12-22
 
 ### Added

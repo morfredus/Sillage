@@ -32,8 +32,9 @@ jobs:
                core providers api cli tests 2>/dev/null; then
             echo "Qt must not appear outside app/ (see CONTRIBUTING.md)"; exit 1
           fi
+      # ExifTool too: without it the tests that index real files (and examples 07 and 08) are skipped.
       - name: Dependencies (no Qt on purpose)
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ libimage-exiftool-perl
       - name: Build
         run: cmake --preset linux -DSILLAGE_WERROR=ON && cmake --build --preset linux
       - name: Tests
