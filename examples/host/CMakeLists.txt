@@ -9,7 +9,7 @@ if(SILLAGE_DIR)
     add_subdirectory("${SILLAGE_DIR}" sillage EXCLUDE_FROM_ALL)
 else()
     include(FetchContent)
-    FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.21.0-beta.1)
+    FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.22.0-beta.1)
     FetchContent_MakeAvailable(sillage)
 endif()
 

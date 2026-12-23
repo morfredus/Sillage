@@ -151,6 +151,15 @@ int main(int argc, char** argv) {
     CHECK(!f.yearFrom.has_value());
     CHECK(!f.yearTo.has_value());
 
+    // The unreadable files have their own box, always there, and it gives the engine's filter.
+    {
+        QTreeWidgetItem* state = topOf(tree, "File state");
+        CHECK(state && state->childCount() == 1);
+        state->child(0)->setCheckState(0, Qt::Checked);
+        CHECK(panel.filter().categories.at(Dim::Unreadable) == std::vector<std::string>{"true"});
+        state->child(0)->setCheckState(0, Qt::Unchecked);
+    }
+
     // The Flag group always offers both boxes, even when no photo of the catalog carries the flag.
     DatasetBuilder plain;
     plain.add(shot("2020-01-01", "Canon EOS R"));

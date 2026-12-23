@@ -218,7 +218,9 @@ par une zone de recherche. Taper une partie d'un nom (les majuscules ne comptent
 qui restent se cochent comme d'habitude. Une valeur cochée puis cachée par la recherche reste cochée, et le titre de la
 catégorie la compte toujours. Ce qui a été tapé survit à un changement de langue, et Effacer les filtres vide aussi les
 zones. Sélectionnée et Rejetée forment une seule catégorie, « Drapeau », avec une case chacune, comme dans les
-catalogueurs. Les deux cases sont toujours là, même quand aucune photo du catalogue ne porte encore le drapeau. Les catégories que la personne a
+catalogueurs. Les deux cases sont toujours là, même quand aucune photo du catalogue ne porte encore le drapeau. « État du fichier » a une seule case, elle aussi toujours là, « Fichier illisible » : les fichiers qu'ExifTool n'a pas pu lire du tout
+(sa balise `Error`, ou un texte sous une extension de photo), que le catalogue garde avec `exif_ok = 0`. Un simple avertissement
+(un JPEG tronqué) ne compte pas. L'onglet Fichiers donne alors leurs chemins. Les catégories que la personne a
 ouvertes restent ouvertes quand la liste est reconstruite, après une passe d'indexation par exemple.
 
 La liste en haut du panneau garde les filtres qu'une personne conserve sous un nom (« Mes boîtiers », « Boîtiers prêtés »,

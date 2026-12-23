@@ -266,6 +266,17 @@ int main() {
         CHECK(cat.removeFolder(2, "t2"));
         CHECK_EQ(cat.addFolder("/p/b", "/p", "", true, "t3"), 2);
         CHECK(cat.allFolders()[1].removedAt.empty());
+
+        // Purge erases the removed folders only, with their contexts; delete erases any folder.
+        CHECK(db->exec("INSERT INTO folder_contexts (directory, status, indexed_at) VALUES ('/p/a','ok','t'), ('/p/b','ok','t')", &err));
+        CHECK(cat.removeFolder(1, "t4"));
+        CHECK(cat.purgeRemovedFolders());
+        CHECK_EQ(cat.allFolders().size(), 1u);
+        CHECK(cat.knownFiles(1).empty() && cat.knownFiles(2).size() == 1u);
+        CHECK(cat.knownContextMtimes().size() == 1u && cat.knownContextMtimes().count("/p/b") == 1u);
+        CHECK(!cat.deleteFolder(0));
+        CHECK(cat.deleteFolder(2));
+        CHECK(cat.allFolders().empty() && cat.knownFiles(2).empty() && cat.knownContextMtimes().empty());
     }
 
     // Fingerprint: case-insensitive on accents, not on anything else

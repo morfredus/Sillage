@@ -138,3 +138,55 @@ Les opérations utilisées ici sont listées dans [API.md](API.md) : `histogram`
 `compare`, `profile`, `quality`, `places`, `drift`, `timeline`, `overview`, `breakdown` et
 `top_focals`, toutes avec les mêmes filtres. Un hôte qui suit les quatre étapes ci-dessus obtient les
 mêmes pages et les mêmes chiffres.
+
+## Suivre une montée de version : du moteur jusqu'à PhotoHub
+
+Une intégration se juge aussi à la suite. Voici comment une fonction née dans Sillage est arrivée
+jusqu'à l'écran d'un client qui ne lie pas le moteur : effacer les données des dossiers qu'on ne suit
+plus, et retrouver les fichiers illisibles.
+
+| Étage | Version | Ce qu'il apporte |
+|---|---|---|
+| Sillage (moteur) | 0.22.0-test.4 | `Catalog::deleteFolder`, `Catalog::purgeRemovedFolders`, la dimension `unreadable` |
+| morfPhoto (hôte) | 0.31.0 | ces fonctions derrière son API HTTP |
+| PhotoHub (client) | 0.27.0 | un menu « Dossiers » |
+
+Les deux sont déployés et fonctionnent : morfPhoto sur un Raspberry Pi 4, PhotoHub sous Windows 11.
+
+### Dans morfPhoto : reprendre la copie, puis brancher
+
+1. **Reprendre le moteur** avec `scripts/sync-sillage` (`.sh` ou `.ps1`). La copie passe de
+   0.17.0-test.5 à 0.22.0-test.4 ; `cmake/sillage.cmake` et les bibliothèques liées ne changent pas.
+2. **Remplacer son propre effacement par celui du moteur.** morfPhoto avait sa requête SQL pour purger
+   un dossier. Elle laisse la place à une dizaine de lignes (`eraseSillageFolders`) qui appellent
+   `deleteFolder` ou `purgeRemovedFolders`. L'hôte y gagne l'effacement des contextes devenus
+   orphelins et le compactage de la base. Il ne garde que le comptage des photos, fait avant.
+3. **Ouvrir l'API sans la casser.** `POST /api/v1/purge` accepte un nouveau périmètre, `removed`.
+   `GET /api/v1/folders?check_disk=1` ajoute le champ `gone`, et `GET /api/v1/photos/unreadable` est
+   une route nouvelle. Un ancien client ne voit aucune différence.
+4. **Laisser le niveau de lecture faire son travail.** Il passe à 8 : un catalogue existant se voit
+   proposer une relecture complète, une fois, pour repérer les fichiers illisibles.
+
+L'hôte garde ce qui lui appartient : il refuse une purge pendant une passe d'indexation, et il sonde
+le disque avec un délai borné. La règle « disparu, et non pas hors d'atteinte » (le dossier parent
+répond et n'est pas vide) vit aujourd'hui dans la fenêtre de l'application Sillage, pas dans le
+moteur : morfPhoto l'a réécrite, en ignorant en plus les supports déclarés amovibles.
+
+### Dans PhotoHub : uniquement l'API
+
+PhotoHub ne lie pas le moteur et ne touche pas à la base. Son menu « Dossiers » rassemble :
+
+- **Purger les dossiers non surveillés** : il demande les dossiers avec `check_disk=1`, confirme en
+  une fois les dossiers retirés, puis un par un les dossiers disparus. Aucune demande de purge ne part
+  avant la dernière réponse, donc « Annuler » laisse tout en place ;
+- **Fichiers illisibles** : la liste du serveur, traduite en chemins locaux par les mappages déjà en
+  place, avec la même fenêtre que les sidecars illisibles (devenue commune aux deux) ;
+- **Dossiers retirés**, où l'on peut maintenant effacer les données d'un seul dossier.
+
+Face à un morfPhoto plus ancien, la liste des fichiers illisibles dit qu'il faut le mettre à jour.
+
+### Ce que l'exemple montre
+
+La règle qui efface n'est écrite qu'une fois, dans le moteur. Chaque étage ajoute ce qu'il est seul à
+savoir : morfPhoto l'état de son service et de ses disques, PhotoHub les mots et les confirmations.
+Et la nouveauté se propage dans un ordre simple : le moteur, puis l'hôte, puis le client.

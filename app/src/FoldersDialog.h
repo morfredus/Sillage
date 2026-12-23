@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
-// The folders a catalog watches: see them, stop watching one, watch it again. The rules (a soft removal that keeps
+// The folders a catalog watches: see them, stop watching one, watch it again, erase its data. The rules (a soft removal that keeps
 // every row and only leaves the analyses) are the catalog's; this window shows the folders and asks.
 #pragma once
 
 #include <QDialog>
+#include <vector>
 
 class QLabel;
 class QPushButton;
@@ -19,7 +20,7 @@ public:
     int rowCount() const;
 
 signals:
-    // A folder was removed or restored: the analyses are no longer the same.
+    // A folder was removed, restored or erased: the analyses are no longer the same.
     void changed();
     // The person wants to add folders: the indexing window does it.
     void addRequested();
@@ -32,6 +33,9 @@ private:
     void reload();
     void removeSelected();
     void restoreSelected();
+    void deleteSelected();
+    void purge();
+    void erase(const std::vector<int>& folderIds, bool removedToo);
     void updateButtons();
 
     QString catalog_;
@@ -40,6 +44,8 @@ private:
     QPushButton* addButton_ = nullptr;
     QPushButton* removeButton_ = nullptr;
     QPushButton* restoreButton_ = nullptr;
+    QPushButton* deleteButton_ = nullptr;
+    QPushButton* purgeButton_ = nullptr;
     QPushButton* closeButton_ = nullptr;
 };
 

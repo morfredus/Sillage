@@ -57,7 +57,7 @@ données se lit pareil sur un autre. Un filtre mal orthographié est une erreur,
 
 Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
 `rejected`, `picked`, `edited`, `developed`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
-`lens_kind`. Dimensions numériques : `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
+`lens_kind`, `make`, `unreadable` (`true` quand le fichier entier n'a pas pu être lu ; un jeu de données JSON la donne dans une colonne booléenne du même nom). Dimensions numériques : `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
 
 ## Opérations
 

@@ -587,8 +587,8 @@
         <translation>Dossiers surveillés</translation>
     </message>
     <message>
-        <source>The folders this catalog reads. Stopping to watch a folder takes its photos out of the analyses; nothing is erased from the catalog or from the disk, and the folder can be watched again.</source>
-        <translation>Les dossiers que ce catalogue lit. Arrêter de surveiller un dossier retire ses photos des analyses ; rien n'est effacé du catalogue ni du disque, et le dossier peut être surveillé de nouveau.</translation>
+        <source>The folders this catalog reads. Stopping to watch a folder takes its photos out of the analyses; the catalog keeps them and the folder can be watched again, until you delete its data. Nothing is ever erased from the disk.</source>
+        <translation>Les dossiers que ce catalogue lit. Arrêter de surveiller un dossier retire ses photos des analyses ; le catalogue les garde et le dossier peut être surveillé de nouveau, tant que vous ne supprimez pas ses données. Rien n'est jamais effacé du disque.</translation>
     </message>
     <message>
         <source>Folder</source>
@@ -617,6 +617,42 @@
     <message>
         <source>Watch again</source>
         <translation>Surveiller de nouveau</translation>
+    </message>
+    <message>
+        <source>Delete data...</source>
+        <translation>Supprimer les données...</translation>
+    </message>
+    <message>
+        <source>Purge...</source>
+        <translation>Purger...</translation>
+    </message>
+    <message>
+        <source>%1 is not found on the disk.
+
+If it is on a USB key, an external drive or a network share that is not connected, answer No.
+
+Delete its data from the catalog? This cannot be undone.</source>
+        <translation>%1 est introuvable sur le disque.
+
+S'il est sur une clé USB, un disque externe ou un partage réseau non connecté, répondez Non.
+
+Supprimer ses données du catalogue ? C'est irréversible.</translation>
+    </message>
+    <message>
+        <source>Delete the data of %1 from the catalog?
+
+This cannot be undone: only indexing the folder again brings it back. The photos on the disk are not touched.</source>
+        <translation>Supprimer du catalogue les données de %1 ?
+
+C'est irréversible : seule une nouvelle indexation du dossier les fait revenir. Les photos sur le disque ne sont pas touchées.</translation>
+    </message>
+    <message>
+        <source>Delete from the catalog the data of every folder that is not watched?
+
+This cannot be undone: only indexing these folders again brings them back. The photos on the disk are not touched.</source>
+        <translation>Supprimer du catalogue les données de tous les dossiers non surveillés ?
+
+C'est irréversible : seule une nouvelle indexation de ces dossiers les fait revenir. Les photos sur le disque ne sont pas touchées.</translation>
     </message>
     <message>
         <source>Close</source>
@@ -1122,6 +1158,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Unknown make</source>
         <translation>Marque inconnue</translation>
+    </message>
+    <message>
+        <source>File state</source>
+        <translation>État du fichier</translation>
     </message>
 </context>
 <context>
@@ -1999,6 +2039,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Years: %1</source>
         <translation>Années : %1</translation>
+    </message>
+    <message>
+        <source>Unreadable file</source>
+        <translation>Fichier illisible</translation>
     </message>
 </context>
 <context>

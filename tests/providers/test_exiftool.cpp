@@ -46,6 +46,14 @@ int main() {
     CHECK(r.rating && *r.rating == 3);
     CHECK(r.rawJson.find("SourceFile") == std::string::npos && r.rawJson.find("Extra") != std::string::npos);
 
+    // Unreadable files: ExifTool's error, or a text under a photo's extension. A warning alone is not one.
+    CHECK(!parseExifOutput(R"([{"SourceFile":"a.jpg","Error":"File is empty"}])").ok);
+    CHECK(!parseExifOutput(R"([{"SourceFile":"a.jpg","FileType":"TXT"}])").ok);
+    CHECK(parseExifOutput(R"([{"SourceFile":"a.jpg","FileType":"JPEG","Warning":"JPEG format error"}])").ok);
+    bool asksError = false;
+    for (const std::string& a : plain) asksError = asksError || a == "-Error";
+    CHECK(asksError);
+
     // Aliases, empty values, rounding
     const ExifRecord alias = parseExifOutput(R"([{"CreateDate":"2020-01-02 03:04:05","LensID":"Some lens","Model":"  ","ISO":199.5}])");
     CHECK(alias.ok && alias.takenAt && *alias.takenAt == "2020-01-02 03:04:05");   // DateTimeOriginal missing: CreateDate

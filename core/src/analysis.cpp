@@ -50,6 +50,7 @@ public:
             case Dim::FileKind: return d_.fileKind.state(i);
             case Dim::LensKind: return d_.lensKind.state(i);
             case Dim::Make: return d_.make.state(i);
+            case Dim::Unreadable: return d_.unreadable.state(i);
         }
         return State::Absent;
     }
@@ -77,6 +78,7 @@ public:
             case Dim::FileKind: return d_.fileKind.code(i);
             case Dim::LensKind: return d_.lensKind.code(i);
             case Dim::Make: return d_.make.code(i);
+            case Dim::Unreadable: return d_.unreadable.value(i) ? 1 : 0;
             default: return 0;
         }
     }
@@ -115,6 +117,7 @@ public:
             case Dim::Rejected:
             case Dim::Picked:
             case Dim::Developed:
+            case Dim::Unreadable:
             case Dim::Edited: return k != 0 ? "true" : "false";
             default: return std::to_string(k);  // Year, Month, Rating
         }
@@ -155,6 +158,7 @@ public:
             case Dim::Rejected:
             case Dim::Picked:
             case Dim::Developed:
+            case Dim::Unreadable:
             case Dim::Edited:
                 if (text == "true") out.push_back(1);
                 if (text == "false") out.push_back(0);

@@ -354,6 +354,8 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     sql += ", f.raw_exif";
     const int makeIdx = rawIdx + 1;
     sql += ", f.make";
+    const int okIdx = makeIdx + 1;
+    sql += ", f.exif_ok";
     sql += " FROM files f LEFT JOIN folder_contexts c ON c.directory = f.directory";
     if ((library || options.gps) && version >= 7) sql += " LEFT JOIN library_files lf ON lf.file_id = f.id";
     if (library)
@@ -413,6 +415,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         p.shutterSpeedS = q.dbl(8);
         p.folderId = q.i32(9);
         p.fingerprint = Value<std::uint64_t>::known(fingerprintOf(q.text(10), q.integer(11), q.text(0)));
+        p.unreadable = Value<bool>::known(q.integer(okIdx) == 0);
         applyShootingExtras(p, q.isNull(rawIdx) ? std::string() : q.text(rawIdx));
         const auto kind = fileKinds.find(q.integer(14));
         if (kind != fileKinds.end()) p.fileKind = Value<std::string>::known(kind->second);
