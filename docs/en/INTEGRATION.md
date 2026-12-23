@@ -130,3 +130,55 @@ up the catalog before the first pass: the engine migrates the database schema, i
 The operations used here are listed in [API.md](API.md): `histogram`, `matrix`, `summary`, `compare`,
 `profile`, `quality`, `places`, `drift`, `timeline`, `overview`, `breakdown` and `top_focals`, all with the same
 filters. A host that follows the four steps above gets the same pages and the same figures.
+
+## Following an upgrade: from the engine to PhotoHub
+
+An integration is also judged by what comes next. Here is how a feature born in Sillage reached the
+screen of a client that does not link the engine: erasing the data of folders no longer followed, and
+finding the unreadable files.
+
+| Level | Version | What it brings |
+|---|---|---|
+| Sillage (engine) | 0.22.0-test.4 | `Catalog::deleteFolder`, `Catalog::purgeRemovedFolders`, the `unreadable` dimension |
+| morfPhoto (host) | 0.31.0 | these functions behind its HTTP API |
+| PhotoHub (client) | 0.27.0 | a "Dossiers" (folders) menu |
+
+Both are deployed and working: morfPhoto on a Raspberry Pi 4, PhotoHub on Windows 11.
+
+### In morfPhoto: refresh the copy, then plug in
+
+1. **Take the engine again** with `scripts/sync-sillage` (`.sh` or `.ps1`). The copy goes from
+   0.17.0-test.5 to 0.22.0-test.4; `cmake/sillage.cmake` and the linked libraries do not change.
+2. **Replace the host's own deletion with the engine's.** morfPhoto had its own SQL to purge a folder.
+   About ten lines (`eraseSillageFolders`) calling `deleteFolder` or `purgeRemovedFolders` take its
+   place. The host gains the deletion of the contexts left orphaned and the compaction of the
+   database. It only keeps the count of the photos, made beforehand.
+3. **Open the API without breaking it.** `POST /api/v1/purge` accepts a new scope, `removed`.
+   `GET /api/v1/folders?check_disk=1` adds the `gone` field, and `GET /api/v1/photos/unreadable` is a
+   new route. An older client sees no difference.
+4. **Let the read level do its job.** It goes to 8: an existing catalog is offered one full reading,
+   once, to spot the unreadable files.
+
+The host keeps what belongs to it: it refuses a purge while an indexing pass runs, and it probes the
+disk with a bounded timeout. The rule "gone, as opposed to out of reach" (the parent folder answers
+and is not empty) lives today in the window of the Sillage application, not in the engine: morfPhoto
+wrote it again, and also skips the media declared removable.
+
+### In PhotoHub: the API only
+
+PhotoHub does not link the engine and does not touch the database. Its "Dossiers" menu gathers:
+
+- **Purge unwatched folders**: it asks for the folders with `check_disk=1`, confirms the removed
+  folders in one go, then the vanished folders one by one. No purge request leaves before the last
+  answer, so "Cancel" leaves everything in place;
+- **Unreadable files**: the server's list, turned into local paths by the mappings already in place,
+  in the same window as the unreadable sidecars (now shared by both);
+- **Removed folders**, where the data of a single folder can now be erased.
+
+Facing an older morfPhoto, the list of unreadable files says it must be updated.
+
+### What the example shows
+
+The rule that erases is written once, in the engine. Each level adds what only it knows: morfPhoto the
+state of its service and of its disks, PhotoHub the words and the confirmations. And the new feature
+travels in a simple order: the engine, then the host, then the client.

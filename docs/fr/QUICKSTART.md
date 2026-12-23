@@ -34,7 +34,7 @@ Voici tout le `CMakeLists.txt` nécessaire ([examples/host](../../examples/host)
 ```cmake
 set(SILLAGE_BUILD_TESTS OFF CACHE BOOL "")
 include(FetchContent)
-FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.21.0-beta.1)
+FetchContent_Declare(sillage GIT_REPOSITORY https://github.com/morfredus/Sillage.git GIT_TAG v0.22.0-beta.1)
 FetchContent_MakeAvailable(sillage)
 
 target_link_libraries(mon_appli PRIVATE sillage::api)

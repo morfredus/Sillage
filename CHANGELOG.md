@@ -5,6 +5,50 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.22.0-beta.1] - 2026-12-23
+
+First release of the 0.22.0 series; it gathers the local test builds below.
+
+### Added
+
+- Watched folders: **Delete data** erases from the catalog a folder and what was read from its photos; **Purge** does it for every folder no longer watched, then offers, one by one, the watched folders gone from the disk. In the engine: `Catalog::deleteFolder` and `Catalog::purgeRemovedFolders`.
+- A filter for unreadable files (File state, Unreadable file). In the engine API it is the `unreadable` dimension.
+- Integration guide: how this upgrade travelled into morfPhoto and PhotoHub.
+
+### Fixed
+
+- A file ExifTool could not read (empty, damaged, or not an image) was recorded as read. Catalogs indexed before are offered a new reading.
+
+## [0.22.0-test.6] - 2026-12-23
+
+### Changed
+
+- Integration guide: morfPhoto and PhotoHub are deployed with the upgrade (Raspberry Pi 4, Windows 11).
+
+## [0.22.0-test.5] - 2026-12-23
+
+### Added
+
+- Integration guide: how an engine upgrade (folder data deletion, unreadable files) travelled into morfPhoto and PhotoHub.
+
+## [0.22.0-test.4] - 2026-12-23
+
+### Changed
+
+- **Purge** also offers the watched folders that have disappeared from the disk, with one confirmation per folder. A folder on a USB key, an external drive or a share that is not connected is not offered.
+
+## [0.22.0-test.3] - 2026-12-23
+
+### Changed
+
+- The help screenshot of the watched folders shows the new buttons.
+
+## [0.22.0-test.2] - 2026-12-23
+
+### Added
+
+- Watched folders: **Delete data** erases a folder and what was read from its photos from the catalog; **Purge unwatched** does it for every folder that is no longer watched. The photos on the disk are not touched. In the engine: `Catalog::deleteFolder` and `Catalog::purgeRemovedFolders`.
+
 ## [0.22.0-test.1] - 2026-12-23
 
 ### Added
