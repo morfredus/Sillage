@@ -1123,6 +1123,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>Unknown make</source>
         <translation>Marque inconnue</translation>
     </message>
+    <message>
+        <source>File state</source>
+        <translation>État du fichier</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::CountsView</name>
@@ -1999,6 +2003,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Years: %1</source>
         <translation>Années : %1</translation>
+    </message>
+    <message>
+        <source>Unreadable file</source>
+        <translation>Fichier illisible</translation>
     </message>
 </context>
 <context>

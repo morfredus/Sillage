@@ -5,6 +5,16 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.22.0-test.1] - 2026-12-23
+
+### Added
+
+- A filter for unreadable files (File state, Unreadable file): the Files tab lists them with their path. In the engine API it is the `unreadable` dimension.
+
+### Fixed
+
+- A file ExifTool could not read (empty, damaged, or not an image) was recorded as read. Catalogs indexed before are offered a new reading.
+
 ## [0.21.0-beta.1] - 2026-12-23
 
 First release of the 0.21.0 series; it gathers the local test builds below. The application does the same as in 0.20.0-beta.1.

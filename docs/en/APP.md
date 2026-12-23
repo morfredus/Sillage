@@ -203,7 +203,9 @@ Three categories, Camera, Lens and File type, can hold dozens of values, so each
 a name (capitals do not matter) narrows the list, and the values that stay can be ticked as usual. A value ticked and then
 hidden by the search stays ticked, and the title of the category still counts it. What was typed survives a change of
 language, and Clear filters empties the boxes too. Picked and Rejected are one category, "Flag", with a box for each, as
-the cataloguers show them. Both boxes are always there, even when no photo of the catalog carries the flag yet. The categories a person opened stay
+the cataloguers show them. Both boxes are always there, even when no photo of the catalog carries the flag yet. "File state" holds one box, also always there,
+"Unreadable file": the files ExifTool could not read at all (its `Error` tag, or a text under a photo's extension), which the catalog
+keeps with `exif_ok = 0`. A warning alone (a truncated JPEG) does not count. The Files tab then gives their paths. The categories a person opened stay
 open when the list is rebuilt, after an indexing pass for example.
 
 The list at the top of the panel holds the filters a person keeps by name ("My cameras", "Borrowed cameras", "My cameras

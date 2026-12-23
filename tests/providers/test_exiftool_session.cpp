@@ -43,7 +43,7 @@ int main() {
     writeFile(a, jpegWith("Camera A", "2024:06:15 14:23:01"));
     writeFile(b, jpegWith("Camera B", "2020:01:02 03:04:05"));
     writeFile(c, jpegWith("Camera C", "2019:12:31 23:59:59"));
-    writeFile(notAnImage, "just text, not an image");   // a .jpg that is not one: ExifTool answers with an error
+    writeFile(notAnImage, "just text, not an image");   // a .jpg that is not one
 
     for (const bool stayOpen : {true, false}) {
         ExifSessionOptions options;
@@ -61,10 +61,9 @@ int main() {
         const ExifRecord rb = session.extract(u8(b));
         CHECK(rb.ok);
         CHECK(rb.model && *rb.model == "Camera B");
-        // A file ExifTool cannot parse comes back with nothing in it (it only warns on its error output, which
-        // is not read): answered, nothing found. What matters here is that the stream stays in step.
+        // A text under a photo's extension is unreadable (its type tells), and the stream stays in step.
         const ExifRecord rnot = session.extract(u8(notAnImage));
-        CHECK(rnot.ok && !rnot.model && !rnot.takenAt);
+        CHECK(!rnot.ok && !rnot.error.empty());
         const ExifRecord rc = session.extract(u8(c));
         CHECK(rc.ok);
         CHECK(rc.model && *rc.model == "Camera C");

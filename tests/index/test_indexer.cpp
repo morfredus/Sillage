@@ -11,6 +11,7 @@
 #include "../../index/src/sha1.h"
 #include "check.h"
 #include "testfiles.h"
+#include "sillage/analysis.h"
 #include "sillage/indexer.h"
 
 using namespace sillage;
@@ -302,6 +303,34 @@ int main() {
         never.cancelled = [] { return true; };
         r = runIndex(cat, never, {folderD});
         CHECK(r.state == "interrupted" && r.counts.seen == 0 && r.counts.created == 0);
+    }
+
+    // Unreadable files stay in the catalog with their path, and are told apart: empty, a text under a photo's extension,
+    // only zeros. A file repaired and read again is not one any more.
+    {
+        const fs::path damaged = root / "E";
+        fs::create_directories(damaged);
+        writeFile(damaged / "empty.jpg", "");
+        writeFile(damaged / "text.jpg", "not an image at all");
+        writeFile(damaged / "zeros.jpg", std::string(4096, '\0'));
+        writeFile(damaged / "good.jpg", jpegWith("Cam E", "2018:01:01 00:00:00"));
+        const int folderE = cat.addFolder(g(damaged), g(root), "", true, "2026-01-01T00:00:00Z");
+        r = runIndex(cat, opt, {folderE});
+        CHECK(r.state == "done" && r.counts.created == 4 && r.counts.errors == 3);
+        const auto unreadablePaths = [&] {
+            const LoadResult l = loadDataset(*db);
+            Filter f;
+            f.categories[Dim::Unreadable] = {"true"};
+            std::string out;
+            for (const std::uint32_t i : select(*l.dataset, f)) out += fs::u8path(l.paths[i]).filename().u8string() + " ";
+            return out;
+        };
+        const std::string found = unreadablePaths();
+        CHECK(found.find("empty.jpg") != std::string::npos && found.find("text.jpg") != std::string::npos);
+        CHECK(found.find("zeros.jpg") != std::string::npos && found.find("good.jpg") == std::string::npos);
+        writeFile(damaged / "empty.jpg", jpegWith("Cam E", "2018:01:02 00:00:00"));
+        r = runIndex(cat, opt, {folderE});
+        CHECK(unreadablePaths().find("empty.jpg") == std::string::npos);
     }
 
     // A catalog that refuses writes: the pass is not "done", and it says why (never a quiet success with data missing)

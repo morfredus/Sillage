@@ -23,7 +23,8 @@ enum class Dim {
     PictureStyle,     // the camera's own style or film simulation, as it names it
     FileKind,         // raw, jpeg, raw+jpeg (a raw with its jpeg twin), jpeg_of_pair (the twin itself), derived (a copy an editor saved)
     LensKind,         // prime or zoom, told by the engine from the focal lengths the lens was used at
-    Make              // the make of the camera ("Nikon", "Fujifilm"): the camera stays the model
+    Make,             // the make of the camera ("Nikon", "Fujifilm"): the camera stays the model
+    Unreadable        // the whole file could not be read (not an unreadable field): "true" or "false"
 };
 
 // What a photo can be measured or bucketed by (real numbers).

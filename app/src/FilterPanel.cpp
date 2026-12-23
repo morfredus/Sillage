@@ -34,6 +34,7 @@ constexpr int kKeyRole = Qt::UserRole + 1;
 constexpr int kCountRole = Qt::UserRole + 2;
 constexpr int kLabelRole = Qt::UserRole + 3;
 constexpr int kFlagGroup = -1;  // Picked and Rejected under one title, as the cataloguers do
+constexpr int kFileGroup = -2;  // the state of the file itself: unreadable
 
 // The filters a person keeps, by name, as the JSON of the engine: {"Mes boitiers": "{...}", ...}. Kept in order of the names.
 const QString kSavedKey = QStringLiteral("filters/saved");
@@ -61,7 +62,11 @@ QList<QTreeWidgetItem*> valueItems(QTreeWidgetItem* group) {
     return out;
 }
 
-QString groupName(int group) { return group == kFlagGroup ? FilterPanel::tr("Flag") : dimName(static_cast<Dim>(group)); }
+QString groupName(int group) {
+    if (group == kFlagGroup) return FilterPanel::tr("Flag");
+    if (group == kFileGroup) return FilterPanel::tr("File state");
+    return dimName(static_cast<Dim>(group));
+}
 
 }  // namespace
 
@@ -148,12 +153,14 @@ void FilterPanel::populate() {
         };
         for (Dim dim : filterDims()) {
             if (dim == Dim::Picked) continue;  // shown with Rejected, under "Flag"
-            if (dim == Dim::Rejected) {
-                // One title with two boxes, as the cataloguers show it: only the photos that carry the flag are of interest.
+            if (dim == Dim::Rejected || dim == Dim::Unreadable) {
+                // One title with its boxes (two flags, as the cataloguers show them; the unreadable files): only the photos that
+                // carry the mark are of interest.
                 auto* top = new QTreeWidgetItem(tree_);
-                // Both boxes are always there, even when the catalog holds no photo with that flag yet.
-                top->setData(0, kDimRole, kFlagGroup);
-                for (Dim flag : {Dim::Picked, Dim::Rejected}) {
+                // The boxes are always there, even when the catalog holds no photo with that mark yet.
+                const bool flags = dim == Dim::Rejected;
+                top->setData(0, kDimRole, flags ? kFlagGroup : kFileGroup);
+                for (Dim flag : flags ? std::vector<Dim>{Dim::Picked, Dim::Rejected} : std::vector<Dim>{Dim::Unreadable}) {
                     std::size_t n = 0;
                     for (const CountRow& row : engine_->count(Filter{}, flag).rows)
                         if (row.label == "true") n = row.count;

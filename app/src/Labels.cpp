@@ -42,6 +42,7 @@ const DimName kDims[] = {
     {Dim::PictureStyle, QT_TRANSLATE_NOOP("Labels", "Picture style")},
     {Dim::FileKind, QT_TRANSLATE_NOOP("Labels", "Files of the shot")},
     {Dim::LensKind, QT_TRANSLATE_NOOP("Labels", "Lens kind")},
+    {Dim::Unreadable, QT_TRANSLATE_NOOP("Labels", "Unreadable file")},
 };
 
 struct NumName {
@@ -170,7 +171,8 @@ QVector<Dim> filterDims() {
             Dim::FileType, Dim::FileKind,
             Dim::Context, Dim::Subject,
             Dim::Rating, Dim::Rejected, Dim::Picked, Dim::ColorLabel,
-            Dim::Edited, Dim::EditedIn, Dim::Developed, Dim::DevelopedIn, Dim::Source};
+            Dim::Edited, Dim::EditedIn, Dim::Developed, Dim::DevelopedIn, Dim::Source,
+            Dim::Unreadable};
 }
 
 QString dimName(Dim dim) {
@@ -285,7 +287,7 @@ QString categoryLabel(Dim dim, const std::string& key) {
     const QString text = QString::fromStdString(key);
     if (dim == Dim::Camera) return cameraLabel(key);
     if (dim == Dim::Month) return QLocale().monthName(text.toInt(), QLocale::ShortFormat);
-    if (dim == Dim::Rejected || dim == Dim::Picked || dim == Dim::Edited || dim == Dim::Developed) {
+    if (dim == Dim::Rejected || dim == Dim::Picked || dim == Dim::Edited || dim == Dim::Developed || dim == Dim::Unreadable) {
         if (key == "true") return tr("Yes");
         if (key == "false") return tr("No");
     }
