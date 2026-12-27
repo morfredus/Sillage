@@ -84,6 +84,7 @@ void DatasetBuilder::add(const Photo& p) {
     d.exposureProgram.push(p.exposureProgram);
     d.pictureStyle.push(p.pictureStyle);
     d.fileKind.push(p.fileKind);
+    d.shot.push(p.shot);
     d.exposureCompensation.push(p.exposureCompensation);
     // A focal length, an f-number, a shutter speed or an ISO of 0 or less is what a body writes when it does not know (no lens talks
     // to it): given, but no value, so unusable and never a 0 in a median.

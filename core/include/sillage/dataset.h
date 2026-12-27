@@ -101,6 +101,8 @@ struct Photo {
     Value<std::string> exposureProgram, pictureStyle, fileKind;
     Value<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude;
     Value<double> exposureCompensation;  // EV
+    // Files of one shot (a RAW, its JPEG twins, the copies an editor saved) carry the same number. Absent: the file stands alone.
+    Value<std::int32_t> shot;
     // Where the focal lengths of this shot come from: 0 as the camera wrote them, 1 computed by ExifTool (the focal length times the
     // crop factor of the sensor), 2 estimated (from the focal length the lens declares, or from the crop factor of the camera seen on
     // its other photos). The higher one wins when a shot has both.
@@ -134,6 +136,7 @@ struct Dataset {
     bool keywordRules = false;  // keyword rules were applied: `keywordContext` means something
     Column<bool> keywordAmbiguous;  // with rules: the keywords of the photo match more than one rule (the first one won)
     DictColumn exposureProgram, pictureStyle, fileKind;
+    Column<std::int32_t> shot;  // see `Photo::shot`
     // Derived by build(), never set by a host: "prime" or "zoom", told from the focal lengths the lens was used at.
     DictColumn lensKind;
     Column<double> focalLength, focalLength35, aperture, iso, shutterSpeedS, latitude, longitude, exposureCompensation;

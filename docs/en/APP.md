@@ -77,8 +77,8 @@ the one a request from outside (see "Right-click menu") works on when none is op
   the other programs of the family.
 - **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched
   folders.
-- **View**: the six tabs (Ctrl+1 to Ctrl+6, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
-  for the next start, off on the comparison tab, which has its own conditions), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).
+- **View**: the seven tabs (Ctrl+1 to Ctrl+7, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
+  for the next start, off on the comparison tab, which has its own conditions, and on the Contexts tab), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).
 - **Settings**: Settings (Ctrl+,), and Contexts from keywords (the same window, opened on its Contexts tab; a catalog must be open).
 - **Help**: Help (F1), Check for updates, About.
 

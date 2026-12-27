@@ -30,6 +30,9 @@ public:
     // editor tries the rules on a copy of its own.
     ContextRulesEditor(const Engine* engine, const ContextRules& start, QWidget* parent = nullptr);
     ContextRules rules() const { return rules_; }
+    // Replaces the draft (the rules were changed elsewhere), or the photos it is tried on (another catalog was opened).
+    void setRules(const ContextRules& rules);
+    void setCatalog(const Engine& engine);
     // False, and the person told, when a context has no name: the window that keeps the rules asks before it does.
     bool validate();
     // The rules as a JSON file, to move them to another computer; importing replaces the draft (the settings window keeps it only on OK).

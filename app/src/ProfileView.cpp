@@ -426,10 +426,8 @@ void ProfileView::refresh() {
         connect(c, &BarChart::clicked, this, [this, c, d, title](int i) {
             const Bar bar = c->bars().at(i);
             Selection rows;
-            for (const std::uint32_t row : select(*d, filter_)) {
-                const bool twin = d->fileKind.known(row) && (d->fileKind.text(row) == "jpeg_of_pair" || d->fileKind.text(row) == "derived");
-                if (!twin && bar.keeps(row)) rows.push_back(row);
-            }
+            for (const std::uint32_t row : shotsOf(*d, select(*d, filter_)))
+                if (bar.keeps(row)) rows.push_back(row);
             emit filesRequested(QStringLiteral("%1, %2").arg(title, bar.label), rows);
         });
         add(c);

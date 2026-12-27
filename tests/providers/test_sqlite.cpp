@@ -9,6 +9,7 @@
 
 #include "check.h"
 #include "testfiles.h"
+#include "sillage/analysis.h"
 #include "sillage/catalog.h"
 #include "sillage/database.h"
 
@@ -110,6 +111,30 @@ int main() {
         std::string e2;
         CHECK(!db->exec("DELETE FROM files", &e2));
         CHECK(!db->migrate(&e2) || db->schemaVersion() == kSchemaVersion);
+    }
+
+    // A RAW takes the keywords of its JPEG twin: the pair is one shot, counted on the RAW
+    {
+        const std::string twins = (dir / "twins.db").string();
+        auto db = Database::open(twins, Database::Mode::ReadWrite, &err);
+        CHECK(db != nullptr && db->migrate(&err));
+        CHECK(db->exec("INSERT INTO folders (id, path, root_path, added_at) VALUES (1, '/p', '/p', '2026-01-01')", &err));
+        for (const char* row : {"1,1,'/p/a.orf','/p','a.orf','.orf','raw'", "2,1,'/p/a.jpg','/p','a.jpg','.jpg','jpeg'"})
+            CHECK(db->exec(std::string("INSERT INTO files (id, folder_id, path, directory, filename, extension, file_type, size, mtime, state, "
+                                       "first_seen_at, last_seen_at, last_indexed_at) VALUES (") + row + ",1,1,'present','x','x','x')", &err));
+        CHECK(db->exec("INSERT INTO library_files (file_id, fingerprint, versions) VALUES (2,'x',1)", &err));
+        CHECK(db->exec("INSERT INTO library_versions (id, file_id, version, is_copy, labels, sources) VALUES (1,2,0,0,0,'{\"keywords\":\"xmp\"}')", &err));
+        CHECK(db->exec("INSERT INTO library_keywords (version_id, keyword) VALUES (1,'Disney')", &err));
+        const LoadResult r = loadDataset(*db);
+        CHECK(r.dataset && r.dataset->rows() == 2u);
+        for (std::size_t i = 0; r.dataset && i < r.dataset->rows(); ++i)
+            CHECK(r.dataset->keywords.known(i) && r.dataset->keywords.codes(i).size() == 1);
+        // One shot, whichever of its two files a filter keeps.
+        if (r.dataset) {
+            CHECK_EQ(profile(*r.dataset, selectAll(*r.dataset)).shots, 1u);
+            CHECK_EQ(profile(*r.dataset, {0u}).shots, 1u);
+            CHECK_EQ(profile(*r.dataset, {1u}).shots, 1u);
+        }
     }
 
     // A newer base is refused; an older one loads without the library and says so

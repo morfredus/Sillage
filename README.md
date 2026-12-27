@@ -4,7 +4,7 @@
 
 *Read in another language: **English** (this document) · [Français](README.fr.md).*
 
-[![Version](https://img.shields.io/badge/version-0.22.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.23.0--beta.1-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.22+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20or%20commercial-blue)
@@ -48,7 +48,7 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
 
 ## Status
 
-**0.22.0-beta.1, a pre-release.**
+**0.23.0-beta.1, a pre-release.**
 
 What exists today:
 
@@ -59,7 +59,7 @@ What exists today:
   PhotoLab, RawTherapee and ART, the context file of each folder, and on request the libraries of digiKam, darktable and Lightroom Classic, read only; Lightroom not checked on a real catalog yet) into a
   catalog that morfPhoto can read too.
 - **The application** (Qt 6 Widgets, English and French) opens a catalog and offers filters, counts, a cross table
-  drawn as a heat map, the data quality report, the comparison of two groups and the list of the files kept, with their
+  drawn as a heat map, contexts made from keywords (a tab of their own), the data quality report, the comparison of two groups and the list of the files kept, with their
   location one double-click away (from the bars of the profile too). It indexes folders in a band
   under every tab (a bar for the whole pass, one for the folder in hand), with an "Update the index" button for what is
   new and a "Reindex everything" button. It has menus with keyboard shortcuts, an illustrated help, a right-click "Add to

@@ -70,6 +70,9 @@ struct Filter {
 using Selection = std::vector<std::uint32_t>;
 Selection selectAll(const Dataset& data);
 Selection select(const Dataset& data, const Filter& filter);
+// The selection counted by shots: a JPEG twin or a saved copy is left out when the file it comes from is there, and stands for
+// the shot when the filter kept it alone (one per shot). With no `shot` number it is always left out.
+Selection shotsOf(const Dataset& data, const Selection& selection);
 
 struct CountRow {
     std::string label;
@@ -256,8 +259,8 @@ Summary summarize(const Dataset& data, const Selection& selection);
 // or zoom, raw or jpeg, which picture style, and how much of it they develop afterwards. One pass, the same counting
 // as everywhere else, every number with the denominator it stands on.
 //
-// A raw and its jpeg twin are one shot: the twin (file kind "jpeg_of_pair"), like a copy digiKam saved ("derived"), is left out of every number here, so a
-// shot is never counted twice. `photos` is the size of the selection, `shots` what is left.
+// A raw, its jpeg twin and the copies digiKam saved are one shot, counted once (`shotsOf`). `photos` is the size of the
+// selection, `shots` what is left.
 struct CameraStyles {
     std::string camera;
     std::size_t shots = 0;

@@ -4,6 +4,18 @@
 <context>
     <name>sillage::app::MainWindow</name>
     <message>
+        <source>Con&amp;texts</source>
+        <translation>Conte&amp;xtes</translation>
+    </message>
+    <message>
+        <source>Contexts</source>
+        <translation>Contextes</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Appliquer</translation>
+    </message>
+    <message>
         <source>&amp;File</source>
         <translation>&amp;Fichier</translation>
     </message>
