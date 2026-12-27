@@ -11,7 +11,7 @@
 <ul>
 <li><b>File</b>: New catalog (Ctrl+N), Open catalog (Ctrl+O), Open recent, Export the table as CSV (Ctrl+E), Export the profile as PDF (Ctrl+Shift+E), Show the catalog in its folder, Quit (Ctrl+Q). The exit button at the top right does the same.</li>
 <li><b>Index</b>: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched folders. The first two are also the buttons of the band at the bottom.</li>
-<li><b>View</b>: the seven tabs (Ctrl+1 to Ctrl+7), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).</li>
+<li><b>View</b>: the eight tabs (Ctrl+1 to Ctrl+8), the filters panel on or off (Ctrl+F, remembered for the next start), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).</li>
 <li><b>Settings</b>: Settings (Ctrl+,), and Contexts from keywords, which opens the same window on its Contexts tab.</li>
 <li><b>Help</b>: Help (F1), Check for updates, About Sillage.</li>
 </ul>
@@ -106,7 +106,7 @@
 <p><a href="zoom:img/en/compare.png"><img src="img/en/compare.png" width="560"></a></p>
 
 <h2 id="contexts"><a name="contexts"></a>Contexts from keywords</h2>
-<p>A context says what kind of photography a shot belongs to: travel, family, street, work. Sillage reads it from the keywords the photos already carry, through rules written once. It is the <b>Contexts</b> tab of the settings; <b>Settings, Contexts from keywords</b> opens it directly (a catalog must be open: the keywords on offer are its own). The <b>Contexts</b> tab, last in the main window, holds the same rules: <b>Apply</b> keeps them and updates every tab. A RAW carries the keywords of its JPEG.</p>
+<p>A context says what kind of photography a shot belongs to: travel, family, street, work. Sillage reads it from the keywords the photos already carry, through rules written once. It is the <b>Contexts</b> tab of the settings; <b>Settings, Contexts from keywords</b> opens it directly (a catalog must be open: the keywords on offer are its own). The <b>Contexts</b> tab of the main window holds the same rules: <b>Apply</b> keeps them and updates every tab. A RAW carries the keywords of its JPEG.</p>
 <p><a href="zoom:img/en/contexts-tab.png"><img src="img/en/contexts-tab.png" width="560"></a></p>
 <p><a href="zoom:img/en/contexts.png"><img src="img/en/contexts.png" width="560"></a></p>
 <ul>
@@ -121,6 +121,27 @@
 <li><b>Folder files</b>: a folder can also carry its own context (<i>.morfphoto.json</i>). The choice at the top says which one comes first when both give a context; the other fills the photos the first says nothing about.</li>
 </ul>
 <p>The rules are kept in the settings of the program, not in the catalog: they apply to every catalog opened. <b>OK</b> of the settings window applies them to every tab and to the filters at once; <b>Cancel</b> keeps nothing.</p>
+
+<h2 id="gear"><a name="gear"></a>Gear: what the lenses are used for</h2>
+<p>The <b>Gear</b> tab (Ctrl+8) shows, lens by lens, what the photos say about its use: something to think with before buying, or to lighten a bag. It is not buying advice.</p>
+<p><a href="zoom:img/en/gear.png"><img src="img/en/gear.png" width="560"></a></p>
+<p><b>To read before the figures.</b></p>
+<ul>
+<li><b>Lenses only.</b> Choosing a camera body remains a matter of feel: brand, ergonomics, grip, viewfinder, controls, screen. No photo records it, and these are often what decides.</li>
+<li><b>No recommendation.</b> The page describes past photos. It does not say what to buy, sell or keep. A lens taken out ten times a year may be the one that makes the photos that matter most.</li>
+<li><b>Only what the photos show.</b> A lens never used is not listed. Nothing says either why a lens stayed at home (weight, weather, lent, broken).</li>
+<li><b>A peak is not always a choice.</b> A prime lens imposes its focal length, and so do the two ends of a zoom. Many shots at the longest focal length may mean a wish to reach further, or simply a liking for it: the figures cannot tell. A phone gathers several prime lenses under one name and may show as a zoom.</li>
+<li><b>Keywords make the difference.</b> The context says what a lens is used for: portrait, animals, street, travel. It comes from the keywords of the photos (or from folder context files). The more keywords are filled in, the more this analysis means. Without keywords the page only counts. Keywords on some of the photos give a partial picture: the bold line above the table says how many shots the contexts stand on.</li>
+</ul>
+<p><b>The columns.</b></p>
+<ul>
+<li><b>Shots</b> and <b>Last used</b> (year-month). A RAW, its JPEG and the copies saved by digiKam are one shot.</li>
+<li><b>Focal lengths</b> (the shortest and longest seen in the photos, real millimetres, as engraved on the lens) and <b>Most used</b>.</li>
+<li><b>At shortest</b> and <b>At longest</b>: for a zoom, the share of shots made at exactly those two focal lengths, from 30 shots. The ends are those of the photos: a zoom never pushed to its end shows the longest focal length actually reached.</li>
+<li><b>Edited</b>, <b>Rating</b> and <b>Cropped</b>: only where the sidecars say so. A lens used little whose photos are often edited or rated high deserves a second look.</li>
+<li><b>Contexts</b>: "Portrait: 12 of 40" means that 12 of the 40 portrait shots were made with this lens. Hovering the cell lists them all.</li>
+</ul>
+<p>The filters apply: choosing years shows what is used today. <b>File, Export the table as CSV</b> (Ctrl+E) takes the table away. A dash means "nothing to say", never zero.</p>
 
 <h2 id="settings"><a name="settings"></a>Settings</h2>
 <p><b>Settings, Settings</b> (Ctrl+,) is a window in tabs, one per theme. Every choice is a box or a field and takes effect with <b>OK</b>; <b>Cancel</b> keeps nothing.</p>

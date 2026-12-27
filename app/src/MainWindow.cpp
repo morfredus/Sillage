@@ -37,6 +37,7 @@
 #include "CountsView.h"
 #include "CsvTable.h"
 #include "FilesView.h"
+#include "GearView.h"
 #include "Labels.h"
 #include "ProfileReport.h"
 #include "FilterPanel.h"
@@ -65,6 +66,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     quality_ = new QualityView;
     comparison_ = new ComparisonView;
     files_ = new FilesView;
+    gear_ = new GearView;
     tabs_ = new QTabWidget;
     tabs_->addTab(counts_, QString());
     tabs_->addTab(matrix_, QString());
@@ -80,6 +82,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     rulesLayout->addWidget(rules_, 1);
     rulesLayout->addWidget(applyRules_, 0, Qt::AlignRight);
     tabs_->addTab(contextsTab_, QString());
+    tabs_->addTab(gear_, QString());  // after the others, so their shortcuts do not move
     connect(applyRules_, &QPushButton::clicked, this, [this] {
         if (!rules_->validate()) return;
         saveContextRules(rules_->rules());
@@ -172,7 +175,7 @@ void MainWindow::buildMenus() {
     // The tabs by number, the panel of filters on and off, and a way back to every photo.
     viewMenu_ = menuBar()->addMenu(QString());
     auto* tabGroup = new QActionGroup(this);
-    for (int i = 0; i < 7; ++i) {
+    for (int i = 0; i < 8; ++i) {
         tabActions_[i] = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | static_cast<Qt::Key>(Qt::Key_1 + i)), this, [this, i] { tabs_->setCurrentIndex(i); });
         tabActions_[i]->setCheckable(true);
         tabGroup->addAction(tabActions_[i]);
@@ -252,6 +255,7 @@ void MainWindow::retranslate() {
     tabActions_[4]->setText(tr("Fil&es"));
     tabActions_[5]->setText(tr("Co&mparison"));
     tabActions_[6]->setText(tr("Con&texts"));
+    tabActions_[7]->setText(tr("&Gear"));
     filtersAction_->setText(tr("&Filters panel"));
     resetFiltersAction_->setText(tr("Reset the f&ilters"));
     savedFiltersMenu_->setTitle(tr("Sa&ved filters"));
@@ -268,6 +272,7 @@ void MainWindow::retranslate() {
     tabs_->setTabText(2, tr("Profile"));
     tabs_->setTabText(tabs_->indexOf(contextsTab_), tr("Contexts"));
     applyRules_->setText(tr("Apply"));
+    tabs_->setTabText(tabs_->indexOf(gear_), tr("Gear"));
     tabs_->setTabText(3, tr("Data quality"));
     tabs_->setTabText(4, tr("Files"));
     tabs_->setTabText(5, tr("Comparison"));
@@ -402,7 +407,7 @@ void MainWindow::updateEnabled() {
 void MainWindow::updateView() {
     const int tab = tabs_->currentIndex();
     const bool noFilters = tab == tabs_->indexOf(comparison_) || tab == tabs_->indexOf(contextsTab_);
-    if (tab >= 0 && tab < 7) tabActions_[tab]->setChecked(true);
+    if (tab >= 0 && tab < 8) tabActions_[tab]->setChecked(true);
     updateEnabled();
     filtersAction_->setEnabled(!noFilters);
     filters_->setVisible(!noFilters && filtersAction_->isChecked());
@@ -417,6 +422,7 @@ void MainWindow::exportCsv() {
     else if (tab == matrix_) table = matrix_->exportTable(), name = QStringLiteral("cross-table");
     else if (tab == quality_) table = quality_->exportTable(), name = QStringLiteral("data-quality");
     else if (tab == comparison_) table = comparison_->exportTable(), name = QStringLiteral("comparison");
+    else if (tab == gear_) table = gear_->exportTable(), name = QStringLiteral("gear");
     else if (tab == files_) table = files_->exportTable(), name = QStringLiteral("files");
     if (table.size() < 2) {
         QMessageBox::information(this, tr("Export"), tr("There is nothing to export in this tab."));
@@ -581,6 +587,7 @@ void MainWindow::refresh() {
     counts_->show(&engine_, filter);
     matrix_->show(&engine_, filter);
     profile_->show(&engine_, filter);
+    gear_->show(&engine_, filter);
     quality_->show(&engine_, filter);
     files_->show(&engine_, filter, &paths_);
 

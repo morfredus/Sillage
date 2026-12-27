@@ -60,6 +60,8 @@ public:
     Timeline timeline(const Filter& filter) const;
     Quality quality(const Filter& filter) const;
     Profile profile(const Filter& filter) const;
+    // What each lens was used for (see `Gear`).
+    Gear gear(const Filter& filter) const;
     // What moved in the practice between two sets of shots (see `ProfileChange`).
     std::vector<ProfileChange> profileChanges(const Filter& before, const Filter& after) const;
     // The profile of the selection and one per context, with what sets each apart from the rest (see `ProfilesByContext`).

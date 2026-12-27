@@ -397,5 +397,31 @@ int main() {
         applyShootingExtras(written, R"({"FocalLengthIn35mmFormat":84,"FocalLength35efl":84,"ScaleFactor35efl":2})");
         CHECK_EQ(written.focalBasis, 0);
     }
+    // Gear: one row per lens, the ends of a zoom, the contexts that rely on it, a raw and its jpeg counted once.
+    {
+        DatasetBuilder gb;
+        for (int i = 0; i < 40; ++i) {
+            Photo shotOf = shot("2025-03-01 10:00:00", "Cam", "Zoom 24-70", i < 20 ? 70 : (i < 30 ? 24 : 40));
+            if (i < 10) shotOf.context = Value<std::string>::known("Animals");
+            gb.add(shotOf);
+        }
+        Photo prime = shot("2026-05-02 10:00:00", "Cam", "Prime 40", 40);
+        prime.context = Value<std::string>::known("Animals");
+        gb.add(prime);
+        const DatasetPtr d = gb.build();
+        const Gear g = gearOf(*d, select(*d, Filter{}));
+        CHECK_EQ(g.shotsWithLens, 41u);
+        CHECK_EQ(g.shotsWithContext, 11u);
+        CHECK_EQ(g.lenses.size(), 2u);
+        const LensReview& zoom = g.lenses[0];
+        CHECK(zoom.zoom && zoom.shortest == 24 && zoom.longest == 70 && zoom.mostUsed == 70);
+        CHECK(zoom.atLongest.value && *zoom.atLongest.value == 0.5 && *zoom.atShortest.value == 0.25);
+        CHECK_EQ(zoom.lastMonth, std::string("2025-03"));
+        CHECK_EQ(zoom.contexts.size(), 1u);
+        CHECK(zoom.contexts[0].shots == 10 && zoom.contexts[0].contextShots == 11);
+        const LensReview& one = g.lenses[1];
+        CHECK(!one.zoom && !one.atLongest.value && one.lastYear == 2026);
+    }
+
     return 0;
 }

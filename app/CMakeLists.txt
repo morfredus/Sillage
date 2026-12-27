@@ -69,6 +69,7 @@ add_library(sillage_window STATIC
     src/CountsView.cpp
     src/MatrixView.cpp
     src/QualityView.cpp
+    src/GearView.cpp
     src/ProfileView.cpp
     src/FilesView.cpp
     src/ComparisonView.cpp

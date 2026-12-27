@@ -55,7 +55,7 @@ constexpr MeasureName kMeasures[] = {
     {"picked_rate", Measure::PickedRate},
     {"keyword_rate", Measure::KeywordRate}};
 
-constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "profile_changes", "profile_by_context", "quality", "places", "drift", "timeline", "overview", "breakdown", "top_focals", "set_context_rules", "context_rules", "keyword_usage"};
+constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "profile_changes", "profile_by_context", "gear", "quality", "places", "drift", "timeline", "overview", "breakdown", "top_focals", "set_context_rules", "context_rules", "keyword_usage"};
 
 const Dim* dimByName(const std::string& n) {
     for (const DimName& e : kDims) if (n == e.name) return &e.dim;
@@ -337,6 +337,23 @@ json profilesByContextJson(const ProfilesByContext& r) {
             {"unreadable_context", r.unreadableContext}, {"ambiguous", r.ambiguous}, {"contexts", contexts}};
 }
 
+json lensReviewsJson(const Gear& g) {
+    const auto num = [](const std::optional<double>& v) { return v ? json(*v) : json(nullptr); };
+    json lenses = json::array();
+    for (const LensReview& r : g.lenses) {
+        json contexts = json::array();
+        for (const LensContext& c : r.contexts) contexts.push_back({{"context", c.context}, {"shots", c.shots}, {"context_shots", c.contextShots}});
+        lenses.push_back({{"lens", r.lens}, {"shots", r.shots}, {"zoom", r.zoom},
+                          {"first_year", r.firstYear ? json(r.firstYear) : json(nullptr)}, {"last_year", r.lastYear ? json(r.lastYear) : json(nullptr)},
+                          {"last_month", r.lastMonth.empty() ? json(nullptr) : json(r.lastMonth)},
+                          {"shortest", num(r.shortest)}, {"longest", num(r.longest)}, {"most_used", num(r.mostUsed)},
+                          {"at_shortest", statJson(r.atShortest)}, {"at_longest", statJson(r.atLongest)},
+                          {"average_rating", statJson(r.rating)}, {"edited_rate", statJson(r.edited)}, {"rejected_rate", statJson(r.rejected)},
+                          {"crop_known", r.cropKnown}, {"cropped", r.cropped}, {"with_context", r.withContext}, {"contexts", contexts}});
+    }
+    return {{"photos", g.photos}, {"shots", g.shots}, {"shots_with_lens", g.shotsWithLens}, {"shots_with_context", g.shotsWithContext}, {"lenses", lenses}};
+}
+
 json qualityJson(const Quality& q) {
     json fields = json::array(), groups = json::array();
     for (const FieldQuality& f : q.fields)
@@ -512,6 +529,7 @@ std::string Engine::call(std::string_view text) {
         if (op == "profile") return reply(true, profileJson(profile(query("query"))));
         if (op == "profile_changes") return reply(true, {{"changes", profileChangesJson(profileChanges(query("query_a"), query("query_b")))}});
         if (op == "profile_by_context") return reply(true, profilesByContextJson(profilesByContext(query("query"))));
+        if (op == "gear") return reply(true, lensReviewsJson(gear(query("query"))));
         if (op == "quality") return reply(true, qualityJson(quality(query("query"))));
         if (op == "compare")
             return reply(true, {{"a", summaryJson(summary(query("query_a")))}, {"b", summaryJson(summary(query("query_b")))}});

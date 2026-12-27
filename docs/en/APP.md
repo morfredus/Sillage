@@ -77,7 +77,7 @@ the one a request from outside (see "Right-click menu") works on when none is op
   the other programs of the family.
 - **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched
   folders.
-- **View**: the seven tabs (Ctrl+1 to Ctrl+7, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
+- **View**: the eight tabs (Ctrl+1 to Ctrl+8, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
   for the next start, off on the comparison tab, which has its own conditions, and on the Contexts tab), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).
 - **Settings**: Settings (Ctrl+,), and Contexts from keywords (the same window, opened on its Contexts tab; a catalog must be open).
 - **Help**: Help (F1), Check for updates, About.
@@ -91,6 +91,13 @@ filters need a catalog open, and the Index entries wait for a pass in progress t
 Indexing (the place of new catalogs, the update of the index at start-up, the ExifTool program, and the sources of the library: the sidecar readers, the libraries of the other programs and which source counts, the same choices as in the indexing window), Contexts (the keyword
 rules), Updates (the new-version check) and File manager (the right-click entry, hidden where it is not supported). Every
 choice is a plain control kept with OK; Cancel keeps nothing and gives the previous font back.
+
+## Gear
+
+The **Gear** tab (`GearView`) lays out the engine's `gear` operation, one row per lens, under five fixed warnings: lenses
+only, no advice, only what the photos show, a peak at a prime or at the end of a zoom is not a free choice, and the more
+keywords are filled in the more the contexts mean. A bold line says on how many shots the contexts stand. It computes
+nothing.
 
 ## Contexts from keywords
 

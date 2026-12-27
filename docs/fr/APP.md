@@ -84,7 +84,7 @@ quand aucun n'est ouvert.
   nomme) en haut à droite de la barre de menus, dans le style des autres programmes de la famille.
 - **Indexation** : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I),
   Dossiers surveillés.
-- **Affichage** : les sept onglets (Ctrl+1 à Ctrl+7, l'entrée de l'onglet affiché est cochée), Panneau des filtres
+- **Affichage** : les huit onglets (Ctrl+1 à Ctrl+8, l'entrée de l'onglet affiché est cochée), Panneau des filtres
   (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
   Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).
 - **Réglages** : Préférences (Ctrl+,), et Contextes depuis les mots-clés (la même fenêtre, ouverte sur son onglet Contextes ; un catalogue doit être ouvert).
@@ -100,6 +100,13 @@ Indexation (l'emplacement des nouveaux catalogues, la mise à jour de l'index au
 Contextes (les règles de mots-clés), Mises à jour (la recherche de nouvelle version) et Gestionnaire de fichiers (l'entrée du
 clic droit, masqué là où elle n'est pas gérée). Chaque choix est un contrôle simple gardé avec OK ; Annuler ne garde rien et
 rend la police précédente.
+
+## Matériel
+
+L'onglet **Matériel** (`GearView`) met en page l'opération `gear` du moteur, une ligne par objectif, sous cinq
+avertissements fixes : les objectifs seulement, aucun conseil, seulement ce que les photos montrent, un pic sur une focale
+fixe ou en butée de zoom n'est pas un choix libre, et plus les mots-clés sont renseignés, plus les contextes ont de sens.
+Une ligne en gras dit sur combien de prises de vue les contextes reposent. La fenêtre ne calcule rien.
 
 ## Contextes depuis les mots-clés
 

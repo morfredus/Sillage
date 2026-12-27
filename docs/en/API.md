@@ -77,6 +77,7 @@ comes back is the same, and selects the same photos.
 | `profile` | `query` | the practice of the photographer, see below |
 | `profile_changes` | `query_a`, `query_b` | `changes`: what moved in the practice from `query_a` to `query_b`, see below |
 | `profile_by_context` | `query` | the profile of the selection and one per context, with what sets each apart from the rest, see below |
+| `gear` | `query` | what each lens is used for, see below |
 | `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`), `groups` (`group`, `fields`, `complete`, `empty`) and `keyword_rules` (see below) |
 | `places` | `query`, optional `step` (degrees, default 0.1) | `step`, `total`, `located` (photos with a known position), `cells` of `{lat_index, lon_index, photos}`, most photos first; a cell is the grid square whose south-west corner is `index * step` |
 | `drift` | `query` | `years` (ascending) of `{year, photos, average_rating, edited_rate, rejected_rate, keyword_known}` (each rate or average with `value`, `known`, `total`) and `keywords`: the ten most used, each with `photos` and `per_year` aligned with `years` |
@@ -155,6 +156,16 @@ empty when nothing moved enough, or when a side has too few shots. Every other n
 The engine never names a temperament: it reports what the metadata shows and leaves the reading to the person. The
 exposure mode, the picture style and the compensation come from the shooting data of the files; a catalog indexed
 before they were asked must be indexed again in full to fill them.
+
+### Gear
+
+`gear` (`Engine::gear` in C++, `sillage-cli gear`) returns `photos`, `shots`, `shots_with_lens`, `shots_with_context` (of
+the shots with a lens) and `lenses`, most shots first. Shots are counted as in `profile`. Each lens has `lens`, `shots`,
+`zoom`, `first_year`, `last_year`, `last_month`, `shortest`, `longest` and `most_used` (real focal lengths, whole
+millimetres), `at_shortest` and `at_longest` (share of the shots at exactly those two, zooms only, `value` null under 30
+shots), `average_rating`, `edited_rate`, `rejected_rate`, `crop_known`, `cropped`, `with_context` and `contexts`, each
+`{context, shots, context_shots}`: `context_shots` counts the shots of that context over every lens. Nothing here is
+advice, and only lenses seen in the photos appear.
 
 ### Profile by context
 

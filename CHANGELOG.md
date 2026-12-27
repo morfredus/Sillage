@@ -5,6 +5,15 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.24.0-beta.1] - 2026-12-27
+
+A look at what each lens is used for.
+
+### Added
+
+- A **Gear** tab (Ctrl+8): for each lens, its shots, the last month it was used, its focal lengths, the share of shots at the two ends of a zoom, the edited and rated shots, the crops, and the contexts it serves. It reports and does not advise: it is about lenses only, a camera body being a matter of feel, and the contexts are only as good as the keywords of the photos.
+- In the engine, the operation `gear` (`Engine::gear`, `sillage-cli gear`).
+
 ## [0.23.0-beta.1] - 2026-12-27
 
 Contexts in the main window, and filters that no longer lose shots.
