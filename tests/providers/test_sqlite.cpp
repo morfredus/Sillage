@@ -43,10 +43,10 @@ int main() {
                             std::to_string(id) + "," + std::to_string(folder) + ",'/photos/a/" + name + "','/photos/a','" + name + "',1000,5," + tail + ",'" + state + "'," + exif + ")", &err);
         };
         CHECK(file(1, 1, "DSC_0001.NEF", "present", "'2024-06-15 14:23:01','X-T5','XF35',35.0,400,48.85,2.35"));
-        CHECK(file(2, 1, "DSC_0002.NEF", "present", "NULL,NULL,NULL,NULL,NULL,NULL,NULL"));          // nothing known
+        CHECK(file(2, 1, "DSC_0002.NEF", "present", "NULL,NULL,NULL,NULL,NULL,0.0,0.0"));                // nothing known, GPS without a fix
         CHECK(file(3, 1, "DSC_0003.NEF", "missing", "'2024-06-16 10:00:00','X-T5','XF35',35.0,400,NULL,NULL"));   // gone: left out
         CHECK(file(4, 2, "DSC_0004.NEF", "present", "'2024-06-17 10:00:00','X-T5','XF35',35.0,400,NULL,NULL"));  // folder excluded
-        CHECK(file(5, 1, "DSC_0005.NEF", "present", "'not a date','X-T5','XF35',35.0,400,NULL,NULL"));          // unusable date
+        CHECK(file(5, 1, "DSC_0005.NEF", "present", "'not a date','X-T5','XF35',35.0,400,0.0,0.0"));            // unusable date, GPS without a fix
         // library of file 1: one version, labels and keywords known; sidecar position fills nothing (EXIF wins)
         CHECK(db->exec("INSERT INTO library_files (file_id, fingerprint, versions, main_source, gps_latitude, gps_longitude, gps_source) VALUES "
                        "(1,'x',2,'darktable',10.0,20.0,'darktable'), (2,'x',1,'xmp',11.0,21.0,'xmp')", &err));
@@ -96,6 +96,7 @@ int main() {
         CHECK(d.colorLabels.state(absentRow) == State::Absent);
         CHECK(d.latitude.known(absentRow) && d.latitude.value(absentRow) == 11.0);   // no EXIF position: the sidecar's fills in
         CHECK_EQ(d.gpsSource.text(absentRow), std::string("xmp"));
+        CHECK(d.latitude.state(badRow) == State::Absent);               // 0, 0 and no sidecar: no position
         CHECK_EQ(d.folderLabels.at(1), std::string("Album A"));
         CHECK_EQ(d.folderLabels.at(2), std::string("/photos/b"));          // no label: the path
 
