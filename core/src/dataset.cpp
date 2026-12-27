@@ -99,8 +99,10 @@ void DatasetBuilder::add(const Photo& p) {
     d.aperture.push(positive(p.aperture));
     d.iso.push(positive(p.iso));
     d.shutterSpeedS.push(positive(p.shutterSpeedS));
-    d.latitude.push(p.latitude);
-    d.longitude.push(p.longitude);
+    // 0, 0 is what a camera or a program writes with no GPS fix: no position, not a place off Africa.
+    const bool noFix = p.latitude.isKnown() && p.longitude.isKnown() && p.latitude.value == 0 && p.longitude.value == 0;
+    d.latitude.push(noFix ? Value<double>::absent() : p.latitude);
+    d.longitude.push(noFix ? Value<double>::absent() : p.longitude);
     d.folderId.push(p.folderId);
     // A catalog or an XMP file writes 0 for "not rated": that is no rating at all, so it is absent here and never
     // counts as a rating of zero in an average or a distribution.

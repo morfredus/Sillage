@@ -226,7 +226,7 @@ LibraryResult mergeReads(const std::vector<ProviderRead>& reads, const std::vect
                 }
             }
             // Position: the first provider that has one (never the image's own EXIF: the caller keeps it).
-            if (n == 0 && !out.latitude && r.latitude && r.longitude) {
+            if (n == 0 && !out.latitude && r.latitude && r.longitude && (*r.latitude != 0 || *r.longitude != 0)) {
                 out.latitude = r.latitude;
                 out.longitude = r.longitude;
                 out.gpsSource = r.source;
@@ -363,7 +363,7 @@ void applyLibrary(Photo& p, const LibraryResult& r) {
     }
 
     // Position: the image's own EXIF wins; a sidecar only fills a gap.
-    if (p.latitude.isKnown() && p.longitude.isKnown()) {
+    if (p.latitude.isKnown() && p.longitude.isKnown() && (p.latitude.value != 0 || p.longitude.value != 0)) {
         if (!p.gpsSource.isKnown()) p.gpsSource = Value<std::string>::known("file");
     } else if (r.latitude && r.longitude) {
         p.latitude = Value<double>::known(*r.latitude);

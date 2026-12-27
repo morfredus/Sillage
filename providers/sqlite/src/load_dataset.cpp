@@ -274,13 +274,17 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
                "(SELECT MAX(rating) FROM library_versions WHERE file_id = f.id), pv.picked"
         // The crop of the main version (schema 10): shares, or pixels of the processed image (the frame comes from the raw tags of the file).
         + std::string(version >= 10 ? ", pv.crop_w, pv.crop_h, pv.crop_pixels" : ", NULL, NULL, NULL");
-    // Position: the file's own EXIF is authoritative, a sidecar's only fills a gap.
+    // Position: the file's own EXIF is authoritative, a sidecar's only fills a gap. 0, 0 is no position (no GPS fix), so it fills nothing.
     const int gpsBase = library ? 29 : 15;
-    if (options.gps)
+    if (options.gps) {
+        const std::string own = "(f.latitude <> 0 OR f.longitude <> 0)";
+        const std::string side = "(lf.gps_latitude <> 0 OR lf.gps_longitude <> 0)";
+        const std::string lat = "CASE WHEN " + own + " THEN f.latitude END", lon = "CASE WHEN " + own + " THEN f.longitude END";
         sql += version >= 7
-            ? ", COALESCE(f.latitude, lf.gps_latitude), COALESCE(f.longitude, lf.gps_longitude), "
-              "CASE WHEN f.latitude IS NOT NULL AND f.longitude IS NOT NULL THEN 'file' ELSE lf.gps_source END"
-            : ", f.latitude, f.longitude, CASE WHEN f.latitude IS NOT NULL AND f.longitude IS NOT NULL THEN 'file' END";
+            ? ", COALESCE(" + lat + ", CASE WHEN " + side + " THEN lf.gps_latitude END), COALESCE(" + lon + ", CASE WHEN " + side +
+              " THEN lf.gps_longitude END), CASE WHEN " + own + " THEN 'file' WHEN " + side + " THEN lf.gps_source END"
+            : ", " + lat + ", " + lon + ", CASE WHEN " + own + " THEN 'file' END";
+    }
     // The make of each camera model: a model is of one make, so the make the photos of that model carry (the most frequent one,
     // when files disagree) is given to every photo of the model, including the exports that lost it. Keyed by the model as the
     // engine names it, so "NIKON D700" and "D700" meet.

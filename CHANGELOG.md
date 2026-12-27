@@ -5,6 +5,23 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.24.1-beta.1] - 2026-12-27
+
+A GPS position of 0, 0 is no longer a place.
+
+### Fixed
+
+- A GPS position of 0, 0 (tags written with no fix) was read as a real place off Africa. The photo now has no position, and a sidecar's real one can fill the gap (#29). No new reading of the photos is needed.
+
+
+## [0.24.1-test.1] - 2026-12-27
+
+Local test build.
+
+### Fixed
+
+- A GPS position of 0, 0 (tags written with no fix) is no longer read as a real place off Africa: the photo has no position, and a sidecar's real one can fill the gap.
+
 ## [0.24.0-beta.1] - 2026-12-27
 
 A look at what each lens is used for.
