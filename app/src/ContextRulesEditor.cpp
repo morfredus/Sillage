@@ -202,6 +202,19 @@ void ContextRulesEditor::ruleRenamed(QListWidgetItem* item) {
     refreshResult();
 }
 
+void ContextRulesEditor::setRules(const ContextRules& rules) {
+    rules_ = rules;
+    priority_->setCurrentIndex(rules_.keywordsFirst ? 0 : 1);
+    preview_.setContextRules(rules_);
+    fillRules(rules_.rules.empty() ? -1 : 0);
+}
+
+void ContextRulesEditor::setCatalog(const Engine& engine) {
+    preview_.load(engine.dataset());
+    preview_.setContextRules(rules_);
+    selectRule(list_->currentRow());
+}
+
 bool ContextRulesEditor::exportFile(const QString& path) const {
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) return false;
@@ -221,10 +234,7 @@ bool ContextRulesEditor::importFile(const QString& path, QString* error) {
         if (error) *error = fromStd(why);
         return false;
     }
-    rules_ = read;
-    priority_->setCurrentIndex(rules_.keywordsFirst ? 0 : 1);
-    preview_.setContextRules(rules_);
-    fillRules(rules_.rules.empty() ? -1 : 0);
+    setRules(read);
     return true;
 }
 

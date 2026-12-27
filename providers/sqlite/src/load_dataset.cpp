@@ -185,6 +185,7 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
     // twin is "raw" or "jpeg". Other formats say nothing.
     std::unordered_map<std::int64_t, std::string> fileKinds;
     std::unordered_map<std::int64_t, std::int64_t> jpegTwinOf;  // a RAW of a pair -> the id of its JPEG
+    std::unordered_map<std::int64_t, std::int64_t> shotOfFile;  // the files of one shot -> the id of its main file
     {
         struct Item {
             std::int64_t id;
@@ -212,7 +213,11 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             std::int64_t twin = 0;
             for (const Item& it : entry.second)
                 if (it.type == "jpeg") { twin = it.id; break; }
+            std::int64_t raw = 0;
+            for (const Item& it : entry.second)
+                if (it.type == "raw") { raw = it.id; break; }
             for (const Item& it : entry.second) {
+                if (raw != 0 && twin != 0 && (it.id == raw || it.type == "jpeg")) shotOfFile[it.id] = raw;
                 if (it.type == "raw" && twin != 0) jpegTwinOf[it.id] = twin;
                 if (it.type == "raw") fileKinds[it.id] = hasJpeg ? "raw+jpeg" : "raw";
                 else if (it.type == "jpeg") fileKinds[it.id] = hasRaw ? "jpeg_of_pair" : "jpeg";
@@ -242,6 +247,8 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
                     {Bind(s.directory), Bind(s.history.original), Bind(s.id)});
             if (!oq.ok() || !oq.next()) continue;  // the original is not in the library: this file is a photo of its own
             fileKinds[s.id] = "derived";
+            const auto main = shotOfFile.emplace(oq.integer(0), oq.integer(0)).first->second;  // the original's shot
+            shotOfFile[s.id] = main;
             if (!s.history.crop || !s.history.size) continue;
             const std::optional<std::pair<double, double>> frame = frameSize(oq.isNull(1) ? std::string() : oq.text(1));
             if (!frame) continue;
@@ -419,6 +426,8 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         applyShootingExtras(p, q.isNull(rawIdx) ? std::string() : q.text(rawIdx));
         const auto kind = fileKinds.find(q.integer(14));
         if (kind != fileKinds.end()) p.fileKind = Value<std::string>::known(kind->second);
+        const auto shot = shotOfFile.find(q.integer(14));
+        if (shot != shotOfFile.end()) p.shot = Value<std::int32_t>::known(static_cast<std::int32_t>(shot->second));
         p.context = q.str(12);
         p.subject = q.str(13);
         if (library) {
@@ -487,10 +496,16 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
             // Labels and keywords are known only when the main version's provider carries them: an empty
             // list is a known "none", not an unknown.
             if (q.integer(21) != 0) p.colorLabels = Value<std::vector<std::string>>::known(labelNames(static_cast<int>(q.integer(20))));
-            if (q.integer(22) != 0) {
-                const auto it = keywords.find(q.integer(14));
-                p.keywords = Value<std::vector<std::string>>::known(it == keywords.end() ? std::vector<std::string>() : it->second);
-            }
+            const auto own = keywords.find(q.integer(14));
+            std::vector<std::string> words = own == keywords.end() ? std::vector<std::string>() : own->second;
+            // A RAW also carries the keywords of its JPEG twin: the profile and the contexts count the pair once, on the RAW, and
+            // keywords are often put on the JPEGs alone.
+            const auto twin = jpegTwinOf.find(q.integer(14));
+            const auto theirs = twin == jpegTwinOf.end() ? keywords.end() : keywords.find(twin->second);
+            if (theirs != keywords.end())
+                for (const std::string& w : theirs->second)
+                    if (std::find(words.begin(), words.end(), w) == words.end()) words.push_back(w);
+            if (q.integer(22) != 0 || !words.empty()) p.keywords = Value<std::vector<std::string>>::known(std::move(words));
         }
         if (options.gps) {
             p.latitude = q.dbl(gpsBase);

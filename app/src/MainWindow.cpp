@@ -30,6 +30,8 @@
 
 #include "AboutDialog.h"
 #include "CatalogLocation.h"
+#include <QPushButton>
+
 #include "ContextRulesEditor.h"
 #include "ComparisonView.h"
 #include "CountsView.h"
@@ -69,7 +71,20 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     tabs_->addTab(profile_, QString());
     tabs_->addTab(quality_, QString());
     tabs_->addTab(files_, QString());
-    tabs_->addTab(comparison_, QString());  // last: the only tab without the filters panel
+    tabs_->addTab(comparison_, QString());
+    // The contexts from keywords, the same editor as the page of the settings. Last, with the comparison: no filters panel there.
+    contextsTab_ = new QWidget;
+    rules_ = new ContextRulesEditor(&engine_, engine_.contextRules());
+    applyRules_ = new QPushButton;
+    auto* rulesLayout = new QVBoxLayout(contextsTab_);
+    rulesLayout->addWidget(rules_, 1);
+    rulesLayout->addWidget(applyRules_, 0, Qt::AlignRight);
+    tabs_->addTab(contextsTab_, QString());
+    connect(applyRules_, &QPushButton::clicked, this, [this] {
+        if (!rules_->validate()) return;
+        saveContextRules(rules_->rules());
+        applyContextRules(rules_->rules());
+    });
 
     auto* split = new QSplitter;
     split->addWidget(filters_);
@@ -157,7 +172,7 @@ void MainWindow::buildMenus() {
     // The tabs by number, the panel of filters on and off, and a way back to every photo.
     viewMenu_ = menuBar()->addMenu(QString());
     auto* tabGroup = new QActionGroup(this);
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 7; ++i) {
         tabActions_[i] = viewMenu_->addAction(QString(), QKeySequence(Qt::CTRL | static_cast<Qt::Key>(Qt::Key_1 + i)), this, [this, i] { tabs_->setCurrentIndex(i); });
         tabActions_[i]->setCheckable(true);
         tabGroup->addAction(tabActions_[i]);
@@ -236,6 +251,7 @@ void MainWindow::retranslate() {
     tabActions_[3]->setText(tr("&Data quality"));
     tabActions_[4]->setText(tr("Fil&es"));
     tabActions_[5]->setText(tr("Co&mparison"));
+    tabActions_[6]->setText(tr("Con&texts"));
     filtersAction_->setText(tr("&Filters panel"));
     resetFiltersAction_->setText(tr("Reset the f&ilters"));
     savedFiltersMenu_->setTitle(tr("Sa&ved filters"));
@@ -250,6 +266,8 @@ void MainWindow::retranslate() {
     tabs_->setTabText(0, tr("Counts"));
     tabs_->setTabText(1, tr("Cross table"));
     tabs_->setTabText(2, tr("Profile"));
+    tabs_->setTabText(tabs_->indexOf(contextsTab_), tr("Contexts"));
+    applyRules_->setText(tr("Apply"));
     tabs_->setTabText(3, tr("Data quality"));
     tabs_->setTabText(4, tr("Files"));
     tabs_->setTabText(5, tr("Comparison"));
@@ -373,7 +391,7 @@ void MainWindow::updateEnabled() {
     contextsAction_->setEnabled(open);
     showFolderAction_->setEnabled(open);
     // The profile is a page of figures and sentences, not a table: nothing to export there.
-    exportAction_->setEnabled(open && tabs_->currentWidget() != profile_);
+    exportAction_->setEnabled(open && tabs_->currentWidget() != profile_ && tabs_->currentWidget() != contextsTab_);
     exportPdfAction_->setEnabled(open && tabs_->currentWidget() == profile_);
     resetFiltersAction_->setEnabled(open);
     savedFiltersMenu_->setEnabled(open);
@@ -383,11 +401,11 @@ void MainWindow::updateEnabled() {
 // other tabs would mislead there.
 void MainWindow::updateView() {
     const int tab = tabs_->currentIndex();
-    const bool onComparison = tab == tabs_->indexOf(comparison_);
-    if (tab >= 0 && tab < 6) tabActions_[tab]->setChecked(true);
+    const bool noFilters = tab == tabs_->indexOf(comparison_) || tab == tabs_->indexOf(contextsTab_);
+    if (tab >= 0 && tab < 7) tabActions_[tab]->setChecked(true);
     updateEnabled();
-    filtersAction_->setEnabled(!onComparison);
-    filters_->setVisible(!onComparison && filtersAction_->isChecked());
+    filtersAction_->setEnabled(!noFilters);
+    filters_->setVisible(!noFilters && filtersAction_->isChecked());
 }
 
 // The table of the tab shown, as a file a spreadsheet opens.
@@ -470,7 +488,12 @@ void MainWindow::openPreferences(bool contexts) {
     if (contexts) dialog.showContexts();
     connect(&dialog, &PreferencesDialog::checkNowRequested, this, [this] { checkUpdates(true); });
     if (dialog.exec() != QDialog::Accepted || !dialog.contextRulesChanged()) return;
-    engine_.setContextRules(dialog.contextRules());
+    rules_->setRules(dialog.contextRules());
+    applyContextRules(dialog.contextRules());
+}
+
+void MainWindow::applyContextRules(const ContextRules& rules) {
+    engine_.setContextRules(rules);
     filters_->setEngine(&engine_);
     comparison_->show(&engine_);
     refresh();
@@ -542,6 +565,7 @@ bool MainWindow::openCatalog(const QString& path) {
     engine_.load(loaded.dataset);
     setCameraMakes(*loaded.dataset);
     catalog_ = path;
+    rules_->setCatalog(engine_);  // its keywords are the ones offered; the rules being written stay
     QSettings().setValue(QStringLiteral("lastCatalog"), path);
     rememberCatalog(path);
     updateEnabled();

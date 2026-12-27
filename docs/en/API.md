@@ -96,8 +96,8 @@ Measures: `count`, `median_focal_length`, `median_aperture`, `median_iso`, `medi
 ### Profile
 
 `profile` describes a practice from the metadata of the selected photos, in one pass and with the same counting as
-every other operation. A RAW and its JPEG twin (`file_kind` `jpeg_of_pair`), like a copy digiKam saved from another file (`derived`), are one shot: the copy is left out of
-every number, `photos` is the size of the selection and `shots` what is left. Every statistic comes with the photos it
+every other operation. A RAW and its JPEG twin (`file_kind` `jpeg_of_pair`), like a copy digiKam saved from another file (`derived`), are one shot, counted once (when the filters keep only the copy, it stands for the shot),
+ `photos` is the size of the selection and `shots` what is left. Every statistic comes with the photos it
 stands on (`known`, `total`); a value nobody has is `null`, never 0.
 
 - **Development**: `developed_rate`, `edited_rate`, `rejected_rate`, `picked_rate`, `average_rating`.

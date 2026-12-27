@@ -5,6 +5,31 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.23.0-beta.1] - 2026-12-27
+
+Contexts in the main window, and filters that no longer lose shots.
+
+### Added
+
+- A **Contexts** tab, last in the main window (Ctrl+7): the same rules editor as in the settings, applied with **Apply**.
+
+### Fixed
+
+- A RAW now carries the keywords of its JPEG twin. When keywords were on the JPEGs only, a context made from them gave files but no shot, and the profile stayed empty.
+- The profile lost the shots of which the filters kept only the JPEG of a RAW (file type, label...) or a copy saved by digiKam. That file now stands for the shot.
+
+## [0.23.0-test.1] - 2026-12-27
+
+Local test build.
+
+### Added
+
+- A **Contexts** tab, last in the main window (Ctrl+7): the same rules editor as in the settings, applied with **Apply**.
+
+### Fixed
+
+- A RAW now carries the keywords of its JPEG twin. When keywords were on the JPEGs only, a context made from them gave files but no shot, and the profile stayed empty.
+
 ## [0.22.0-beta.1] - 2026-12-23
 
 First release of the 0.22.0 series; it gathers the local test builds below.

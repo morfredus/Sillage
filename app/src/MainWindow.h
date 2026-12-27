@@ -12,12 +12,14 @@ class QActionGroup;
 class QCloseEvent;
 class QLabel;
 class QMenu;
+class QPushButton;
 class QTabWidget;
 class QToolButton;
 
 namespace sillage::app {
 
 class ComparisonView;
+class ContextRulesEditor;
 class CountsView;
 class FilesView;
 class FilterPanel;
@@ -64,6 +66,7 @@ private:
     void preferences();
     void contextRules();
     void openPreferences(bool contexts);
+    void applyContextRules(const ContextRules& rules);
     void checkUpdates(bool manual);
     void updateRecentMenu();
     QIcon exitIcon() const;
@@ -81,6 +84,9 @@ private:
     ProfileView* profile_ = nullptr;
     QualityView* quality_ = nullptr;
     ComparisonView* comparison_ = nullptr;
+    QWidget* contextsTab_ = nullptr;
+    ContextRulesEditor* rules_ = nullptr;
+    QPushButton* applyRules_ = nullptr;
     FilesView* files_ = nullptr;
     IndexStrip* strip_ = nullptr;
     QLabel* selection_ = nullptr;
@@ -96,7 +102,7 @@ private:
     QAction* updateIndexAction_ = nullptr;
     QAction* reindexAction_ = nullptr;
     QAction* indexAction_ = nullptr;
-    QAction* tabActions_[6] = {};
+    QAction* tabActions_[7] = {};
     QAction* filtersAction_ = nullptr;
     QAction* resetFiltersAction_ = nullptr;
     QMenu* savedFiltersMenu_ = nullptr;

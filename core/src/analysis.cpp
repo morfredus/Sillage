@@ -357,6 +357,20 @@ Selection select(const Dataset& data, const Filter& filter) {
     return out;
 }
 
+Selection shotsOf(const Dataset& data, const Selection& selection) {
+    const auto twin = [&data](std::uint32_t i) {
+        return data.fileKind.known(i) && (data.fileKind.text(i) == "jpeg_of_pair" || data.fileKind.text(i) == "derived");
+    };
+    std::set<std::int32_t> counted;  // the shots whose main file is in the selection, then those a twin stands for
+    for (const std::uint32_t i : selection)
+        if (!twin(i) && data.shot.known(i)) counted.insert(data.shot.value(i));
+    Selection out;
+    out.reserve(selection.size());
+    for (const std::uint32_t i : selection)
+        if (!twin(i) || (data.shot.known(i) && counted.insert(data.shot.value(i)).second)) out.push_back(i);
+    return out;
+}
+
 Counts countBy(const Dataset& data, const Selection& selection, Dim dim) {
     const DimView view(data, dim);
     Counts result;
@@ -1079,12 +1093,7 @@ void fillObservations(const Dataset& d, const Selection& shots, Profile& p) {
 Profile profile(const Dataset& data, const Selection& sel) {
     Profile p;
     p.photos = sel.size();
-    Selection shots;
-    shots.reserve(sel.size());
-    for (const std::uint32_t i : sel) {
-        const bool twin = data.fileKind.known(i) && (data.fileKind.text(i) == "jpeg_of_pair" || data.fileKind.text(i) == "derived");
-        if (!twin) shots.push_back(i);
-    }
+    const Selection shots = shotsOf(data, sel);
     p.shots = shots.size();
     p.edited = measure(data, shots, Measure::EditedRate);
     p.rejected = measure(data, shots, Measure::RejectedRate);

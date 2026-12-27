@@ -84,7 +84,7 @@ quand aucun n'est ouvert.
   nomme) en haut à droite de la barre de menus, dans le style des autres programmes de la famille.
 - **Indexation** : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I),
   Dossiers surveillés.
-- **Affichage** : les six onglets (Ctrl+1 à Ctrl+6, l'entrée de l'onglet affiché est cochée), Panneau des filtres
+- **Affichage** : les sept onglets (Ctrl+1 à Ctrl+7, l'entrée de l'onglet affiché est cochée), Panneau des filtres
   (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
   Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).
 - **Réglages** : Préférences (Ctrl+,), et Contextes depuis les mots-clés (la même fenêtre, ouverte sur son onglet Contextes ; un catalogue doit être ouvert).

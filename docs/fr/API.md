@@ -93,7 +93,7 @@ Mesures : `count`, `median_focal_length`, `median_aperture`, `median_iso`, `medi
 
 `profile` décrit une pratique à partir des métadonnées des photos retenues, en un seul passage et avec le même
 comptage que toute autre opération. Un RAW et son JPEG jumeau (`file_kind` `jpeg_of_pair`), comme une copie enregistrée par digiKam à partir d'un autre fichier (`derived`), sont une seule prise de
-vue : la copie est écartée de tous les chiffres, `photos` est la taille de la sélection et `shots` ce qui reste. Chaque
+vue, comptée une fois (quand les filtres ne gardent que la copie, c'est elle qui la représente) ; `photos` est la taille de la sélection et `shots` ce qui reste. Chaque
 statistique donne les photos sur lesquelles elle repose (`known`, `total`) ; une valeur que personne n'a est `null`,
 jamais 0.
 

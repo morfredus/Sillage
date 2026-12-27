@@ -116,6 +116,9 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
         QDir().mkpath(dir);
         setCatalogDirectory(QStringLiteral("C:/Users/me/Documents/sillage/catalog"));
 
+        const bool french = language.code == QLatin1String("fr");
+        ContextRules rules;  // what a person could write for the keywords of the catalog the pictures are taken on
+        rules.rules = {{french ? "Rue" : "Street", {"street", "night"}}, {french ? "Voyage" : "Travel", {"travel", "landscape"}}};
         {
             MainWindow window;
             window.resize(1100, 650);
@@ -138,6 +141,12 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
             for (int i = 0; tabs && i < tabs->count() && i < 6; ++i) {
                 tabs->setCurrentIndex(i);
                 save(window, QDir(dir).filePath(QStringLiteral("%1.png").arg(QLatin1String(names[i]))), written);
+            }
+            // The Contexts tab, last: the same editor as in the settings, shown with the example rules (not applied).
+            if (auto* editor = window.findChild<ContextRulesEditor*>(); editor && tabs && tabs->count() > 6) {
+                editor->setRules(rules);
+                tabs->setCurrentIndex(6);
+                save(window, QDir(dir).filePath(QStringLiteral("contexts-tab.png")), written);
             }
             // The profile with the two periods compared: the box at the top ticked.
             if (tabs && tabs->count() > 2) {
@@ -208,9 +217,6 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
         }
         {
             // The rules screen, with the rules a person could write for the keywords of the made-up catalog, and its list of keywords open.
-            const bool french = language.code == QLatin1String("fr");
-            ContextRules rules;
-            rules.rules = {{french ? "Rue" : "Street", {"street", "night"}}, {french ? "Voyage" : "Travel", {"travel", "landscape"}}};
             Engine engine;
             std::string error;
             if (auto db = Database::open(catalog.toStdString(), Database::Mode::ReadOnly, &error)) {
