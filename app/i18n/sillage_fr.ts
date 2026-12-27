@@ -271,6 +271,14 @@
         <source>Files</source>
         <translation>Fichiers</translation>
     </message>
+    <message>
+        <source>&amp;Gear</source>
+        <translation>&amp;Matériel</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation>Matériel</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::PreferencesDialog</name>
@@ -2200,6 +2208,109 @@ Son disque ou son partage réseau n'est peut-être pas connecté, ou il a été 
     <message>
         <source>Profile, %1: %2 shots (a RAW and its JPEG count as one, the RAW is listed).</source>
         <translation>Profil, %1 : %2 prises de vue (un RAW et son JPEG comptent pour une, le RAW est listé).</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::GearView</name>
+    <message>
+        <source>Lens</source>
+        <translation>Objectif</translation>
+    </message>
+    <message>
+        <source>Shots</source>
+        <translation>Prises de vue</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Dernière utilisation</translation>
+    </message>
+    <message>
+        <source>Focal lengths (mm)</source>
+        <translation>Focales (mm)</translation>
+    </message>
+    <message>
+        <source>Most used</source>
+        <translation>La plus utilisée</translation>
+    </message>
+    <message>
+        <source>At shortest</source>
+        <translation>En butée courte</translation>
+    </message>
+    <message>
+        <source>At longest</source>
+        <translation>En butée longue</translation>
+    </message>
+    <message>
+        <source>Edited</source>
+        <translation>Retouchées</translation>
+    </message>
+    <message>
+        <source>Rating</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Cropped</source>
+        <translation>Recadrées</translation>
+    </message>
+    <message>
+        <source>Contexts</source>
+        <translation>Contextes</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Lenses only.&lt;/b&gt; Choosing a camera body is a matter of feel (brand, ergonomics, grip, viewfinder...), which no photo records.</source>
+        <translation>&lt;b&gt;Les objectifs seulement.&lt;/b&gt; Le choix d&apos;un boîtier reste une affaire de ressenti (marque, ergonomie, prise en main, viseur...), qu&apos;aucune photo n&apos;enregistre.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;No advice.&lt;/b&gt; These figures describe past photos. They do not say what to buy, sell or keep: a lens used rarely may be the one that makes the photos that matter most.</source>
+        <translation>&lt;b&gt;Aucune recommandation.&lt;/b&gt; Ces chiffres décrivent des photos passées. Ils ne disent ni quoi acheter, ni quoi vendre, ni quoi garder : un objectif peu utilisé peut être celui qui fait les photos les plus importantes.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Only what the photos show.&lt;/b&gt; A lens that was never used is not listed, and nothing says why a lens stayed at home.</source>
+        <translation>&lt;b&gt;Seulement ce que les photos montrent.&lt;/b&gt; Un objectif jamais utilisé n&apos;apparaît pas, et rien ne dit pourquoi un objectif est resté à la maison.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;A peak is not always a choice.&lt;/b&gt; A prime lens imposes its focal length, and so do the two ends of a zoom. Many shots at the longest end may mean a wish to reach further, or simply a liking for that focal length: the figures cannot tell.</source>
+        <translation>&lt;b&gt;Un pic n&apos;est pas toujours un choix.&lt;/b&gt; Une focale fixe impose sa focale, et les deux butées d&apos;un zoom aussi. Beaucoup de vues en butée longue peuvent dire une envie d&apos;aller plus loin, ou simplement le goût de cette focale : les chiffres ne permettent pas de trancher.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Keywords make the difference.&lt;/b&gt; Contexts say what a lens is used for. They come from the keywords of the photos (or from folder context files). The more keywords are filled in, the more this page means; without them, it only counts.</source>
+        <translation>&lt;b&gt;Les mots-clés font la différence.&lt;/b&gt; Les contextes disent à quoi sert un objectif. Ils viennent des mots-clés des photos (ou des fichiers de contexte des dossiers). Plus les mots-clés sont renseignés, plus cette page est pertinente ; sans eux, elle se contente de compter.</translation>
+    </message>
+    <message>
+        <source>Open a catalog (File, Open catalog) to start.</source>
+        <translation>Ouvrir un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
+    </message>
+    <message>
+        <source>No shot of the selection names its lens.</source>
+        <translation>Aucune prise de vue de la sélection ne nomme son objectif.</translation>
+    </message>
+    <message>
+        <source>No shot has a context yet, so nothing here says what a lens is used for. Add keywords to the photos, then define contexts in the Contexts tab.</source>
+        <translation>Aucune prise de vue n&apos;a encore de contexte : rien ici ne dit à quoi sert un objectif. Ajouter des mots-clés aux photos, puis définir des contextes dans l&apos;onglet Contextes.</translation>
+    </message>
+    <message>
+        <source>Contexts are known for %1 of the %2 shots that name their lens (%3). The context column speaks of those only.</source>
+        <translation>Les contextes sont connus pour %1 des %2 prises de vue qui nomment leur objectif (%3). La colonne Contextes ne parle que de celles-là.</translation>
+    </message>
+    <message>
+        <source>%1 (%2 rated)</source>
+        <translation>%1 (%2 notées)</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3</source>
+        <translation>%1 : %2 sur %3</translation>
+    </message>
+    <message>
+        <source>, and %1 more</source>
+        <translation>, et %1 autres</translation>
+    </message>
+    <message>
+        <source>A RAW, its JPEG twin and the copies saved by digiKam are one shot. &quot;At shortest&quot; and &quot;At longest&quot;: share of the shots of a zoom made at the shortest and longest focal length seen in the photos, from 30 shots. Edited, rating and crop are stated only where the sidecars say so. Contexts read &quot;Portrait: 12 of 40&quot;: 12 of the 40 portrait shots were made with this lens. Focal lengths are the real ones; a phone gathers several lenses under one name and can read as a zoom.</source>
+        <translation>Un RAW, son JPEG et les copies enregistrées par digiKam font une seule prise de vue. « En butée courte » et « En butée longue » : part des prises de vue d&apos;un zoom faites à la plus courte et à la plus longue focale vues dans les photos, à partir de 30 prises de vue. Retouche, note et recadrage ne sont donnés que là où les sidecars le disent. « Portrait : 12 sur 40 » : 12 des 40 prises de vue de portrait ont été faites avec cet objectif. Les focales sont les focales réelles ; un téléphone réunit plusieurs objectifs sous un seul nom et peut se lire comme un zoom.</translation>
     </message>
 </context>
 </TS>

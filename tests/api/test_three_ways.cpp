@@ -42,7 +42,8 @@ int main() {
         R"({"v":1,"id":"14","op":"quality"})",
         R"({"v":1,"id":"15","op":"context_rules"})",
         R"({"v":1,"id":"16","op":"set_context_rules","rules":{"priority":"both"}})",   // an error must also be identical
-        R"({"v":1,"id":"17","op":"profile_by_context"})"};
+        R"({"v":1,"id":"17","op":"profile_by_context"})",
+        R"({"v":1,"id":"18","op":"gear"})"};
 
     // 1. C++.
     sillage::Engine engine;

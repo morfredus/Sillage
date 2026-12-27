@@ -409,6 +409,40 @@ struct ProfilesByContext {
 
 ProfilesByContext profilesByContext(const Dataset& data, const Selection& selection);
 
+// Gear
+// What the metadata shows of each lens: how much and until when it was used, where in its range, how the photographer
+// treated what it gave, and in which contexts. It reports, it never advises: nothing here says to buy, sell or keep, and
+// it speaks of lenses only (a camera body is chosen by feel, which no photo records). Shots are counted as in the profile
+// (a raw, its jpeg twin and the copies digiKam saved are one), and only lenses seen in the photos appear.
+struct LensContext {
+    std::string context;
+    std::size_t shots = 0;         // of this lens in this context
+    std::size_t contextShots = 0;  // of this context, every lens: shots / contextShots says how much the context relies on the lens
+};
+struct LensReview {
+    std::string lens;
+    std::size_t shots = 0;
+    bool zoom = false;
+    int firstYear = 0, lastYear = 0;  // 0 when no shot has a known date
+    std::string lastMonth;            // "YYYY-MM" of the latest shot, empty without a known date
+    // Real focal lengths in whole millimetres, as engraved on the lens. Empty when none is known.
+    std::optional<double> shortest, longest, mostUsed;
+    // Zooms only, from 30 shots with a known focal length: the share made at exactly the shortest and at exactly the
+    // longest focal length seen. The lens imposes those two, so a peak there is not a free choice.
+    Stat atShortest, atLongest;
+    Stat rating, edited, rejected;
+    std::size_t cropKnown = 0, cropped = 0;  // as in `Profile`
+    std::size_t withContext = 0;             // shots of this lens that have a context
+    std::vector<LensContext> contexts;       // most shots first, equal counts in name order
+};
+struct Gear {
+    std::size_t photos = 0, shots = 0;
+    std::size_t shotsWithLens = 0;
+    std::size_t shotsWithContext = 0;  // of the shots with a lens: how far the contexts can be trusted to speak
+    std::vector<LensReview> lenses;    // most shots first, equal counts in name order
+};
+Gear gearOf(const Dataset& data, const Selection& selection);
+
 // Data quality
 // How much of each field a set of photos really has, told in the three states of a value: Known,
 // Absent (nobody gave it) and Unusable (given, but not readable). A statistic that uses a field

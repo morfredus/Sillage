@@ -148,6 +148,10 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                 tabs->setCurrentIndex(6);
                 save(window, QDir(dir).filePath(QStringLiteral("contexts-tab.png")), written);
             }
+            if (tabs && tabs->count() > 7) {
+                tabs->setCurrentIndex(7);
+                save(window, QDir(dir).filePath(QStringLiteral("gear.png")), written);
+            }
             // The profile with the two periods compared: the box at the top ticked.
             if (tabs && tabs->count() > 2) {
                 tabs->setCurrentIndex(2);

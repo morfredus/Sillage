@@ -106,6 +106,11 @@ Profile Engine::profile(const Filter& f) const {
     return sillage::profile(d, select(d, f));
 }
 
+Gear Engine::gear(const Filter& f) const {
+    const Dataset& d = data_ ? *data_ : emptyDataset();
+    return gearOf(d, select(d, f));
+}
+
 ProfilesByContext Engine::profilesByContext(const Filter& f) const {
     const Dataset& d = data_ ? *data_ : emptyDataset();
     return sillage::profilesByContext(d, select(d, f));

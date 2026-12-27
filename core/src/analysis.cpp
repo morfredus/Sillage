@@ -1090,6 +1090,79 @@ void fillObservations(const Dataset& d, const Selection& shots, Profile& p) {
 
 }  // namespace
 
+Gear gearOf(const Dataset& data, const Selection& sel) {
+    Gear g;
+    g.photos = sel.size();
+    const Selection shots = shotsOf(data, sel);
+    g.shots = shots.size();
+    std::map<int, Selection> perLens;
+    std::map<std::string, std::size_t> perContext;
+    for (const std::uint32_t i : shots) {
+        if (data.context.known(i)) ++perContext[data.context.text(i)];
+        if (!data.lens.known(i)) continue;
+        perLens[data.lens.code(i)].push_back(i);
+        ++g.shotsWithLens;
+        if (data.context.known(i)) ++g.shotsWithContext;
+    }
+    for (const auto& [code, own] : perLens) {
+        LensReview r;
+        r.lens = data.lens.dictionary()[static_cast<std::size_t>(code)];
+        r.shots = own.size();
+        std::map<long long, std::size_t> perMm;
+        std::map<std::string, std::size_t> contexts;
+        std::size_t focalKnown = 0;
+        std::optional<std::int64_t> latest;
+        for (const std::uint32_t i : own) {
+            if (data.lensKind.known(i) && data.lensKind.text(i) == "zoom") r.zoom = true;
+            if (data.focalLength.known(i) && data.focalLength.value(i) > 0) {
+                ++perMm[std::llround(data.focalLength.value(i))];
+                ++focalKnown;
+            }
+            if (data.year.known(i)) {
+                const int y = data.year.value(i);
+                r.firstYear = r.firstYear == 0 ? y : std::min(r.firstYear, y);
+                r.lastYear = std::max(r.lastYear, y);
+            }
+            if (data.takenAt.known(i)) latest = latest ? std::max(*latest, data.takenAt.value(i)) : data.takenAt.value(i);
+            if (data.cropShare.known(i)) {
+                ++r.cropKnown;
+                if (data.cropShare.value(i) < 1) ++r.cropped;
+            }
+            if (data.context.known(i)) {
+                ++contexts[data.context.text(i)];
+                ++r.withContext;
+            }
+        }
+        if (latest) {
+            const CivilTime t = civilFromLocalSeconds(*latest);
+            r.lastMonth = std::to_string(t.year) + (t.month < 10 ? "-0" : "-") + std::to_string(t.month);
+        }
+        r.atShortest.total = r.atLongest.total = own.size();
+        r.atShortest.known = r.atLongest.known = focalKnown;
+        if (!perMm.empty()) {
+            r.shortest = static_cast<double>(perMm.begin()->first);
+            r.longest = static_cast<double>(perMm.rbegin()->first);
+            r.mostUsed = static_cast<double>(std::max_element(perMm.begin(), perMm.end(), [](const auto& a, const auto& b) {
+                                                 return a.second < b.second;
+                                             })->first);
+            if (r.zoom && focalKnown >= kMinObserved) {
+                r.atShortest.value = ratio(perMm.begin()->second, focalKnown);
+                r.atLongest.value = ratio(perMm.rbegin()->second, focalKnown);
+            }
+        }
+        r.rating = measure(data, own, Measure::AverageRating);
+        r.edited = measure(data, own, Measure::EditedRate);
+        r.rejected = measure(data, own, Measure::RejectedRate);
+        for (const auto& [name, n] : contexts) r.contexts.push_back({name, n, perContext[name]});
+        std::stable_sort(r.contexts.begin(), r.contexts.end(), [](const LensContext& a, const LensContext& b) { return a.shots > b.shots; });
+        g.lenses.push_back(std::move(r));
+    }
+    std::stable_sort(g.lenses.begin(), g.lenses.end(), [](const LensReview& a, const LensReview& b) {
+        return a.shots != b.shots ? a.shots > b.shots : a.lens < b.lens;
+    });
+    return g;
+}
+
 Profile profile(const Dataset& data, const Selection& sel) {
     Profile p;
     p.photos = sel.size();

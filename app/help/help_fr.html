@@ -11,7 +11,7 @@
 <ul>
 <li><b>Fichier</b> : Nouveau catalogue (Ctrl+N), Ouvrir un catalogue (Ctrl+O), Ouvrir un catalogue récent, Exporter le tableau en CSV (Ctrl+E), Exporter le profil en PDF (Ctrl+Maj+E), Afficher le catalogue dans son dossier, Quitter (Ctrl+Q). Le bouton de sortie en haut à droite fait de même.</li>
 <li><b>Indexation</b> : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I), Dossiers surveillés. Les deux premiers sont aussi les boutons du bandeau du bas.</li>
-<li><b>Affichage</b> : les sept onglets (Ctrl+1 à Ctrl+7), le panneau de filtres affiché ou masqué (Ctrl+F, retenu pour le démarrage suivant), Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).</li>
+<li><b>Affichage</b> : les huit onglets (Ctrl+1 à Ctrl+8), le panneau de filtres affiché ou masqué (Ctrl+F, retenu pour le démarrage suivant), Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).</li>
 <li><b>Réglages</b> : Préférences (Ctrl+,), et Contextes depuis les mots-clés, qui ouvre la même fenêtre sur son onglet Contextes.</li>
 <li><b>Aide</b> : Aide (F1), Rechercher des mises à jour, À propos de Sillage.</li>
 </ul>
@@ -106,7 +106,7 @@
 <p><a href="zoom:img/fr/compare.png"><img src="img/fr/compare.png" width="560"></a></p>
 
 <h2 id="contexts"><a name="contexts"></a>Contextes depuis les mots-clés</h2>
-<p>Un contexte dit de quelle photographie relève une prise de vue : voyage, famille, rue, travail. Sillage le lit dans les mots-clés que les photos portent déjà, par des règles écrites une fois. C'est l'onglet <b>Contextes</b> des préférences ; <b>Réglages, Contextes depuis les mots-clés</b> l'ouvre directement (un catalogue doit être ouvert : les mots-clés proposés sont les siens). L'onglet <b>Contextes</b>, le dernier de la fenêtre principale, porte les mêmes règles : <b>Appliquer</b> les garde et met à jour tous les onglets. Un RAW porte les mots-clés de son JPEG.</p>
+<p>Un contexte dit de quelle photographie relève une prise de vue : voyage, famille, rue, travail. Sillage le lit dans les mots-clés que les photos portent déjà, par des règles écrites une fois. C'est l'onglet <b>Contextes</b> des préférences ; <b>Réglages, Contextes depuis les mots-clés</b> l'ouvre directement (un catalogue doit être ouvert : les mots-clés proposés sont les siens). L'onglet <b>Contextes</b> de la fenêtre principale porte les mêmes règles : <b>Appliquer</b> les garde et met à jour tous les onglets. Un RAW porte les mots-clés de son JPEG.</p>
 <p><a href="zoom:img/fr/contexts-tab.png"><img src="img/fr/contexts-tab.png" width="560"></a></p>
 <p><a href="zoom:img/fr/contexts.png"><img src="img/fr/contexts.png" width="560"></a></p>
 <ul>
@@ -121,6 +121,27 @@
 <li><b>Fichiers de dossier</b> : un dossier peut aussi porter son contexte (<i>.morfphoto.json</i>). Le choix en haut dit lequel passe en premier quand les deux donnent un contexte ; l'autre remplit les photos dont le premier ne dit rien.</li>
 </ul>
 <p>Les règles sont gardées dans les réglages du programme, pas dans le catalogue : elles valent pour tous les catalogues ouverts. <b>OK</b> de la fenêtre des préférences les applique d'un coup à tous les onglets et aux filtres ; <b>Annuler</b> ne garde rien.</p>
+
+<h2 id="gear"><a name="gear"></a>Matériel : à quoi servent les objectifs</h2>
+<p>L'onglet <b>Matériel</b> (Ctrl+8) montre, objectif par objectif, ce que les photos disent de son usage : une aide pour réfléchir avant un achat ou pour alléger son sac. Ce n'est pas un conseil d'achat.</p>
+<p><a href="zoom:img/fr/gear.png"><img src="img/fr/gear.png" width="560"></a></p>
+<p><b>À lire avant les chiffres.</b></p>
+<ul>
+<li><b>Les objectifs seulement.</b> Le choix d'un boîtier reste une affaire de ressenti : marque, ergonomie, prise en main, viseur, commandes, écran. Aucune photo ne l'enregistre, et ce sont souvent ces points qui décident.</li>
+<li><b>Aucune recommandation.</b> La page décrit des photos passées. Elle ne dit ni quoi acheter, ni quoi vendre, ni quoi garder. Un objectif qui sort dix fois par an peut être celui qui fait les photos auxquelles on tient le plus.</li>
+<li><b>Seulement ce que les photos montrent.</b> Un objectif jamais utilisé n'apparaît pas. Rien ne dit non plus pourquoi un objectif est resté à la maison (poids, météo, prêt, panne).</li>
+<li><b>Un pic n'est pas toujours un choix.</b> Une focale fixe impose sa focale, et les deux butées d'un zoom aussi. Beaucoup de vues à la focale la plus longue peuvent dire une envie d'aller plus loin, ou simplement le goût de cette focale : les chiffres ne permettent pas de trancher. Un téléphone réunit plusieurs objectifs fixes sous un seul nom et peut apparaître comme un zoom.</li>
+<li><b>Les mots-clés font la différence.</b> C'est le contexte qui dit à quoi sert un objectif : portrait, animaux, rue, voyage. Il vient des mots-clés des photos (ou des fichiers de contexte des dossiers). Plus les mots-clés sont renseignés, plus cette analyse est pertinente. Sans mots-clés, la page se contente de compter. Des mots-clés posés sur une partie seulement des photos donnent une image partielle : la ligne en gras, au-dessus du tableau, dit sur combien de prises de vue les contextes reposent.</li>
+</ul>
+<p><b>Les colonnes.</b></p>
+<ul>
+<li><b>Prises de vue</b> et <b>Dernière utilisation</b> (année-mois). Un RAW, son JPEG et les copies de digiKam font une seule prise de vue.</li>
+<li><b>Focales</b> (la plus courte et la plus longue vues dans les photos, en millimètres réels, comme gravés sur l'objectif) et <b>La plus utilisée</b>.</li>
+<li><b>En butée courte</b> et <b>En butée longue</b> : pour un zoom, la part des prises de vue faites exactement à ces deux focales, à partir de 30 prises de vue. Ces butées sont celles des photos : un zoom jamais poussé au bout montre la plus longue focale réellement atteinte.</li>
+<li><b>Retouchées</b>, <b>Note</b> et <b>Recadrées</b> : seulement là où les sidecars le disent. Un objectif peu utilisé dont les photos sont souvent retouchées ou bien notées mérite qu'on s'y arrête.</li>
+<li><b>Contextes</b> : « Portrait : 12 sur 40 » veut dire que 12 des 40 prises de vue de portrait ont été faites avec cet objectif. Survoler la case les liste toutes.</li>
+</ul>
+<p>Les filtres s'appliquent : en choisissant des années, on voit ce qui sert aujourd'hui. <b>Fichier, Exporter le tableau en CSV</b> (Ctrl+E) emporte le tableau. Un tiret veut dire « rien à dire », jamais zéro.</p>
 
 <h2 id="settings"><a name="settings"></a>Préférences</h2>
 <p><b>Réglages, Préférences</b> (Ctrl+,) est une fenêtre à onglets, un par thème. Chaque choix est une case ou un champ et s'applique avec <b>OK</b> ; <b>Annuler</b> ne garde rien.</p>
