@@ -209,13 +209,6 @@ int main(int argc, char** argv) {
     const Filter rest = second.filter();
     CHECK_EQ(rest.categories.at(Dim::Camera).size(), 1u);
     CHECK(!rest.yearFrom.has_value() && rest.yearTo && *rest.yearTo == 2021);
-    // A focal length range shown in the boxes comes back as it went in, real or in 35 mm equivalent.
-    Filter focal;
-    focal.ranges[NumDim::FocalLength35] = {{199.5, 400.5, ""}};
-    CHECK(second.setFilter(focal).isEmpty());
-    const Filter shown = second.filter();
-    CHECK(shown.ranges.count(NumDim::FocalLength35) == 1 && shown.ranges.count(NumDim::FocalLength) == 0);
-    CHECK(shown.ranges.at(NumDim::FocalLength35)[0].min == 199.5 && shown.ranges.at(NumDim::FocalLength35)[0].max == 400.5);
     CHECK(second.setFilter(back).isEmpty());                   // a filter whose values all exist names nothing
     CHECK_EQ(FilterPanel::savedNames().size(), 2);
     // The cameras sit under their make when the catalog knows it: a make is a box that ticks its cameras, a camera with

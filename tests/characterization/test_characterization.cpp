@@ -109,12 +109,8 @@ json topJson(const std::vector<CountRow>& v) {
     return a;
 }
 
-// The reference was recorded with these focal buckets; the engine's own have changed since. Empty: the engine's defaults.
-std::vector<Range> focalBuckets;
-std::vector<Range> bucketsOf(NumDim dim) { return dim == NumDim::FocalLength ? focalBuckets : std::vector<Range>{}; }
-
 Axis axisOf(const std::string& k) {
-    if (numericDims().count(k)) return Axis::buckets(numericDims().at(k), bucketsOf(numericDims().at(k)));
+    if (numericDims().count(k)) return Axis::buckets(numericDims().at(k));
     return Axis::category(categoricalDims().at(k));
 }
 
@@ -139,15 +135,13 @@ int main() {
     const json cases = json::parse(slurp(dir + "/cases.json"));
     const json golden = json::parse(slurp(dir + "/golden.json"));
 
-    for (const auto& r : cases["focal_buckets"]) focalBuckets.push_back({r[0].get<double>(), r[1].get<double>(), r[2].get<std::string>()});
-
     // Filters, counts and histograms.
     for (const auto& sc : cases["scenarios"]) {
         const std::string name = sc["name"].get<std::string>();
         const Selection sel = select(d, filterOf(sc));
         json got = {{"selected", sel.size()}, {"cat", json::object()}, {"hist", json::object()}};
         for (const auto& [k, dim] : categoricalDims()) got["cat"][k] = rowsOf(countBy(d, sel, dim));
-        for (const auto& [k, dim] : numericDims()) got["hist"][k] = rowsOf(histogram(d, sel, dim, bucketsOf(dim)));
+        for (const auto& [k, dim] : numericDims()) got["hist"][k] = rowsOf(histogram(d, sel, dim));
         const std::string diff = firstDifference(golden["scenarios"][name], got, "scenario " + name);
         if (!diff.empty()) std::cerr << diff << "\n";
         CHECK(diff.empty());

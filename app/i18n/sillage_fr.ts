@@ -1183,14 +1183,6 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>File state</source>
         <translation>État du fichier</translation>
     </message>
-    <message>
-        <source>Focal length:</source>
-        <translation>Focale :</translation>
-    </message>
-    <message>
-        <source>35 mm equivalent</source>
-        <translation>Équivalent 35 mm</translation>
-    </message>
 </context>
 <context>
     <name>sillage::app::CountsView</name>
@@ -2071,10 +2063,6 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>Unreadable file</source>
         <translation>Fichier illisible</translation>
-    </message>
-    <message>
-        <source>35 mm equivalent</source>
-        <translation>Équivalent 35 mm</translation>
     </message>
 </context>
 <context>

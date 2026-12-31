@@ -76,6 +76,11 @@ In the order told to the forum, no dates:
    JPEG twin). Left: a real / effective switch in the other charts (the dimension is there, the charts of the Counts and Matrix tabs can pick it), the rule for a
    crop that changes the ratio (area for now). Done after that: DigiKam (read level 7). Then ask the person on pixls.us for his own sidecars.
 
+## AF position map (to be studied, from the forum)
+
+Show as statistics where focus is placed in the frame (Sillage does not display pictures). Feasibility to check on real files,
+nothing promised. What ExifTool can read, make by make: [docs/en/AF_POINTS.md](docs/en/AF_POINTS.md).
+
 ## Vocabulary of the cataloguers
 
 Started in 0.12.0-beta.1: the glossary ([docs/en/GLOSSARY.md](docs/en/GLOSSARY.md)) lists every label with what the darktable French

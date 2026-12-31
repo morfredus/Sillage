@@ -56,9 +56,6 @@ QString knownText(const Stat& stat);
 // A statistic as text: the value with its unit, or "no data" when no photo of the group has the information.
 QString statLabel(Measure measure, const Stat& stat);
 
-// The upper bound of a focal length filter with no upper bound (JSON has no infinity).
-inline constexpr double kFocalNoLimit = 1e9;
-
 // A measure with its unit: "1 240", "35 mm", "f/2.8", "1/250 s", "42%".
 QString formatMeasure(Measure measure, double value);
 

@@ -81,6 +81,11 @@ Dans l'ordre annoncé au forum, sans dates :
    jumeau JPEG). Reste : un interrupteur réelle / effective dans les autres graphiques (la dimension est là, les graphiques des onglets Comptes et
    Matrice peuvent la choisir), la règle pour un recadrage qui change le format (la surface pour l'instant). Fait ensuite : DigiKam (niveau de lecture 7). Ensuite demander ses propres sidecars à la personne de pixls.us.
 
+## Carte des positions AF (à étudier, venu du forum)
+
+Montrer en statistiques où la mise au point est placée dans le cadre (Sillage n'affiche pas les images). Faisabilité à vérifier
+sur des fichiers réels, rien de promis. Ce qu'ExifTool sait lire, marque par marque : [docs/fr/AF_POINTS.md](docs/fr/AF_POINTS.md).
+
 ## Vocabulaire des catalogueurs
 
 Commencé en 0.12.0-beta.1 : le glossaire ([docs/fr/GLOSSARY.md](docs/fr/GLOSSARY.md)) liste chaque libellé avec ce que disent le
