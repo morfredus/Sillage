@@ -81,10 +81,11 @@ Dans l'ordre annoncé au forum, sans dates :
    jumeau JPEG). Reste : un interrupteur réelle / effective dans les autres graphiques (la dimension est là, les graphiques des onglets Comptes et
    Matrice peuvent la choisir), la règle pour un recadrage qui change le format (la surface pour l'instant). Fait ensuite : DigiKam (niveau de lecture 7). Ensuite demander ses propres sidecars à la personne de pixls.us.
 
-## Carte des positions AF (à étudier, venu du forum)
+## Carte des positions AF (venue du forum)
 
-Montrer en statistiques où la mise au point est placée dans le cadre (Sillage n'affiche pas les images). Faisabilité à vérifier
-sur des fichiers réels, rien de promis. Ce qu'ExifTool sait lire, marque par marque : [docs/fr/AF_POINTS.md](docs/fr/AF_POINTS.md).
+L'onglet « Mise au point » est fait (branche `dev/0.26.0`). Reste : essayer un Nikon Z et un Panasonic sur des fichiers réels,
+confirmer les repères hors centre, placer les Nikon reflex (une table par boîtier), Canon et Pentax. Balises :
+[docs/fr/AF_POINTS.md](docs/fr/AF_POINTS.md).
 
 ## Vocabulaire des catalogueurs
 

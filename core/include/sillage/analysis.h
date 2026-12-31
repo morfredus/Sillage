@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -30,7 +31,7 @@ enum class Dim {
 // What a photo can be measured or bucketed by (real numbers).
 // `FocalLengthEffective`: the real focal length times the zoom of the crop the person made in a development program (a shot with no known
 // crop keeps its real focal length).
-enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation, FocalLengthEffective };
+enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation, FocalLengthEffective, FocalLength35 };
 
 // A bucket of values, both ends included.
 struct Range {
@@ -39,7 +40,7 @@ struct Range {
     std::string label;
 };
 
-// The buckets used when a caller gives none: usual focal lengths of the 24x36 format, ISO stops,
+// The buckets used when a caller gives none: contiguous focal length spans, ISO stops,
 // aperture and shutter-speed steps. They read the raw values, they never replace them.
 const std::vector<Range>& defaultRanges(NumDim dim);
 
@@ -442,6 +443,32 @@ struct Gear {
     std::vector<LensReview> lenses;    // most shots first, equal counts in name order
 };
 Gear gearOf(const Dataset& data, const Selection& selection);
+
+// Focus points
+// Where in the frame the camera placed its autofocus area, over the shots of a selection (counted as in the profile: a raw and its
+// twins are one). The frame is cut in kAfColumns x kAfRows cells, both odd so that the middle one is the centre; shots viewed wider
+// than tall and taller than wide are kept apart, since the same cell does not mean the same thing in both.
+inline constexpr int kAfColumns = 9, kAfRows = 9;
+struct AfGrid {
+    std::size_t shots = 0;
+    std::array<std::size_t, kAfColumns * kAfRows> cells{};  // row by row, from the top left
+};
+struct AfCamera {
+    std::string camera;
+    std::size_t shots = 0, located = 0;  // located: those whose file says a position
+};
+struct AfMode {
+    std::string mode;
+    std::size_t shots = 0, located = 0;
+};
+struct AfMap {
+    std::size_t shots = 0, located = 0;
+    AfGrid landscape, portrait;
+    std::optional<double> medianSize;  // share of the frame the AF area covers
+    std::vector<AfMode> modes;         // most shots first
+    std::vector<AfCamera> cameras;     // most shots first
+};
+AfMap afMapOf(const Dataset& data, const Selection& selection);
 
 // Data quality
 // How much of each field a set of photos really has, told in the three states of a value: Known,

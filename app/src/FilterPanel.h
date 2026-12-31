@@ -10,7 +10,9 @@
 
 #include "sillage/engine.h"
 
+class QCheckBox;
 class QComboBox;
+class QSpinBox;
 class QPushButton;
 class QTreeWidget;
 class QLabel;
@@ -63,6 +65,10 @@ private:
     QComboBox* from_ = nullptr;
     QComboBox* to_ = nullptr;
     QComboBox* saved_ = nullptr;
+    QLabel* focalLabel_ = nullptr;
+    QSpinBox* focalFrom_ = nullptr;  // 0 stands for "any", as in the year lists
+    QSpinBox* focalTo_ = nullptr;
+    QCheckBox* focal35_ = nullptr;   // the bounds are 35 mm equivalents
     QPushButton* save_ = nullptr;
     QPushButton* rename_ = nullptr;
     QPushButton* delete_ = nullptr;

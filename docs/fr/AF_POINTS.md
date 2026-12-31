@@ -2,7 +2,8 @@
 
 Version anglaise : [../en/AF_POINTS.md](../en/AF_POINTS.md).
 
-**État : étude. Sillage ne lit aucune de ces balises et rien n'est promis.**
+**État : en développement (0.26.0).** Sillage lit la position pour Sony, Fujifilm, Olympus, Panasonic et les Nikon à
+`AFAreaXPosition` ; seuls Sony, Fujifilm et Olympus ont été essayés sur de vrais fichiers. Canon, Pentax et les Nikon reflex : pas encore.
 
 Source : ExifTool 13.68 (sa liste de balises `exiftool -listx -f` et les commentaires de ses modules). **Rien n'a été vérifié sur un
 fichier réel.** Qu'ExifTool connaisse une balise ne veut pas dire qu'un boîtier donné l'écrit.
@@ -45,6 +46,19 @@ exiftool -a -G1 -s "-*AF*" "-*Focus*" "-Face*" "-Subject*" photo.NEF
 | `AFAreaWidth`, `AFAreaHeight` | taille de la zone |
 | `FocusPositionHorizontal/Vertical` | position en « cases » (C, gauche, haut...), recalculée par ExifTool avec des diviseurs en partie estimés |
 | `FocusResult` | `Focus` ou `Out of Focus` ; en mise au point manuelle, reflète le témoin du viseur |
+
+## Constats sur des fichiers réels
+
+Lu le 2026-12-31 avec ExifTool 13.68 sur des fichiers d'exemple.
+
+| Boîtier | Prises | Constat |
+|---|---|---|
+| Sony ILCE-7CM2 | 5 | `FocusLocation` = largeur hauteur X Y (7008 4672 ...), `FocusFrameSize` 1073x808 ; sur les verticales, le repère reste celui du capteur (paysage) |
+| Fujifilm X100VI | 7 | `FocusPixel` rapporté à `ExifImageWidth/Height` : 4416 x 2944 en RAF, 7728 x 5152 en JPG ; un JPG vertical réenregistré a ses dimensions inversées, pas le point ; toutes au centre |
+| Olympus E-M5 Mark II | 4 | `AFPointSelected` en pourcentage (3 au centre), une prise sans position |
+| Nikon D7200 | 6 | nom du collimateur seulement (`AFPointsUsed` : C6, D3, D5) |
+
+Aucun fichier Nikon Z, Canon, Panasonic ni Pentax. Les repères hors centre restent à confirmer par la personne qui a pris les photos.
 
 ## Ce que Sillage pourrait en faire
 

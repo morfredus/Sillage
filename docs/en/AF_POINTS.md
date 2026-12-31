@@ -2,7 +2,8 @@
 
 French version: [../fr/AF_POINTS.md](../fr/AF_POINTS.md).
 
-**Status: a study. Sillage reads none of these tags and nothing is promised.**
+**Status: in development (0.26.0).** Sillage reads the position for Sony, Fujifilm, Olympus, Panasonic and the Nikon bodies
+with `AFAreaXPosition`; only Sony, Fujifilm and Olympus were tried on real files. Canon, Pentax and Nikon DSLRs: not yet.
 
 Source: ExifTool 13.68 (its tag list `exiftool -listx -f` and the comments of its modules). **Nothing was checked on a real file.**
 A tag known to ExifTool is not necessarily written by a given camera.
@@ -45,6 +46,19 @@ exiftool -a -G1 -s "-*AF*" "-*Focus*" "-Face*" "-Subject*" photo.NEF
 | `AFAreaWidth`, `AFAreaHeight` | size of the area |
 | `FocusPositionHorizontal/Vertical` | position in steps (C, left, up...), computed by ExifTool with partly estimated divisors |
 | `FocusResult` | `Focus` or `Out of Focus`; in manual focus, the viewfinder indicator |
+
+## Findings on real files
+
+Read on 2026-12-31 with ExifTool 13.68 on sample files.
+
+| Camera | Shots | Finding |
+|---|---|---|
+| Sony ILCE-7CM2 | 5 | `FocusLocation` = width height X Y (7008 4672 ...), `FocusFrameSize` 1073x808; on vertical shots the frame stays the sensor's (landscape) |
+| Fujifilm X100VI | 7 | `FocusPixel` relative to `ExifImageWidth/Height`: 4416 x 2944 in the RAF, 7728 x 5152 in the JPG; a re-saved vertical JPG has its dimensions swapped, not the point; all centered |
+| Olympus E-M5 Mark II | 4 | `AFPointSelected` in percent (3 centered), one shot with no position |
+| Nikon D7200 | 6 | name of the AF point only (`AFPointsUsed`: C6, D3, D5) |
+
+No Nikon Z, Canon, Panasonic nor Pentax file. Off-center frames are still to be confirmed by the person who took the pictures.
 
 ## What Sillage could do with it
 

@@ -57,7 +57,7 @@ données se lit pareil sur un autre. Un filtre mal orthographié est une erreur,
 
 Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
 `rejected`, `picked`, `edited`, `developed`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
-`lens_kind`, `make`, `unreadable` (`true` quand le fichier entier n'a pas pu être lu ; un jeu de données JSON la donne dans une colonne booléenne du même nom). Dimensions numériques : `focal_length`, `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
+`lens_kind`, `make`, `unreadable` (`true` quand le fichier entier n'a pas pu être lu ; un jeu de données JSON la donne dans une colonne booléenne du même nom). Dimensions numériques : `focal_length`, `focal_length_effective` (la focale réelle multipliée par le zoom du recadrage), `focal_length_35` (l'équivalent 35 mm), `aperture`, `iso`, `shutter_speed`, `exposure_compensation`. Les plages de focales par défaut se suivent sans trou, de « ≤15 mm » à « ≥1000 mm ».
 
 ## Opérations
 
@@ -73,6 +73,7 @@ Dimensions : `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `yea
 | `profile` | `query` | la pratique du photographe, voir plus bas |
 | `profile_changes` | `query_a`, `query_b` | `changes` : ce qui a bougé dans la pratique de `query_a` à `query_b`, voir plus bas |
 | `profile_by_context` | `query` | le profil de la sélection et un par contexte, avec ce qui distingue chacun du reste, voir plus bas |
+| `af_map` | `query` | où le boîtier a placé la zone AF |
 | `gear` | `query` | à quoi sert chaque objectif, voir plus bas |
 | `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`), `groups` (`group`, `fields`, `complete`, `empty`) et `keyword_rules` (voir plus bas) |
 | `places` | `query`, `step` facultatif (degrés, 0,1 par défaut) | `step`, `total`, `located` (photos à la position connue), `cells` de `{lat_index, lon_index, photos}`, les plus fournies d'abord ; une case est le carré de la grille dont le coin sud-ouest est `index * step` |
@@ -157,6 +158,12 @@ chaque requête.
 Le moteur ne qualifie jamais un tempérament : il rapporte ce que montrent les métadonnées et laisse la lecture à la
 personne. Le mode d'exposition, le style d'image et la correction viennent des données de prise de vue des fichiers ;
 un catalogue indexé avant qu'elles soient demandées doit être réindexé en entier pour les remplir.
+
+### Points de mise au point
+
+`af_map` (`Engine::afMap` en C++) renvoie `shots`, `located` (prises de vue avec une position), `columns`, `rows`,
+`landscape` et `portrait` (chacun `shots` et `cells`, ligne par ligne depuis le coin haut gauche), `median_size` (part du
+cadre couverte par la zone, ou nul), `modes` `{mode, shots}` et `cameras` `{camera, shots, located}`.
 
 ### Matériel
 

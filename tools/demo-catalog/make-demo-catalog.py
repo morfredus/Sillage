@@ -63,6 +63,23 @@ def sources_of(src, edited, rnd):
         out["developed_in"] = ",".join(developed)
     return out
 
+def af_of(model, rnd):
+    """Where the AF area was, written as a Sony body writes it: mostly the centre, then the thirds, some anywhere. The compact
+    records nothing, so the page shows a camera without a position."""
+    if model == "Pocket R":
+        return {}
+    spot = rnd.choices(["centre", "third", "any"], [5, 4, 2])[0]
+    if spot == "centre":
+        x, y = 0.5, 0.5
+    elif spot == "third":
+        x, y = rnd.choice([0.33, 0.67]), rnd.choices([0.33, 0.5], [3, 2])[0]
+    else:
+        x, y = rnd.uniform(0.12, 0.88), rnd.uniform(0.15, 0.8)
+    turned = rnd.random() < 0.25  # a vertical shot: the body keeps the point in the frame of its sensor
+    return {"Orientation": 8 if turned else 1, "FocusLocation": "6000 4000 %d %d" % ((6000 * (1 - y), 4000 * x) if turned else (6000 * x, 4000 * y)),
+            "FocusFrameSize": "600 500 257", "AFAreaMode": rnd.choice(["Single", "Single", "Single", "Zone", "Auto"])}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("catalog")
@@ -78,6 +95,7 @@ def main():
 
     rnd = random.Random(2026)
     tools = random.Random(2028)  # apart as well: who developed and who edited a photo
+    aim = random.Random(2029)    # apart too: where the AF area was
     crops = random.Random(2027)  # apart, so that adding the crops left every other value of the catalog as it was
     db = sqlite3.connect(args.catalog)
     now = "2026-12-01 10:00:00"
@@ -98,7 +116,8 @@ def main():
         aperture = rnd.choice([1.4, 1.8, 2.8, 4.0, 5.6, 8.0])
         shutter_s = rnd.choice([1 / 1000, 1 / 500, 1 / 250, 1 / 125, 1 / 60, 1 / 30])
         raw_exif = json.dumps({"ExposureProgram": rnd.choice(PROGRAMS), "FilmMode": rnd.choice(STYLES[model]),
-                               "ExposureCompensation": rnd.choice([0, 0, 0, 0, -0.33, -0.67, 0.33, 0.67])})
+                               "ExposureCompensation": rnd.choice([0, 0, 0, 0, -0.33, -0.67, 0.33, 0.67]),
+                               **af_of(model, aim)})
         rating = rnd.choice([0, 0, 0, 3, 4, 5])
 
         def insert_file(extension, file_type):

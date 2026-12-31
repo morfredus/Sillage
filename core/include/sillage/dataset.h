@@ -110,6 +110,13 @@ struct Photo {
     // The share of the frame the person's crop keeps in a development program (0 to 1, 1 = no crop): absent when no sidecar says (or a crop
     // in pixels came with no frame size). Not the crop factor of the sensor, which `focalLength35` already holds.
     Value<double> cropShare;
+    // Where the camera placed its autofocus area, as a fraction (0 to 1, from the left and from the top) of the picture AS IT IS VIEWED
+    // (turned as its orientation says), and whether that view is taller than wide. Absent when the file says no position. `afSize` is the
+    // share of the frame the area covers, `afMode` the area mode as the camera names it. It is where the camera aimed, not where the
+    // picture is sharp.
+    Value<double> afX, afY, afSize;
+    Value<bool> afPortrait;
+    Value<std::string> afMode;
     Value<std::int32_t> folderId, rating, ratingMax, versions;
     // `developed`: a sidecar of a program that develops raw files exists (demosaiced); `edited`: the person changed settings.
     Value<bool> rejected, edited, editedAny, picked, developed;
@@ -143,6 +150,9 @@ struct Dataset {
     // The crop the person made (`Photo::cropShare`), and the focal lengths it really frames: the real one and the 35 mm equivalent times
     // the zoom of the crop (1 / sqrt(share)). Derived by build(): a shot with no known crop keeps its focal length; one with no focal length has none.
     Column<double> cropShare, focalEffective, focalEffective35;
+    Column<double> afX, afY, afSize;  // see `Photo::afX`
+    Column<bool> afPortrait;
+    DictColumn afMode;
     Column<std::int32_t> folderId, rating, ratingMax, versions;
     Column<std::int32_t> focalBasis;  // 0 written, 1 computed, 2 estimated (see `Photo::focalBasis`); `build()` adds the estimates
     Column<bool> rejected, edited, editedAny, picked, developed, unreadable;

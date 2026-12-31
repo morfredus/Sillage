@@ -33,6 +33,7 @@ constexpr DimName kDims[] = {
 
 struct NumName { const char* name; NumDim dim; };
 constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"focal_length_effective", NumDim::FocalLengthEffective},
+                             {"focal_length_35", NumDim::FocalLength35},
                              {"aperture", NumDim::Aperture},
                              {"iso", NumDim::Iso}, {"shutter_speed", NumDim::ShutterSpeed},
                              {"exposure_compensation", NumDim::ExposureCompensation}};
@@ -55,7 +56,7 @@ constexpr MeasureName kMeasures[] = {
     {"picked_rate", Measure::PickedRate},
     {"keyword_rate", Measure::KeywordRate}};
 
-constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "profile_changes", "profile_by_context", "gear", "quality", "places", "drift", "timeline", "overview", "breakdown", "top_focals", "set_context_rules", "context_rules", "keyword_usage"};
+constexpr const char* kOperations[] = {"describe", "load", "count", "histogram", "matrix", "summary", "compare", "profile", "profile_changes", "profile_by_context", "gear", "af_map", "quality", "places", "drift", "timeline", "overview", "breakdown", "top_focals", "set_context_rules", "context_rules", "keyword_usage"};
 
 const Dim* dimByName(const std::string& n) {
     for (const DimName& e : kDims) if (n == e.name) return &e.dim;
@@ -354,6 +355,16 @@ json lensReviewsJson(const Gear& g) {
     return {{"photos", g.photos}, {"shots", g.shots}, {"shots_with_lens", g.shotsWithLens}, {"shots_with_context", g.shotsWithContext}, {"lenses", lenses}};
 }
 
+json afMapJson(const AfMap& m) {
+    const auto grid = [](const AfGrid& g) { return json{{"shots", g.shots}, {"cells", g.cells}}; };
+    json modes = json::array(), cameras = json::array();
+    for (const AfMode& x : m.modes) modes.push_back({{"mode", x.mode}, {"shots", x.shots}, {"located", x.located}});
+    for (const AfCamera& c : m.cameras) cameras.push_back({{"camera", c.camera}, {"shots", c.shots}, {"located", c.located}});
+    return {{"shots", m.shots}, {"located", m.located}, {"columns", kAfColumns}, {"rows", kAfRows}, {"landscape", grid(m.landscape)},
+            {"portrait", grid(m.portrait)}, {"median_size", m.medianSize ? json(*m.medianSize) : json(nullptr)}, {"modes", modes},
+            {"cameras", cameras}};
+}
+
 json qualityJson(const Quality& q) {
     json fields = json::array(), groups = json::array();
     for (const FieldQuality& f : q.fields)
@@ -530,6 +541,7 @@ std::string Engine::call(std::string_view text) {
         if (op == "profile_changes") return reply(true, {{"changes", profileChangesJson(profileChanges(query("query_a"), query("query_b")))}});
         if (op == "profile_by_context") return reply(true, profilesByContextJson(profilesByContext(query("query"))));
         if (op == "gear") return reply(true, lensReviewsJson(gear(query("query"))));
+        if (op == "af_map") return reply(true, afMapJson(afMap(query("query"))));
         if (op == "quality") return reply(true, qualityJson(quality(query("query"))));
         if (op == "compare")
             return reply(true, {{"a", summaryJson(summary(query("query_a")))}, {"b", summaryJson(summary(query("query_b")))}});

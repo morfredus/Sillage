@@ -5,6 +5,31 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+### Added
+
+- A **Focus points** tab: where in the frame the camera placed its autofocus area, horizontal and vertical photos apart, with the cameras and the area modes (engine operation `af_map`). Positions are read for Sony, Fujifilm, Olympus and OM System, Panasonic and recent Nikon bodies; only Sony, Fujifilm and Olympus were tried on real files. Photos must be read again (read level 9). A box counts only the photos with a position.
+
+### Changed
+
+- Tab order: the tabs with the filters panel come first (Counts, Cross table, Profile, Gear, Focus points, Files, Data quality), Comparison and Contexts, without it, are last. The Ctrl+number shortcuts follow the new order.
+
+## [0.25.0-beta.1] - 2026-12-31
+
+Long focal lengths, asked on pixls.us.
+
+### Added
+
+- A **focal length filter** in the filter panel: from and to, in real millimetres or in 35 mm equivalent.
+- **Focal length (35 mm equivalent)** as a grouping in the counts and the cross table (API: `focal_length_35`).
+
+### Changed
+
+- The default focal length buckets leave no gap and no upper end: from "≤15 mm" to "≥1000 mm". Figures by focal length range differ from the previous version. Before, they were narrow windows around usual focal lengths up to 310 mm, so that a 150, 280 or 400 mm shot fell "outside the ranges" and dropped out of the cross table.
+
+### Fixed
+
+- A chart could cut its widest label ("100-134 …") where fonts have fractional widths.
+
 ## [0.24.1-beta.1] - 2026-12-27
 
 A GPS position of 0, 0 is no longer a place.
