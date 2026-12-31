@@ -57,7 +57,7 @@ the same on another. A misspelled filter is an error, never an empty filter.
 
 Dimensions: `camera`, `lens`, `file_type`, `folder`, `context`, `subject`, `year`, `month`, `rating`,
 `rejected`, `picked`, `edited`, `developed`, `source`, `color_label`, `keyword`, `exposure_program`, `picture_style`, `file_kind`,
-`lens_kind`, `make`, `unreadable` (`true` when the whole file could not be read; a JSON dataset gives it in a boolean column of the same name). Numeric dimensions: `focal_length`, `focal_length_effective` (the real focal length times the zoom of the crop the person made), `aperture`, `iso`, `shutter_speed`, `exposure_compensation`.
+`lens_kind`, `make`, `unreadable` (`true` when the whole file could not be read; a JSON dataset gives it in a boolean column of the same name). Numeric dimensions: `focal_length`, `focal_length_effective` (the real focal length times the zoom of the crop the person made), `focal_length_35` (the 35 mm equivalent), `aperture`, `iso`, `shutter_speed`, `exposure_compensation`. The default focal length buckets are contiguous spans, from "≤15 mm" to "≥1000 mm".
 
 A program that keeps a filter (the "my cameras" of a person) stores the `query` object as text: `filterToJson(filter)` writes it
 and `filterFromJson(text, filter, &error)` reads it back, with the same rules and the same errors as a request. The text that

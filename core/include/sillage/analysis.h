@@ -30,7 +30,7 @@ enum class Dim {
 // What a photo can be measured or bucketed by (real numbers).
 // `FocalLengthEffective`: the real focal length times the zoom of the crop the person made in a development program (a shot with no known
 // crop keeps its real focal length).
-enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation, FocalLengthEffective };
+enum class NumDim { FocalLength, Aperture, Iso, ShutterSpeed, ExposureCompensation, FocalLengthEffective, FocalLength35 };
 
 // A bucket of values, both ends included.
 struct Range {
@@ -39,7 +39,7 @@ struct Range {
     std::string label;
 };
 
-// The buckets used when a caller gives none: usual focal lengths of the 24x36 format, ISO stops,
+// The buckets used when a caller gives none: contiguous focal length spans, ISO stops,
 // aperture and shutter-speed steps. They read the raw values, they never replace them.
 const std::vector<Range>& defaultRanges(NumDim dim);
 

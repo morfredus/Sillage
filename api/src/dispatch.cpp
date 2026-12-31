@@ -33,6 +33,7 @@ constexpr DimName kDims[] = {
 
 struct NumName { const char* name; NumDim dim; };
 constexpr NumName kNums[] = {{"focal_length", NumDim::FocalLength}, {"focal_length_effective", NumDim::FocalLengthEffective},
+                             {"focal_length_35", NumDim::FocalLength35},
                              {"aperture", NumDim::Aperture},
                              {"iso", NumDim::Iso}, {"shutter_speed", NumDim::ShutterSpeed},
                              {"exposure_compensation", NumDim::ExposureCompensation}};

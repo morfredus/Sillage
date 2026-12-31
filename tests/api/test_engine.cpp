@@ -70,7 +70,7 @@ int main() {
     CHECK(hf["ok"].get<bool>());
     CHECK_EQ(hf["result"]["total"].get<int>(), 2);  // rows 0 and 1: Cam A with iso up to 500
     CHECK(!hf["result"]["rows"][0].contains("label"));  // the text of a row is under "key"
-    CHECK_EQ(hf["result"]["rows"][0]["key"].get<std::string>(), std::string("35 mm"));
+    CHECK_EQ(hf["result"]["rows"][0]["key"].get<std::string>(), std::string("35-39 mm"));
     CHECK(hf["result"]["rows"][0].contains("min"));
 
     // Matrix: cells carry their denominators; a missing value is null, not 0.

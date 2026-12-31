@@ -200,6 +200,7 @@ const Column<double>& column(const Dataset& d, NumDim dim) {
         case NumDim::ShutterSpeed: return d.shutterSpeedS;
         case NumDim::ExposureCompensation: return d.exposureCompensation;
         case NumDim::FocalLengthEffective: return d.focalEffective;
+        case NumDim::FocalLength35: return d.focalLength35;
     }
     return d.focalLength;
 }
@@ -226,13 +227,18 @@ constexpr double kNoLimit = 1e9;
 std::vector<Range> buildDefaultRanges(NumDim dim) {
     switch (dim) {
         case NumDim::FocalLength:
-        case NumDim::FocalLengthEffective:
-            return {{14, 15, "14 mm"},    {15.5, 17, "16 mm"},   {17.5, 19, "18 mm"},
-                    {19, 22, "20 mm"},    {23, 25, "24 mm"},     {26, 30, "28 mm"},
-                    {33, 37, "35 mm"},    {38, 42, "40 mm"},     {47, 53, "50 mm"},
-                    {58, 62, "60 mm"},    {66, 72, "70 mm"},     {83, 90, "85 mm"},
-                    {98, 105, "100 mm"},  {130, 140, "135 mm"},  {195, 210, "200 mm"},
-                    {290, 310, "300 mm"}};
+        case NumDim::FocalLength35:
+        case NumDim::FocalLengthEffective: {
+            // No gap and no upper end: every known focal length falls in a bucket. Each runs from its lower edge up to the next one
+            // (excluded), so a 27.5 mm reads as "24-27 mm".
+            constexpr int edges[] = {16, 20, 24, 28, 35, 40, 50, 60, 70, 85, 100, 135, 200, 300, 400, 500, 600, 800, 1000};
+            std::vector<Range> out{{0, std::nextafter(16.0, 0.0), "≤15 mm"}};
+            for (std::size_t i = 0; i + 1 < std::size(edges); ++i)
+                out.push_back({static_cast<double>(edges[i]), std::nextafter(static_cast<double>(edges[i + 1]), 0.0),
+                               std::to_string(edges[i]) + "-" + std::to_string(edges[i + 1] - 1) + " mm"});
+            out.push_back({1000, kNoLimit, "≥1000 mm"});
+            return out;
+        }
         case NumDim::Aperture:
             return {{0, 1.9, "< f/2"},     {1.9, 2.9, "f/2-2.8"},   {2.9, 4.1, "f/2.8-4"},
                     {4.1, 5.7, "f/4-5.6"}, {5.7, 8.1, "f/5.6-8"},   {8.1, 11.1, "f/8-11"},
@@ -263,6 +269,7 @@ const std::vector<Range>& defaultRanges(NumDim dim) {
     static const std::vector<Range> compensation = buildDefaultRanges(NumDim::ExposureCompensation);
     switch (dim) {
         case NumDim::FocalLength:
+        case NumDim::FocalLength35:
         case NumDim::FocalLengthEffective: return focal;
         case NumDim::Aperture: return aperture;
         case NumDim::Iso: return iso;
