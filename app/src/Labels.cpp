@@ -51,7 +51,7 @@ struct NumName {
 };
 const NumName kNums[] = {
     {NumDim::FocalLength, QT_TRANSLATE_NOOP("Labels", "Focal length")},
-    {NumDim::FocalLength35, QT_TRANSLATE_NOOP("Labels", "Focal length (35 mm equivalent)")},
+    {NumDim::FocalLength35, QT_TRANSLATE_NOOP("Labels", "35 mm equivalent")},
     {NumDim::FocalLengthEffective, QT_TRANSLATE_NOOP("Labels", "Focal length (after crop)")},
     {NumDim::Aperture, QT_TRANSLATE_NOOP("Labels", "Aperture")},
     {NumDim::Iso, QT_TRANSLATE_NOOP("Labels", "ISO")},

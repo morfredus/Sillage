@@ -2073,8 +2073,8 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <translation>Fichier illisible</translation>
     </message>
     <message>
-        <source>Focal length (35 mm equivalent)</source>
-        <translation>Focale (équivalent 35 mm)</translation>
+        <source>35 mm equivalent</source>
+        <translation>Équivalent 35 mm</translation>
     </message>
 </context>
 <context>

@@ -102,7 +102,7 @@ FilterPanel::FilterPanel(QWidget* parent) : QWidget(parent) {
     focalLabel_ = new QLabel;
     focalFrom_ = new QSpinBox;
     focalTo_ = new QSpinBox;
-    focal->addWidget(focalLabel_);
+    layout->addWidget(focalLabel_);  // on its own line: beside the boxes it widens the whole window
     for (QSpinBox* box : {focalFrom_, focalTo_}) {
         box->setRange(0, 9999);
         box->setSuffix(QStringLiteral(" mm"));
