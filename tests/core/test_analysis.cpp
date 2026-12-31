@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -77,12 +78,17 @@ int main() {
     const Counts foc = histogram(*ds, all, NumDim::FocalLength);
     CHECK_EQ(foc.known, 4u);
     CHECK_EQ(foc.absent, 1u);
-    CHECK_EQ(foc.rows.size(), 3u);  // 24, 35 and 50 mm
-    CHECK_EQ(foc.rows[0].label, std::string("24 mm"));
-    CHECK_EQ(foc.rows[1].label, std::string("35 mm"));
+    CHECK_EQ(foc.rows.size(), 3u);  // 24, 35 and 50 mm, in their spans
+    CHECK_EQ(foc.rows[0].label, std::string("24-27 mm"));
+    CHECK_EQ(foc.rows[1].label, std::string("35-39 mm"));
     CHECK_EQ(foc.rows[1].count, 2u);
     CHECK(foc.rows[1].range.has_value());
     CHECK_EQ(foc.outside, 0u);
+    // The default focal spans leave no value out, however long or in between.
+    for (const double mm : {8.0, 15.9, 16.0, 27.5, 44.0, 150.0, 280.0, 400.0, 560.0, 700.0, 999.5, 1000.0, 1200.0}) {
+        const auto& spans = defaultRanges(NumDim::FocalLength);
+        CHECK_EQ(std::count_if(spans.begin(), spans.end(), [mm](const Range& r) { return mm >= r.min && mm <= r.max; }), 1);
+    }
     const Counts iso = histogram(*ds, all, NumDim::Iso);
     CHECK_EQ(iso.unusable, 1u);
     CHECK_EQ(iso.known, 0u);

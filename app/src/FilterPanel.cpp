@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
 #include <QInputDialog>
@@ -18,6 +19,7 @@
 #include <QPushButton>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -96,6 +98,27 @@ FilterPanel::FilterPanel(QWidget* parent) : QWidget(parent) {
     years->addWidget(to_, 1);
     layout->addLayout(years);
 
+    auto* focal = new QHBoxLayout;
+    focalLabel_ = new QLabel;
+    focalFrom_ = new QSpinBox;
+    focalTo_ = new QSpinBox;
+    focal->addWidget(focalLabel_);
+    for (QSpinBox* box : {focalFrom_, focalTo_}) {
+        box->setRange(0, 9999);
+        box->setSuffix(QStringLiteral(" mm"));
+        box->setKeyboardTracking(false);  // typing "400" filters once, not at 4, 40 and 400
+        box->setEnabled(false);
+        focal->addWidget(box, 1);
+        connect(box, qOverload<int>(&QSpinBox::valueChanged), this, [this] { if (!populating_) emit changed(); });
+    }
+    layout->addLayout(focal);
+    focal35_ = new QCheckBox;
+    focal35_->setEnabled(false);
+    layout->addWidget(focal35_);
+    connect(focal35_, &QCheckBox::toggled, this, [this] {
+        if (!populating_ && (focalFrom_->value() > 0 || focalTo_->value() > 0)) emit changed();
+    });
+
     tree_ = new QTreeWidget;
     tree_->setHeaderHidden(true);
     layout->addWidget(tree_, 1);
@@ -138,6 +161,8 @@ void FilterPanel::populate() {
 
     populating_ = true;
     tree_->clear();
+    for (QWidget* w : {static_cast<QWidget*>(focalFrom_), static_cast<QWidget*>(focalTo_), static_cast<QWidget*>(focal35_)})
+        w->setEnabled(engine_ && engine_->dataset());
     const QLocale locale;
     if (engine_ && engine_->dataset()) {
         const auto addValue = [&](QTreeWidgetItem* top, Dim dim, const std::string& rowKey, const QString& label, std::size_t count) {
@@ -302,6 +327,10 @@ Filter FilterPanel::filter() const {
     }
     if (from_->currentData().toInt() > 0) f.yearFrom = from_->currentData().toInt();
     if (to_->currentData().toInt() > 0) f.yearTo = to_->currentData().toInt();
+    // Half a millimetre on each side: a 199.8 mm is shown as 200 mm and must pass "200".
+    if (const int lo = focalFrom_->value(), hi = focalTo_->value(); lo > 0 || hi > 0)
+        f.ranges[focal35_->isChecked() ? NumDim::FocalLength35 : NumDim::FocalLength] = {
+            {lo > 0 ? lo - 0.5 : 0.0, hi > 0 ? hi + 0.5 : kFocalNoLimit, {}}};
     return f;
 }
 
@@ -315,6 +344,9 @@ void FilterPanel::reset() {
     }
     from_->setCurrentIndex(0);
     to_->setCurrentIndex(0);
+    focalFrom_->setValue(0);
+    focalTo_->setValue(0);
+    focal35_->setChecked(false);
     saved_->setCurrentIndex(0);
     populating_ = false;
     refreshTitles();
@@ -355,6 +387,17 @@ QStringList FilterPanel::setFilter(const Filter& filter) {
     };
     pick(from_, filter.yearFrom);
     pick(to_, filter.yearTo);
+    focalFrom_->setValue(0);
+    focalTo_->setValue(0);
+    focal35_->setChecked(false);
+    for (NumDim dim : {NumDim::FocalLength, NumDim::FocalLength35}) {
+        const auto it = filter.ranges.find(dim);
+        if (it == filter.ranges.end() || it->second.empty()) continue;
+        const Range& r = it->second.front();
+        focalFrom_->setValue(r.min > 0 ? qRound(r.min + 0.5) : 0);
+        focalTo_->setValue(r.max < kFocalNoLimit ? qRound(r.max - 0.5) : 0);
+        focal35_->setChecked(dim == NumDim::FocalLength35);
+    }
     populating_ = false;
     refreshTitles();
     emit changed();
@@ -448,6 +491,10 @@ void FilterPanel::deleteSaved() {
 void FilterPanel::retranslate() {
     yearLabel_->setText(tr("Years:"));
     reset_->setText(tr("Clear filters"));
+    focalLabel_->setText(tr("Focal length:"));
+    focal35_->setText(tr("35 mm equivalent"));
+    focalFrom_->setSpecialValueText(tr("any"));
+    focalTo_->setSpecialValueText(tr("any"));
     save_->setText(tr("Save..."));
     rename_->setText(tr("Rename..."));
     delete_->setText(tr("Delete"));

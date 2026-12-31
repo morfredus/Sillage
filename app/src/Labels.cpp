@@ -51,6 +51,7 @@ struct NumName {
 };
 const NumName kNums[] = {
     {NumDim::FocalLength, QT_TRANSLATE_NOOP("Labels", "Focal length")},
+    {NumDim::FocalLength35, QT_TRANSLATE_NOOP("Labels", "Focal length (35 mm equivalent)")},
     {NumDim::FocalLengthEffective, QT_TRANSLATE_NOOP("Labels", "Focal length (after crop)")},
     {NumDim::Aperture, QT_TRANSLATE_NOOP("Labels", "Aperture")},
     {NumDim::Iso, QT_TRANSLATE_NOOP("Labels", "ISO")},
@@ -311,6 +312,13 @@ QString filterText(const Filter& filter) {
         QStringList values;
         for (const std::string& key : entry.second) values << categoryLabel(entry.first, key);
         if (!values.isEmpty()) parts << QStringLiteral("%1: %2").arg(dimName(entry.first), values.join(QStringLiteral(", ")));
+    }
+    for (const auto& entry : filter.ranges) {
+        if ((entry.first != NumDim::FocalLength && entry.first != NumDim::FocalLength35) || entry.second.empty()) continue;
+        const Range& r = entry.second.front();  // the panel writes one, half a millimetre wider than what the person typed
+        const QString from = QString::number(r.min > 0 ? qRound(r.min + 0.5) : 0);
+        const QString to = r.max < kFocalNoLimit ? QString::number(qRound(r.max - 0.5)) : QString();
+        parts << QStringLiteral("%1: %2-%3 mm").arg(choiceName(choiceOf(entry.first)), from, to);
     }
     if (filter.yearFrom || filter.yearTo) {
         const QString from = filter.yearFrom ? QString::number(*filter.yearFrom) : QString();

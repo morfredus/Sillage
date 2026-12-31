@@ -28,7 +28,8 @@ BarLayout layoutBars(const QRect& area, const QFontMetrics& metrics, const QVect
     int labelWidth = 0, valueWidth = 0;
     qint64 biggest = 0;
     for (const Bar& b : bars) {
-        labelWidth = std::max(labelWidth, metrics.horizontalAdvance(b.label));
+        // One pixel more: the advance is rounded down where fonts have fractional widths, and the widest label would be cut.
+        labelWidth = std::max(labelWidth, metrics.horizontalAdvance(b.label) + 1);
         valueWidth = std::max(valueWidth, metrics.horizontalAdvance(valueText(b.value)));
         biggest = std::max(biggest, b.value);
     }
