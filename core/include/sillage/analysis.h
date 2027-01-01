@@ -43,6 +43,9 @@ struct Range {
 // The buckets used when a caller gives none: contiguous focal length spans, ISO stops,
 // aperture and shutter-speed steps. They read the raw values, they never replace them.
 const std::vector<Range>& defaultRanges(NumDim dim);
+// The same, with the short end of the focal lengths split in steps of 2 mm (≤7, 8-9 ... 14-15): 7 and 14 mm are two very
+// different pictures in Micro Four Thirds. Other dimensions: defaultRanges.
+const std::vector<Range>& detailedRanges(NumDim dim);
 
 // A filter keeps a photo when it passes every part: several choices inside a dimension are an OR,
 // the dimensions together are an AND. A dimension whose value is not Known never passes a filter

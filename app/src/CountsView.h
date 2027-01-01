@@ -6,6 +6,7 @@
 #include "CsvTable.h"
 #include "sillage/engine.h"
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 
@@ -33,6 +34,7 @@ private:
     CsvTable exported_;
     QLabel* groupLabel_ = nullptr;
     QComboBox* group_ = nullptr;
+    QCheckBox* detail_ = nullptr;  // detailed short focal lengths, shown for a focal grouping
     BarChart* chart_ = nullptr;
     QLabel* caption_ = nullptr;
 };

@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+#include <cmath>
+
 #include "check.h"
 #include "testfiles.h"
 #include "sillage/catalog.h"
@@ -76,7 +78,7 @@ void makeLightroom(const fs::path& path, const std::string& root) {
     run(*db, "CREATE TABLE AgLibraryKeyword (id_local INTEGER PRIMARY KEY, parent INTEGER, name TEXT)");
     run(*db, "CREATE TABLE AgLibraryKeywordImage (id_local INTEGER PRIMARY KEY, image INTEGER, tag INTEGER)");
     run(*db, "CREATE TABLE AgHarvestedExifMetadata (image INTEGER, hasGPS INTEGER, gpsLatitude REAL, gpsLongitude REAL)");
-    run(*db, "CREATE TABLE Adobe_imageDevelopSettings (image INTEGER, text TEXT)");
+    run(*db, "CREATE TABLE Adobe_imageDevelopSettings (image INTEGER, croppedWidth, croppedHeight, fileWidth, fileHeight)");
     run(*db, "INSERT INTO AgLibraryRootFolder VALUES (1, '" + root + "')");
     run(*db, "INSERT INTO AgLibraryFolder VALUES (1, '', 1)");
     run(*db, "INSERT INTO AgLibraryFile VALUES (1, 1, 'a', 'jpg'), (2, 1, 'b', 'jpg'), (3, 1, 'c', 'jpg')");
@@ -87,8 +89,8 @@ void makeLightroom(const fs::path& path, const std::string& root) {
     run(*db, "INSERT INTO AgLibraryKeywordImage VALUES (1, 10, 3)");
     run(*db, "INSERT INTO AgHarvestedExifMetadata VALUES (10, 1, 43.5, 11.25), (11, 0, NULL, NULL)");
     run(*db, "INSERT INTO Adobe_imageDevelopSettings VALUES "
-             "(10, 's = { CropAngle = 0,\nCropBottom = 0.75,\nCropLeft = 0.25,\nCropRight = 0.75,\nCropTop = 0.25,\n}'), "
-             "(11, 's = { CropAngle = 1.5,\nCropBottom = 0.75,\nCropLeft = 0.25,\nCropRight = 0.75,\nCropTop = 0.25 }')");
+             "(10, 3000, 2000, 6000, 4000), (11, 5752, 3835, 6000, 4000), (13, 'uncropped', 'uncropped', NULL, NULL), "
+             "(5, NULL, NULL, NULL, NULL)");
 }
 
 }  // namespace
@@ -182,7 +184,10 @@ int main() {
 
         const auto b = lib->read(photos + "/b.jpg");
         CHECK(b.size() == 1 && !b[0].rating && b[0].rejected && *b[0].rejected && !b[0].latitude);
-        CHECK(!b[0].crop);  // a straightened crop is not guessed
+        CHECK(b[0].crop && std::abs(b[0].crop->w - 5752.0 / 6000) < 1e-9 && std::abs(b[0].crop->h - 3835.0 / 4000) < 1e-9);
+        CHECK(!a[1].crop);  // no size written: unknown
+        const auto c = lib->read(photos + "/c.jpg");
+        CHECK(c.size() == 1 && c[0].crop && c[0].crop->isNone());
         CHECK(!lib->read(photos + "/c.jpg")[0].rating);  // 0 stars is not rated
         CHECK(lib->read(photos + "/nowhere.jpg").empty());
 

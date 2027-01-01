@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "MatrixView.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
 #include <QScrollArea>
+#include <QSettings>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
@@ -50,6 +52,9 @@ MatrixView::MatrixView(QWidget* parent) : QWidget(parent) {
     for (QWidget* w : {static_cast<QWidget*>(rowsLabel_), static_cast<QWidget*>(rows_), static_cast<QWidget*>(colsLabel_),
                        static_cast<QWidget*>(cols_), static_cast<QWidget*>(measureLabel_), static_cast<QWidget*>(measure_)})
         top->addWidget(w);
+    detail_ = new QCheckBox;
+    detail_->setChecked(QSettings().value(QStringLiteral("view/shortFocalsCross"), false).toBool());
+    top->addWidget(detail_);
     top->addStretch();
     layout->addLayout(top);
 
@@ -63,6 +68,10 @@ MatrixView::MatrixView(QWidget* parent) : QWidget(parent) {
     layout->addWidget(caption_);
 
     for (QComboBox* box : {rows_, cols_, measure_}) connect(box, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { refresh(); });
+    connect(detail_, &QCheckBox::toggled, this, [this](bool on) {
+        QSettings().setValue(QStringLiteral("view/shortFocalsCross"), on);
+        refresh();
+    });
     retranslate();
 }
 
@@ -76,6 +85,7 @@ void MatrixView::retranslate() {
     rowsLabel_->setText(tr("Rows:"));
     colsLabel_->setText(tr("Columns:"));
     measureLabel_->setText(tr("Cell value:"));
+    detail_->setText(tr("Detailed short focal lengths"));
     const QSignalBlocker a(rows_), b(cols_), c(measure_);
     for (QComboBox* box : {rows_, cols_})
         for (int i = 0; i < box->count(); ++i) box->setItemText(i, choiceName(box->itemData(i).toInt()));
@@ -90,12 +100,16 @@ void MatrixView::changeEvent(QEvent* event) {
 
 void MatrixView::refresh() {
     exported_.clear();
+    detail_->setVisible(isFocal(rows_->currentData().toInt()) || isFocal(cols_->currentData().toInt()));
     if (!engine_ || !engine_->dataset()) {
         map_->setData({});
         caption_->setText(tr("Open a catalog (File, Open catalog) to start."));
         return;
     }
-    const Axis rowAxis = axisOf(rows_->currentData().toInt()), colAxis = axisOf(cols_->currentData().toInt());
+    Axis rowAxis = axisOf(rows_->currentData().toInt()), colAxis = axisOf(cols_->currentData().toInt());
+    if (detail_->isChecked())
+        for (Axis* a : {&rowAxis, &colAxis})
+            if (a->numeric) a->ranges = detailedRanges(a->num);
     const Measure what = static_cast<Measure>(measure_->currentData().toInt());
     const Matrix m = engine_->matrix(filter_, rowAxis, colAxis, what);
     if (!m.error.empty()) {

@@ -96,7 +96,7 @@ d'une photo entre dans son empreinte : un changement est relu à la passe suivan
 | Labels couleur | oui | les noms des jeux par défaut en français, anglais, allemand, espagnol et italien ; un autre nom reste inconnu |
 | Mots-clés | oui, noms lus dans `data.db` à côté de `library.db` ; ceux de darktable sont écartés | oui, en arbre |
 | Position | oui | oui |
-| Recadrage | oui, le même décodage que dans un sidecar | oui, sauf s'il est redressé (angle non nul) : inconnu |
+| Recadrage | oui, le même décodage que dans un sidecar | oui, redressé compris (la taille que garde Lightroom) |
 | « Retouchée » | oui, comme darktable le dit lui-même | inconnu |
 | Copies | les duplicata sont des versions | les copies virtuelles sont des versions |
 

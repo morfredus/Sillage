@@ -261,6 +261,19 @@ std::vector<Range> buildDefaultRanges(NumDim dim) {
 
 }  // namespace
 
+const std::vector<Range>& detailedRanges(NumDim dim) {
+    if (dim != NumDim::FocalLength && dim != NumDim::FocalLength35 && dim != NumDim::FocalLengthEffective) return defaultRanges(dim);
+    static const std::vector<Range> focal = [] {
+        std::vector<Range> out{{0, std::nextafter(8.0, 0.0), "≤7 mm"}};
+        for (int mm = 8; mm < 16; mm += 2)
+            out.push_back({static_cast<double>(mm), std::nextafter(mm + 2.0, 0.0), std::to_string(mm) + "-" + std::to_string(mm + 1) + " mm"});
+        const std::vector<Range>& base = defaultRanges(NumDim::FocalLength);
+        out.insert(out.end(), base.begin() + 1, base.end());  // from 16 mm up, unchanged
+        return out;
+    }();
+    return focal;
+}
+
 const std::vector<Range>& defaultRanges(NumDim dim) {
     static const std::vector<Range> focal = buildDefaultRanges(NumDim::FocalLength);
     static const std::vector<Range> aperture = buildDefaultRanges(NumDim::Aperture);

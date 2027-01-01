@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "sillage/exiftool.h"
 
+#include <unordered_map>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -17,7 +18,10 @@ using json = nlohmann::json;
 
 namespace {
 
-// Tags asked of ExifTool. The `#` suffix forces the raw NUMERIC value (not the readable conversion).
+// The tags kept from what ExifTool reads. Every tag is asked at once (`-all`) and these are picked from the answer: asked by name,
+// each one cost about 0.15 ms per file, and the list is long. Only the tags with a `#` suffix are also asked by name, to get
+// their raw NUMERIC value (not the readable conversion); keep that suffix only for a value the code reads as a number and
+// that ExifTool would otherwise print another way (a unit, a fraction, a word): each one costs on every file.
 // Several aliases for the lens and the date: not every camera names them the same way.
 const char* const kTags[] = {
     "-DateTimeOriginal", "-CreateDate", "-Make", "-Model", "-LensModel", "-LensID", "-Lens",
@@ -30,14 +34,14 @@ const char* const kTags[] = {
     "-ShutterSpeed",   // readable shutter speed, "1/250"
     // ISO: the standard EXIF tag, explicitly. A bare "-ISO#" lets ExifTool pick among duplicates, and on
     // Ricoh and Pentax it returns the maker note's raw index (9 for ISO 200) instead of the value.
-    "-ExifIFD:ISO#", "-Kodak:ISO#", "-ExposureCompensation#", "-Rating#", "-GPSLatitude#", "-GPSLongitude#",
+    "-ExifIFD:ISO#", "-Kodak:ISO#", "-ExposureCompensation#", "-Rating", "-GPSLatitude#", "-GPSLongitude#",
     // How the photo was shot: the exposure mode as a number (language independent), and the picture style, which
     // every make keeps under its own name. Explicit groups, so that a tag of the same name used for something else
     // by another make (PictureMode is an exposure mode on Fujifilm and Pentax) is not read as a style.
     "-ExifIFD:ExposureProgram#", "-FujiFilm:FilmMode", "-Nikon:PictureControlName", "-Sony:CreativeStyle",
     "-Panasonic:PhotoStyle", "-Olympus:PictureMode", "-Pentax:ImageTone", "-PictureStyle",
     // The size of the frame (read level 6): the crop of ART and RawTherapee is in pixels, so a share needs it.
-    "-DefaultCropSize#", "-ExifImageWidth#", "-ExifImageHeight#", "-ImageWidth#", "-ImageHeight#",
+    "-DefaultCropSize#", "-ExifImageWidth", "-ExifImageHeight", "-ImageWidth", "-ImageHeight",
     // What digiKam did to the file (read level 7): the crop is in this history, in the file it saved, not in a sidecar.
     "-XMP-digiKam:ImageHistory",
     // ExifTool's verdict on the file (read level 8). With a list of tags it says "Error" only when asked, and a text file
@@ -49,13 +53,41 @@ const char* const kTags[] = {
     "-Nikon:AFImageWidth#", "-Nikon:AFImageHeight#", "-Sony:FocusLocation#", "-Sony:FocusFrameSize#", "-FujiFilm:FocusPixel#",
     "-Olympus:AFPointSelected#", "-Panasonic:AFPointPosition#", "-Panasonic:AFAreaSize#",
     "-Nikon:AFAreaMode", "-Sony:AFAreaMode", "-FujiFilm:AFAreaMode", "-Panasonic:AFAreaMode",
+    // Read level 10. Kept with the raw tags, most of them not shown yet: reading them now saves a later reread.
+    // The catalog names a tag without its group, and of two tags of one name the first asked wins. So a name that both EXIF
+    // and the maker write is asked of the makes first (the richer value), then of EXIF.
+    "-Canon:WhiteBalance", "-Nikon:WhiteBalance", "-Sony:WhiteBalance", "-FujiFilm:WhiteBalance", "-Olympus:WhiteBalance2",
+    "-Panasonic:WhiteBalance", "-Pentax:WhiteBalance", "-ExifIFD:WhiteBalance", "-ColorTemperature", "-ColorTempKelvin",
+    "-WhiteBalanceTemperature",
+    // Exposure.
+    "-ExifIFD:Flash", "-FlashExposureComp", "-ExifIFD:MeteringMode", "-ExifIFD:ExposureMode", "-ExifIFD:SceneCaptureType",
+    "-ExifIFD:MaxApertureValue", "-LightValue", "-HDR", "-MultiExposureMode", "-MultipleExposureMode",
+    // Focus. The AF tags of Canon and Pentax are not placed on the map yet. Pentax:AFPointSelected is left out on purpose:
+    // it has the name of the Olympus position and would be read as one.
+    "-FocusMode", "-ExifIFD:SubjectDistance", "-FocusDistance", "-FocusDistance2", "-FocusDistanceLower",
+    "-FocusDistanceUpper", "-SubjectDetection", "-AFSubjectDetection", "-SubjectToDetect", "-AISubjectTrackingMode",
+    "-Canon:AFAreaMode", "-Canon:AFImageWidth", "-Canon:AFImageHeight", "-Canon:AFAreaWidths", "-Canon:AFAreaHeights",
+    "-Canon:AFAreaXPositions", "-Canon:AFAreaYPositions", "-Canon:AFPointsInFocus", "-Pentax:AFPointsInFocus", "-AFMode",
+    // Shooting: bursts and drive, shutter, stabilisation.
+    "-DriveMode", "-DriveSpeed", "-ContinuousDrive", "-BurstMode", "-BurstSpeed", "-ShootingMode", "-ReleaseMode",
+    "-ReleaseMode2", "-SequenceNumber", "-SequenceImageNumber", "-SequenceLength", "-ShutterType", "-ShutterMode",
+    "-ShutterCount", "-FujiFilm:ImageCount", "-ImageStabilization", "-VibrationReduction", "-SubSecTimeOriginal",
+    "-OffsetTimeOriginal",
+    // Image and gear.
+    "-Quality", "-ImageQuality", "-JPEGQuality", "-BitsPerSample", "-ExifIFD:ColorSpace", "-Teleconverter", "-Extender",
+    "-IFD0:Software", "-FirmwareVersion",
+    // Place.
+    "-GPSAltitude#", "-GPSImgDirection",
 };
 
-// XMP tags of the library, read only when it is enabled. Explicit groups: without them "Title" or
+// XMP and IPTC tags of the library, kept only when it is enabled. Explicit groups: without them "Title" or
 // "Description" also exist in IPTC and EXIF and ExifTool would choose.
 const char* const kLibraryTags[] = {
     "-XMP-xmp:Label", "-XMP-dc:Subject", "-XMP-lr:HierarchicalSubject", "-IPTC:Keywords",
     "-XMP-dc:Title", "-XMP-dc:Description", "-XMP-dc:Creator", "-XMP-dc:Rights",
+    // Where the photo was taken, as written by the person (read level 10). Not the address of the author.
+    "-XMP-photoshop:City", "-XMP-photoshop:State", "-XMP-photoshop:Country", "-XMP-iptcCore:Location",
+    "-XMP-iptcCore:CountryCode", "-IPTC:City", "-IPTC:Province-State", "-IPTC:Country-PrimaryLocationName", "-IPTC:Sub-location",
 };
 
 constexpr const char* kDateFormat = "%Y-%m-%d %H:%M:%S";  // "2024-06-15 14:23:01"
@@ -298,13 +330,53 @@ void applyAutofocus(Photo& p, const json& o) {
     if (size && *size > 0 && *size <= 1) p.afSize = Value<double>::known(*size);
 }
 
+// The kept tags of ExifTool's answer ("Group:Name" or "Group:CopyN:Name" keys), under their bare name. Of several tags of one
+// name the first of the list wins; a name asked of no group takes the occurrence ExifTool prefers (the one with no "CopyN").
+// A key without a group is kept as it is.
+json pickTags(const json& all, bool libraryTags) {
+    struct Found {
+        std::string group;
+        bool copy;
+        const json* value;
+    };
+    std::unordered_map<std::string, std::vector<Found>> byName;
+    json out = json::object();
+    for (auto it = all.begin(); it != all.end(); ++it) {
+        const std::string& key = it.key();
+        const std::size_t first = key.find(':'), last = key.rfind(':');
+        if (first == std::string::npos) out[key] = it.value();
+        else byName[key.substr(last + 1)].push_back({key.substr(0, first), first != last, &it.value()});
+    }
+    const auto pick = [&](std::string_view asked) {
+        asked.remove_prefix(1);  // the dash
+        if (asked.back() == '#') asked.remove_suffix(1);
+        const std::size_t colon = asked.find(':');
+        const std::string group(colon == std::string_view::npos ? std::string_view() : asked.substr(0, colon));
+        const std::string name(colon == std::string_view::npos ? asked : asked.substr(colon + 1));
+        const auto found = byName.find(name);
+        if (found == byName.end() || out.contains(name)) return;
+        const json* best = nullptr;
+        for (const Found& f : found->second) {
+            if (!group.empty() && f.group != group) continue;
+            if (!best || !f.copy) best = f.value;
+            if (!f.copy) break;
+        }
+        if (best) out[name] = *best;
+    };
+    for (const char* t : kTags) pick(t);
+    if (libraryTags)
+        for (const char* t : kLibraryTags) pick(t);
+    return out;
+}
+
 }  // namespace
 
-std::vector<std::string> exifArguments(const std::string& path, bool libraryTags, bool endOfOptions) {
-    std::vector<std::string> args = {"-json", "-charset", "filename=UTF8", "-d", kDateFormat};
-    for (const char* t : kTags) args.push_back(t);
-    if (libraryTags)
-        for (const char* t : kLibraryTags) args.push_back(t);
+std::vector<std::string> exifArguments(const std::string& path, bool endOfOptions) {
+    // -G1:4 -a: every occurrence of a name, under its group, the ones that yield to another marked "CopyN" (see pickTags).
+    std::vector<std::string> args = {"-json", "-G1:4", "-a", "-charset", "filename=UTF8", "-d", kDateFormat};
+    for (const char* t : kTags)
+        if (std::string_view(t).back() == '#') args.push_back(t);  // asked before -all: the numeric value is the one kept
+    args.push_back("-all");
     if (endOfOptions) args.push_back("--");
     args.push_back(path);
     return args;
@@ -329,14 +401,14 @@ int exifMarkerPos(std::string_view buffer, std::string_view marker) {
     return -1;
 }
 
-ExifRecord parseExifOutput(std::string_view input) {
+ExifRecord parseExifOutput(std::string_view input, bool libraryTags) {
     ExifRecord r;
     const json doc = json::parse(input.begin(), input.end(), nullptr, /*allow_exceptions=*/false);
     if (doc.is_discarded() || !doc.is_array() || doc.empty() || !doc.front().is_object()) {
         r.error = "ExifTool: unreadable output";
         return r;
     }
-    json o = doc.front();
+    json o = pickTags(doc.front(), libraryTags);
     if (const auto e = o.find("Error"); e != o.end()) {
         r.error = "ExifTool: " + (e->is_string() ? e->get<std::string>() : std::string("error"));
         return r;

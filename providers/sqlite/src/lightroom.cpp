@@ -32,31 +32,6 @@ int labelBit(const std::string& name) {
     return -1;
 }
 
-// The number written after `key = ` in the develop settings, which Lightroom keeps as a Lua table.
-std::optional<double> setting(const std::string& settings, const std::string& key) {
-    for (std::size_t at = settings.find(key); at != std::string::npos; at = settings.find(key, at + 1)) {
-        if (at > 0 && std::isalnum(static_cast<unsigned char>(settings[at - 1]))) continue;  // the end of a longer name
-        std::size_t p = at + key.size();
-        while (p < settings.size() && settings[p] == ' ') ++p;
-        if (p >= settings.size() || settings[p] != '=') continue;
-        ++p;
-        const std::size_t end = settings.find_first_of(",}\n\r", p);
-        return text::toDouble(text::trim(settings.substr(p, end == std::string::npos ? std::string::npos : end - p)));
-    }
-    return std::nullopt;
-}
-
-// The four edges of the crop, as shares of the frame (the same values as the `crs:Crop...` of an XMP). A straightened
-// crop (`CropAngle`) is left unknown: its edges do not give its size, and the way to compute it was not checked.
-std::optional<CropKept> developCrop(const std::string& settings) {
-    const auto left = setting(settings, "CropLeft"), top = setting(settings, "CropTop");
-    const auto right = setting(settings, "CropRight"), bottom = setting(settings, "CropBottom");
-    if (!left || !top || !right || !bottom) return std::nullopt;
-    const auto angle = setting(settings, "CropAngle");
-    if (angle && std::fabs(*angle) > 1e-6) return std::nullopt;
-    return cropFromEdges(*left, *top, *right, *bottom);
-}
-
 }  // namespace
 
 std::unique_ptr<LightroomLibrary> LightroomLibrary::open(const BaseOptions& options, std::string* error, std::vector<std::string>* warnings) {
@@ -108,10 +83,17 @@ std::unique_ptr<LightroomLibrary> LightroomLibrary::open(const BaseOptions& opti
 
     std::unordered_map<std::int64_t, CropKept> crops;
     {
-        Stmt s(h, "SELECT image, text FROM Adobe_imageDevelopSettings");
+        // Lightroom writes the size kept, in pixels, or the word "uncropped": exact for a straightened crop too, which the
+        // edges of the develop settings are not (and an edge left in place is not written there at all).
+        Stmt s(h, "SELECT image, croppedWidth, croppedHeight, fileWidth, fileHeight FROM Adobe_imageDevelopSettings");
         if (optional(s, "crops")) {
-            while (s.next())
-                if (const auto crop = developCrop(s.text(1))) crops[s.integer(0)] = *crop;
+            while (s.next()) {
+                if (s.text(1) == "uncropped") {
+                    crops[s.integer(0)] = CropKept{};
+                } else if (s.real(1) > 0 && s.real(2) > 0 && s.real(3) > 0 && s.real(4) > 0) {
+                    if (const auto crop = cropFromEdges(0, 0, s.real(1) / s.real(3), s.real(2) / s.real(4))) crops[s.integer(0)] = *crop;
+                }
+            }
         }
     }
 

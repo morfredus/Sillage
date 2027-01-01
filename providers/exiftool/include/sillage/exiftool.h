@@ -37,11 +37,10 @@ struct ExifRecord {
     std::string rawJson;
 };
 
-// The arguments for one file, one per line of ExifTool's argument stream. `libraryTags` adds the XMP
-// tags of the library (label, keywords, title...) for the embedded "file" provider. `endOfOptions`
-// adds `--` (for a one-shot run); it must stay off in -stay_open mode, where the `-execute N` line
+// The arguments for one file, one per line of ExifTool's argument stream: every tag is asked, the kept
+// ones are picked by `parseExifOutput`. `endOfOptions` adds `--` (for a one-shot run); it must stay off in -stay_open mode, where the `-execute N` line
 // that follows would be taken for a file name.
-std::vector<std::string> exifArguments(const std::string& path, bool libraryTags, bool endOfOptions);
+std::vector<std::string> exifArguments(const std::string& path, bool endOfOptions);
 
 // A file name that would change what ExifTool does is refused: a line break injects arguments (the
 // protocol is one per line), and in -stay_open mode a leading dash would be read as an option.
@@ -52,8 +51,9 @@ std::string exifPathProblem(const std::string& path, bool stayOpen);
 // file name that contains the marker appears mid-line in the JSON and must not end the reading.
 int exifMarkerPos(std::string_view buffer, std::string_view marker);
 
-// Reads ExifTool's -json answer for one file.
-ExifRecord parseExifOutput(std::string_view json);
+// Reads ExifTool's -json answer for one file. `libraryTags` keeps the XMP and IPTC tags of the library
+// (label, keywords, title, place...) for the embedded "file" provider.
+ExifRecord parseExifOutput(std::string_view json, bool libraryTags = true);
 
 // The embedded XMP ("file" provider) from the raw tags of a record; `source` is empty when the image
 // carries nothing of the library.

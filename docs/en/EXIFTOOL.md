@@ -6,13 +6,18 @@ it, through a process, and interprets the answer. This page covers both halves (
 
 ## What is asked
 
-One JSON answer per image, with a fixed list of tags (the same as morfPhoto's, so the results stay
-comparable). Values are asked raw (`#`) where a number is wanted, and the date in ISO form
-(`2024-06-15 14:23:01`), which changes the format, not the instant. The shutter speed is kept both readable
-(`1/250`) and numeric. ISO is asked as the EXIF tag explicitly: a bare ISO lets ExifTool choose among
-duplicates, and on some Ricoh and Pentax bodies it returns the maker note's index instead of the value.
-With the library enabled, the XMP tags of the library are added (label, keywords, title, description,
-creator, rights), with their group named so that ExifTool does not pick between XMP, IPTC and EXIF.
+One JSON answer per image. ExifTool is asked for **every** tag (`-all -G1:4 -a`) and Sillage keeps those of a fixed list
+(`kTags` and `kLibraryTags`, `providers/exiftool/src/exiftool.cpp`): 144 entries, that is 129 tag names, 17 entries of them for
+the library (XMP and IPTC). Asking for tags one by one cost about 0.15 to 0.3 ms per tag and per photo; only the 28 whose
+numeric value is needed (`#`) are still named, before `-all`. Tags are stored under their bare name: when several share a
+name, the first of the list wins, and with no group asked it is the one ExifTool prefers. The date is asked in ISO form
+(`2024-06-15 14:23:01`), which changes the format, not the instant. The shutter speed is kept readable (`1/250`) and numeric.
+The ISO is taken from the explicit EXIF tag: on some Ricoh and Pentax bodies a bare ISO is the maker note's index instead of
+the value. With the library off, its XMP and IPTC tags are dropped.
+
+Since read level 10 the list also takes flash, white balance, metering, focus, bursts, shutter, stabilisation, the place
+written in IPTC or XMP, and more. Most are not shown yet: they are kept so that a later version does not need the photos read
+again. Adding a name to the list still needs a reread, since only listed tags are kept.
 
 The shooting habits are asked too: the exposure mode as the EXIF number (`ExposureProgram#`), and the picture style under the name each make gives it (Fujifilm film simulation, Nikon Picture Control, Sony creative style, Panasonic photo style, Olympus picture mode, Pentax and Ricoh image tone, `PictureStyle`), with explicit groups so that a tag of the same name used for something else by another make is not read as a style. A text like `Unknown (47385)` is no style either: it is what ExifTool prints for a code it has no name for (a Ricoh GR III writes one in `ImageTone`), so the style stays absent. They are read afterwards from the raw tags kept in the catalog (`applyShootingExtras`), so a photo indexed before they were asked has none of them until it is read again in full.
 

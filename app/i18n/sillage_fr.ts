@@ -1234,6 +1234,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
         <source>Unreadable</source>
         <translation>Illisibles</translation>
     </message>
+    <message>
+        <source>Detailed short focal lengths</source>
+        <translation>Détailler les courtes focales</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::MatrixView</name>
@@ -1256,6 +1260,10 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
     <message>
         <source>%1 photos placed in the table, %2 left out because a value is missing or unreadable.</source>
         <translation>%1 photos placées dans le tableau, %2 écartées car une valeur manque ou est illisible.</translation>
+    </message>
+    <message>
+        <source>Detailed short focal lengths</source>
+        <translation>Détailler les courtes focales</translation>
     </message>
 </context>
 <context>

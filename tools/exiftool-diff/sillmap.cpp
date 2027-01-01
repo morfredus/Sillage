@@ -7,7 +7,7 @@ using namespace sillage; using json = nlohmann::json;
 template <class T> static json opt(const std::optional<T>& v) { return v ? json(*v) : json(nullptr); }
 int main(int, char** argv) {
     std::ifstream in(argv[1], std::ios::binary); std::string line;
-    if (argv[2] && std::string(argv[2]) == "args") { for (auto& a : exifArguments("X", true, false)) std::cout << a << "\n"; return 0; }
+    if (argv[2] && std::string(argv[2]) == "args") { for (auto& a : exifArguments("X", false)) std::cout << a << "\n"; return 0; }
     while (std::getline(in, line)) {
         if (line.empty()) continue;
         const ExifRecord r = parseExifOutput(line);

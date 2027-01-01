@@ -88,7 +88,7 @@ change is read again at the next pass.
 | Color labels | yes | the names of the default sets in English, French, German, Spanish and Italian; another name stays unknown |
 | Keywords | yes, names read from `data.db` next to `library.db`; darktable's own are left out | yes, as a tree |
 | Position | yes | yes |
-| Crop | yes, decoded as in a sidecar | yes, unless it is straightened (an angle): unknown |
+| Crop | yes, decoded as in a sidecar | yes, straightened included (the size Lightroom keeps) |
 | "Edited" | yes, as darktable itself tells it | unknown |
 | Copies | duplicates are versions | virtual copies are versions |
 

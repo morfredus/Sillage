@@ -19,7 +19,7 @@
 namespace sillage {
 
 // The set of tags a photo is read with. Raised whenever a program reads more (a new tag in the list asked of ExifTool).
-inline constexpr int kReadLevel = 9;  // 9: where the camera placed its autofocus area. 8: ExifTool's verdict, so that an unreadable file is told apart. 7: the history digiKam writes in the files it saves (the crop of its image editor). 6: the size of the frame (DefaultCropSize, ImageWidth...), for the crop in pixels
+inline constexpr int kReadLevel = 10;  // 10: flash, white balance, metering, drive, focus mode, places and more, most not shown yet. 9: where the camera placed its autofocus area. 8: ExifTool's verdict, so that an unreadable file is told apart. 7: the history digiKam writes in the files it saves (the crop of its image editor). 6: the size of the frame (DefaultCropSize, ImageWidth...), for the crop in pixels
 
 struct FolderRow {
     int id = 0;
