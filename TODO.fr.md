@@ -83,6 +83,12 @@ Dans l'ordre annoncé au forum, sans dates :
 
 ## Carte des positions AF (venue du forum)
 
+**Prévu :** dans l'onglet « Mise au point », cliquer sur un ou plusieurs modes de zone AF (tableau en bas à droite) actualise
+les cartes avec la sélection ; sans sélection, tous les modes comptent.
+
+**À vérifier :** le D7200 apparaît avec 30 prises de vue qui ont une position AF, alors que les reflex Nikon ne sont pas placés
+(photos en Live View ? non vérifié).
+
 L'onglet « Mise au point » est fait (branche `dev/0.26.0`). Reste : essayer un Nikon Z et un Panasonic sur des fichiers réels,
 confirmer les repères hors centre, placer les Nikon reflex (une table par boîtier), Canon et Pentax. Balises :
 [docs/fr/AF_POINTS.md](docs/fr/AF_POINTS.md).
