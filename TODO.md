@@ -78,6 +78,11 @@ In the order told to the forum, no dates:
 
 ## AF position map (from the forum)
 
+**Planned:** in the "Focus points" tab, clicking one or several AF area modes (bottom right table) updates the maps to the
+selection; with nothing selected, every mode counts.
+
+**To check:** the D7200 shows 30 shots with an AF position, although Nikon DSLRs are not placed (Live View shots? not checked).
+
 The "Focus points" tab is done (branch `dev/0.26.0`). Left: try a Nikon Z and a Panasonic on real files, confirm the
 off-center frames, place Nikon DSLRs (one table per body), Canon and Pentax. Tags:
 [docs/en/AF_POINTS.md](docs/en/AF_POINTS.md).
