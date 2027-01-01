@@ -2,6 +2,18 @@
 
 What is planned, in no fixed order. French version: [TODO.fr.md](TODO.fr.md).
 
+## Goal: 1.0.0-rc.1
+
+Decided on 2027-01-01. In order:
+
+1. **0.26.0-beta.2**, next piece of work: try Lightroom Classic on a real catalog, filter the focus map by AF area mode,
+   check the D7200 positions.
+2. **Decide** what 1.0 promises: Lightroom Classic (supported, or announced as experimental) and the compatibility of the
+   catalog, the rule and filter files and the API.
+3. **1.0.0-rc.1**: feature freeze, fixes only.
+
+Cameras with no test files do not block the RC: the limit is written down. Thumbnails to qualify a folder come after 1.0.
+
 ## Lightroom Classic: to be checked on a real catalog
 
 Reading the `.lrcat` (0.19.0-beta.1) was only tried on a made-up base. Needed: the schema of a real catalog
