@@ -36,7 +36,7 @@ const char* kUsage = R"(sillage-cli - photographic practice analysis (engine wit
         [--darktable library.db [--darktable-root FROM=TO]...] [--lightroom CATALOG.lrcat [--lightroom-root FROM=TO]...] [--full] [--exiftool FILE]
                                                   index photo folders into a catalog (SQLite file)
   sillage-cli describe
-  sillage-cli count|summary|profile|profile-by-context|gear|quality|keyword-usage --dataset FILE|--catalog FILE [--context-rules FILE] [filters]
+  sillage-cli count|summary|profile|profile-by-context|gear|af-map|quality|keyword-usage --dataset FILE|--catalog FILE [--context-rules FILE] [filters]
   sillage-cli histogram --dataset FILE --dim NAME [filters]
   sillage-cli matrix --dataset FILE --rows NAME --cols NAME [--measure NAME] [filters]
 
@@ -283,7 +283,7 @@ int main(int argc, char** argv) {
         std::cout << answer << "\n";
         return json::parse(answer, nullptr, false).value("ok", false) ? 0 : 1;
     }
-    if (command != "describe" && command != "count" && command != "summary" && command != "profile" && command != "profile-by-context" && command != "gear" && command != "quality" && command != "keyword-usage" && command != "histogram" && command != "matrix")
+    if (command != "describe" && command != "count" && command != "summary" && command != "profile" && command != "profile-by-context" && command != "gear" && command != "af-map" && command != "quality" && command != "keyword-usage" && command != "histogram" && command != "matrix")
         return usageError("unknown command: " + command);
     if (!query.empty()) request["query"] = query;
 

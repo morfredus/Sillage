@@ -43,6 +43,12 @@ const char* const kTags[] = {
     // ExifTool's verdict on the file (read level 8). With a list of tags it says "Error" only when asked, and a text file
     // under a photo's extension has no error at all: only its type tells.
     "-Error", "-FileType",
+    // Where the camera placed its autofocus area (read level 9), each make its own way; the groups keep a tag of one make from being
+    // taken for another's.
+    "-Orientation#", "-Nikon:AFAreaXPosition#", "-Nikon:AFAreaYPosition#", "-Nikon:AFAreaWidth#", "-Nikon:AFAreaHeight#",
+    "-Nikon:AFImageWidth#", "-Nikon:AFImageHeight#", "-Sony:FocusLocation#", "-Sony:FocusFrameSize#", "-FujiFilm:FocusPixel#",
+    "-Olympus:AFPointSelected#", "-Panasonic:AFPointPosition#", "-Panasonic:AFAreaSize#",
+    "-Nikon:AFAreaMode", "-Sony:AFAreaMode", "-FujiFilm:AFAreaMode", "-Panasonic:AFAreaMode",
 };
 
 // XMP tags of the library, read only when it is enabled. Explicit groups: without them "Title" or
@@ -226,6 +232,72 @@ std::optional<std::string> exposureProgramKey(int code) {
     }
 }
 
+// The numbers of a tag written as one text ("7008 4672 3701 2336"), as far as they read: it stops at the first word that is not one.
+std::vector<double> numbers(const json& o, const char* key) {
+    std::vector<double> out;
+    const auto it = o.find(key);
+    if (it == o.end() || !it->is_string()) return out;
+    for (const std::string& word : text::split(text::trim(it->get<std::string>()), ' ')) {
+        const std::optional<double> v = text::toDouble(word);
+        if (!v || !std::isfinite(*v)) {
+            if (out.empty() && word == "undef") continue;  // Olympus starts with one when the body writes no first value
+            break;
+        }
+        out.push_back(*v);
+    }
+    return out;
+}
+
+// The autofocus position of a photo, in the sensor's frame (fractions of its long and short side), then turned as the picture is viewed.
+// Nothing is said when the file has no position, or when the frame cannot be told.
+void applyAutofocus(Photo& p, const json& o) {
+    if (const std::optional<std::string> mode = firstStyle(o, {"AFAreaMode"})) p.afMode = Value<std::string>::known(*mode);
+    std::optional<double> x, y, size;
+    if (const auto l = numbers(o, "FocusLocation"); l.size() == 4 && l[0] > 0 && l[1] > 0 && (l[2] > 0 || l[3] > 0)) {  // Sony
+        x = l[2] / l[0];
+        y = l[3] / l[1];
+        if (const auto f = numbers(o, "FocusFrameSize"); f.size() >= 2 && f[0] > 0 && f[1] > 0) size = f[0] * f[1] / (l[0] * l[1]);
+    } else if (const auto px = numbers(o, "FocusPixel"); px.size() == 2 && (px[0] > 0 || px[1] > 0)) {  // Fujifilm
+        const std::optional<double> w = numVar(o, "ExifImageWidth"), h = numVar(o, "ExifImageHeight");
+        const bool turned = w && h && *w < *h;  // pixels turned by a program: the point stays in the sensor's frame
+        // shortcut: such a file no longer says which way it was turned, so no position; the raw of the shot still has it.
+        if (w && h && *w > 0 && *h > 0 && !(turned && intVar(o, "Orientation").value_or(1) == 1)) {
+            x = px[0] / std::max(*w, *h);
+            y = px[1] / std::min(*w, *h);
+        }
+    } else if (const auto s = numbers(o, "AFPointSelected"); s.size() >= 2 && (s[0] > 0 || s[1] > 0)) {  // Olympus, OM System
+        x = s[0];
+        y = s[1];
+    } else if (const auto a = numbers(o, "AFPointPosition"); a.size() == 2 && (a[0] > 0 || a[1] > 0)) {  // Panasonic
+        x = a[0];
+        y = a[1];
+        if (const auto f = numbers(o, "AFAreaSize"); f.size() == 2 && f[0] > 0 && f[1] > 0 && f[0] <= 1 && f[1] <= 1) size = f[0] * f[1];
+    } else {  // Nikon
+        const std::optional<double> nx = numVar(o, "AFAreaXPosition"), ny = numVar(o, "AFAreaYPosition"), w = numVar(o, "AFImageWidth"),
+                                    h = numVar(o, "AFImageHeight");
+        if (nx && ny && w && h && *w > 0 && *h > 0 && (*nx > 0 || *ny > 0)) {
+            x = *nx / *w;
+            y = *ny / *h;
+            const std::optional<double> aw = numVar(o, "AFAreaWidth"), ah = numVar(o, "AFAreaHeight");
+            if (aw && ah && *aw > 0 && *ah > 0) size = *aw * *ah / (*w * *h);
+        }
+    }
+    if (!x || !y || !(*x >= 0 && *x <= 1 && *y >= 0 && *y <= 1)) return;
+    const std::optional<double> iw = numVar(o, "ImageWidth"), ih = numVar(o, "ImageHeight");
+    bool portrait = false;
+    switch (intVar(o, "Orientation").value_or(1)) {
+        case 1: portrait = iw && ih && *iw < *ih; break;
+        case 3: *x = 1 - *x; *y = 1 - *y; break;
+        case 6: { const double t = *x; *x = 1 - *y; *y = t; portrait = true; break; }  // turned 90 degrees clockwise to be viewed
+        case 8: { const double t = *x; *x = *y; *y = 1 - t; portrait = true; break; }  // and counterclockwise
+        default: return;  // mirrored: no camera writes it, a program's doing
+    }
+    p.afX = Value<double>::known(*x);
+    p.afY = Value<double>::known(*y);
+    p.afPortrait = Value<bool>::known(portrait);
+    if (size && *size > 0 && *size <= 1) p.afSize = Value<double>::known(*size);
+}
+
 }  // namespace
 
 std::vector<std::string> exifArguments(const std::string& path, bool libraryTags, bool endOfOptions) {
@@ -368,6 +440,7 @@ void applyShootingExtras(Photo& p, std::string_view rawJson) {
         p.exposureProgram = Value<std::string>::unusable();
         return;
     }
+    applyAutofocus(p, o);
     if (const std::optional<int> program = intVar(o, "ExposureProgram")) {
         if (const std::optional<std::string> key = exposureProgramKey(*program)) p.exposureProgram = Value<std::string>::known(*key);
     }

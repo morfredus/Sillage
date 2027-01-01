@@ -1097,6 +1097,46 @@ void fillObservations(const Dataset& d, const Selection& shots, Profile& p) {
 
 }  // namespace
 
+AfMap afMapOf(const Dataset& data, const Selection& sel) {
+    AfMap m;
+    const Selection shots = shotsOf(data, sel);
+    m.shots = shots.size();
+    std::map<std::string, AfCamera> cameras;
+    std::map<std::string, AfMode> modes;
+    std::vector<double> sizes;
+    for (const std::uint32_t i : shots) {
+        const bool located = data.afX.known(i) && data.afY.known(i);
+        if (data.camera.known(i)) {
+            AfCamera& c = cameras[data.camera.text(i)];
+            c.camera = data.camera.text(i);
+            ++c.shots;
+            c.located += located ? 1 : 0;
+        }
+        if (data.afMode.known(i)) {
+            AfMode& x = modes[data.afMode.text(i)];
+            x.mode = data.afMode.text(i);
+            ++x.shots;
+            x.located += located ? 1 : 0;
+        }
+        if (!located) continue;
+        ++m.located;
+        const auto cell = [](double v, int n) { return std::clamp(static_cast<int>(v * n), 0, n - 1); };
+        AfGrid& g = data.afPortrait.known(i) && data.afPortrait.value(i) ? m.portrait : m.landscape;
+        ++g.shots;
+        ++g.cells[static_cast<std::size_t>(cell(data.afY.value(i), kAfRows) * kAfColumns + cell(data.afX.value(i), kAfColumns))];
+        if (data.afSize.known(i)) sizes.push_back(data.afSize.value(i));
+    }
+    if (!sizes.empty()) {
+        std::nth_element(sizes.begin(), sizes.begin() + static_cast<std::ptrdiff_t>(sizes.size() / 2), sizes.end());
+        m.medianSize = sizes[sizes.size() / 2];
+    }
+    for (const auto& [name, x] : modes) m.modes.push_back(x);
+    for (const auto& [name, c] : cameras) m.cameras.push_back(c);
+    std::stable_sort(m.modes.begin(), m.modes.end(), [](const AfMode& a, const AfMode& b) { return a.shots > b.shots; });
+    std::stable_sort(m.cameras.begin(), m.cameras.end(), [](const AfCamera& a, const AfCamera& b) { return a.shots > b.shots; });
+    return m;
+}
+
 Gear gearOf(const Dataset& data, const Selection& sel) {
     Gear g;
     g.photos = sel.size();

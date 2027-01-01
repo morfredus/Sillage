@@ -23,6 +23,7 @@ class ContextRulesEditor;
 class CountsView;
 class FilesView;
 class FilterPanel;
+class AfView;
 class GearView;
 class HelpWindow;
 class IndexStrip;
@@ -90,6 +91,7 @@ private:
     QPushButton* applyRules_ = nullptr;
     FilesView* files_ = nullptr;
     GearView* gear_ = nullptr;
+    AfView* af_ = nullptr;
     IndexStrip* strip_ = nullptr;
     QLabel* selection_ = nullptr;
     QToolButton* quitButton_ = nullptr;
@@ -104,7 +106,7 @@ private:
     QAction* updateIndexAction_ = nullptr;
     QAction* reindexAction_ = nullptr;
     QAction* indexAction_ = nullptr;
-    QAction* tabActions_[8] = {};
+    QAction* tabActions_[9] = {};
     QAction* filtersAction_ = nullptr;
     QAction* resetFiltersAction_ = nullptr;
     QMenu* savedFiltersMenu_ = nullptr;

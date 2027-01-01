@@ -84,7 +84,7 @@ quand aucun n'est ouvert.
   nomme) en haut à droite de la barre de menus, dans le style des autres programmes de la famille.
 - **Indexation** : Mettre à jour l'index (Ctrl+U), Tout réindexer (Ctrl+Maj+U), Ajouter et indexer des dossiers (Ctrl+I),
   Dossiers surveillés.
-- **Affichage** : les huit onglets (Ctrl+1 à Ctrl+8, l'entrée de l'onglet affiché est cochée), Panneau des filtres
+- **Affichage** : les neuf onglets (Ctrl+1 à Ctrl+9, l'entrée de l'onglet affiché est cochée), Panneau des filtres
   (Ctrl+F, retenu pour le démarrage suivant, absent sur l'onglet de comparaison, qui a ses propres conditions),
   Réinitialiser les filtres (Ctrl+R), Filtres enregistrés (les filtres gardés sous un nom).
 - **Réglages** : Préférences (Ctrl+,), et Contextes depuis les mots-clés (la même fenêtre, ouverte sur son onglet Contextes ; un catalogue doit être ouvert).
@@ -107,6 +107,11 @@ L'onglet **Matériel** (`GearView`) met en page l'opération `gear` du moteur, u
 avertissements fixes : les objectifs seulement, aucun conseil, seulement ce que les photos montrent, un pic sur une focale
 fixe ou en butée de zoom n'est pas un choix libre, et plus les mots-clés sont renseignés, plus les contextes ont de sens.
 Une ligne en gras dit sur combien de prises de vue les contextes reposent. La fenêtre ne calcule rien.
+
+## Mise au point
+
+L'onglet **Mise au point** (`AfView`) dessine l'opération `af_map` du moteur : un cadre pour les photos horizontales, un pour
+les verticales, puis les boîtiers et les modes de zone AF. La fenêtre ne calcule rien. Voir [AF_POINTS.md](AF_POINTS.md).
 
 ## Contextes depuis les mots-clés
 

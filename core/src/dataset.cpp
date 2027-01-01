@@ -103,6 +103,11 @@ void DatasetBuilder::add(const Photo& p) {
     const bool noFix = p.latitude.isKnown() && p.longitude.isKnown() && p.latitude.value == 0 && p.longitude.value == 0;
     d.latitude.push(noFix ? Value<double>::absent() : p.latitude);
     d.longitude.push(noFix ? Value<double>::absent() : p.longitude);
+    d.afX.push(p.afX);
+    d.afY.push(p.afY);
+    d.afSize.push(p.afSize);
+    d.afPortrait.push(p.afPortrait);
+    d.afMode.push(p.afMode);
     d.folderId.push(p.folderId);
     // A catalog or an XMP file writes 0 for "not rated": that is no rating at all, so it is absent here and never
     // counts as a rating of zero in an average or a distribution.

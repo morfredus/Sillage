@@ -77,7 +77,7 @@ the one a request from outside (see "Right-click menu") works on when none is op
   the other programs of the family.
 - **Index**: Update the index (Ctrl+U), Reindex everything (Ctrl+Shift+U), Add and index folders (Ctrl+I), Watched
   folders.
-- **View**: the eight tabs (Ctrl+1 to Ctrl+8, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
+- **View**: the nine tabs (Ctrl+1 to Ctrl+9, the entry of the tab shown is ticked), Filters panel (Ctrl+F, remembered
   for the next start, off on the comparison tab, which has its own conditions, and on the Contexts tab), Reset the filters (Ctrl+R), Saved filters (the filters kept by name).
 - **Settings**: Settings (Ctrl+,), and Contexts from keywords (the same window, opened on its Contexts tab; a catalog must be open).
 - **Help**: Help (F1), Check for updates, About.
@@ -91,6 +91,11 @@ filters need a catalog open, and the Index entries wait for a pass in progress t
 Indexing (the place of new catalogs, the update of the index at start-up, the ExifTool program, and the sources of the library: the sidecar readers, the libraries of the other programs and which source counts, the same choices as in the indexing window), Contexts (the keyword
 rules), Updates (the new-version check) and File manager (the right-click entry, hidden where it is not supported). Every
 choice is a plain control kept with OK; Cancel keeps nothing and gives the previous font back.
+
+## Focus points
+
+The **Focus points** tab (`AfView`) draws the engine's `af_map` operation: one frame for horizontal photos, one for vertical
+ones, then the cameras and the AF area modes. The window computes nothing. See [AF_POINTS.md](AF_POINTS.md).
 
 ## Gear
 

@@ -247,5 +247,21 @@ int main() {
         onlyA.categories[Dim::Camera] = {"A"};
         CHECK_EQ(quality(*qd, select(*qd, onlyA)).photos, 1u);
     }
+    {   // Focus points: the centre cell, the two views kept apart, a shot without a position counted as such
+        DatasetBuilder af;
+        Photo p;
+        p.afX = p.afY = Value<double>::known(0.5);
+        p.afPortrait = Value<bool>::known(false);
+        af.add(p);
+        p.afX = Value<double>::known(1.0);  // the right edge stays in the last column
+        p.afPortrait = Value<bool>::known(true);
+        af.add(p);
+        af.add(Photo{});
+        const DatasetPtr d = af.build();
+        const AfMap m = afMapOf(*d, Selection{0, 1, 2});
+        CHECK(m.shots == 3 && m.located == 2 && m.landscape.shots == 1 && m.portrait.shots == 1);
+        CHECK(m.landscape.cells[4 * kAfColumns + 4] == 1);
+        CHECK(m.portrait.cells[4 * kAfColumns + 8] == 1);
+    }
     return TEST_RESULT();
 }

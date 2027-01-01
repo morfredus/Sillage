@@ -77,6 +77,7 @@ comes back is the same, and selects the same photos.
 | `profile` | `query` | the practice of the photographer, see below |
 | `profile_changes` | `query_a`, `query_b` | `changes`: what moved in the practice from `query_a` to `query_b`, see below |
 | `profile_by_context` | `query` | the profile of the selection and one per context, with what sets each apart from the rest, see below |
+| `af_map` | `query` | where the camera placed the AF area |
 | `gear` | `query` | what each lens is used for, see below |
 | `quality` | `query` | `photos`, `fields` (`field`, `group`, `known`, `absent`, `unusable`, `known_rate`), `groups` (`group`, `fields`, `complete`, `empty`) and `keyword_rules` (see below) |
 | `places` | `query`, optional `step` (degrees, default 0.1) | `step`, `total`, `located` (photos with a known position), `cells` of `{lat_index, lon_index, photos}`, most photos first; a cell is the grid square whose south-west corner is `index * step` |
@@ -156,6 +157,12 @@ empty when nothing moved enough, or when a side has too few shots. Every other n
 The engine never names a temperament: it reports what the metadata shows and leaves the reading to the person. The
 exposure mode, the picture style and the compensation come from the shooting data of the files; a catalog indexed
 before they were asked must be indexed again in full to fill them.
+
+### Focus points
+
+`af_map` (`Engine::afMap` in C++) returns `shots`, `located` (shots with a position), `columns`, `rows`, `landscape` and
+`portrait` (each `shots` and `cells`, row by row from the top left), `median_size` (share of the frame the area covers, or
+null), `modes` `{mode, shots}` and `cameras` `{camera, shots, located}`.
 
 ### Gear
 

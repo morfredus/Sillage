@@ -110,10 +110,10 @@ int main(int argc, char** argv) {
     action(QStringLiteral("&Filters panel"))->trigger();
     CHECK(filters->isVisible());
     action(QStringLiteral("Co&mparison"))->trigger();
-    CHECK_EQ(tabs->currentIndex(), 5);
+    CHECK_EQ(tabs->currentIndex(), 7);
     CHECK(!filters->isVisible() && !action(QStringLiteral("&Filters panel"))->isEnabled());
     action(QStringLiteral("Fil&es"))->trigger();
-    CHECK_EQ(tabs->currentIndex(), 4);
+    CHECK_EQ(tabs->currentIndex(), 5);
     CHECK(filters->isVisible());
     tabs->setCurrentIndex(0);   // from the tabs themselves: the menu follows
     CHECK(action(QStringLiteral("&Counts"))->isChecked() && filters->isVisible());

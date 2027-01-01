@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 // ExifTool provider on invented answers: arguments, protocol guards, reading, embedded XMP, and the
 // three states of the resulting fields.
+#include <cmath>
 #include <string>
 
 #include "check.h"
@@ -182,5 +183,26 @@ int main() {
     Photo badDate;
     applyExif(badDate, parseExifOutput(R"([{"DateTimeOriginal":"0000:00:00 00:00:00"}])"));
     CHECK(badDate.takenAt.state == State::Unusable);              // a date that cannot be understood
+
+    // Where the AF area was, as the picture is viewed. Values as ExifTool returns them for real files.
+    const auto af = [](const char* raw) {
+        Photo photo;
+        applyShootingExtras(photo, raw);
+        return photo;
+    };
+    const auto near = [](const Value<double>& v, double expected) { return v.isKnown() && std::fabs(v.value - expected) < 0.001; };
+    const Photo sony = af(R"({"Orientation":8,"FocusLocation":"7008 4672 3701 2336","FocusFrameSize":"1073 808 257","AFAreaMode":"Flexible Spot"})");
+    CHECK(near(sony.afX, 0.5) && near(sony.afY, 1 - 3701.0 / 7008) && sony.afPortrait.value);
+    CHECK(near(sony.afSize, 1073.0 * 808 / (7008.0 * 4672)) && sony.afMode.value == "Flexible Spot");
+    const Photo fuji = af(R"({"Orientation":1,"FocusPixel":"3863 2575","ExifImageWidth":7728,"ExifImageHeight":5152,"ImageWidth":7728,"ImageHeight":5152})");
+    CHECK(near(fuji.afX, 0.49987) && near(fuji.afY, 0.4998) && !fuji.afPortrait.value);
+    CHECK(!af(R"({"Orientation":1,"FocusPixel":"3863 2575","ExifImageWidth":5152,"ExifImageHeight":7728})").afX.isKnown());  // turned by a program
+    CHECK(near(af(R"({"AFPointSelected":"0.25 0.75 0.25 0.75"})").afY, 0.75));
+    CHECK(near(af(R"({"AFPointSelected":"undef 0.25 0.75"})").afX, 0.25));
+    CHECK(!af(R"({"AFPointSelected":"undef undef undef undef"})").afX.isKnown());
+    const Photo nikon = af(R"({"Orientation":6,"AFAreaXPosition":1000,"AFAreaYPosition":1000,"AFImageWidth":8000,"AFImageHeight":5000})");
+    CHECK(near(nikon.afX, 0.8) && near(nikon.afY, 0.125) && nikon.afPortrait.value);
+    CHECK(!af(R"({"AFAreaXPosition":0,"AFAreaYPosition":0,"AFImageWidth":8000,"AFImageHeight":5000})").afX.isKnown());
+    CHECK(!af(R"({"FocusLocation":"7008 4672 9999 2336"})").afX.isKnown());  // outside the frame
     return TEST_RESULT();
 }

@@ -5,6 +5,18 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.26.0-beta.1] - 2027-01-01
+
+Where in the frame the camera focused.
+
+### Added
+
+- A **Focus points** tab: where in the frame the camera placed its autofocus area, horizontal and vertical photos apart, with the cameras and the area modes (engine operation `af_map`). Positions are read for Sony, Fujifilm, Olympus and OM System, Panasonic and recent Nikon bodies; only Sony, Fujifilm and Olympus were tried on real files. Photos must be read again (read level 9). A box counts only the photos with a position.
+
+### Changed
+
+- Tab order: the tabs with the filters panel come first (Counts, Cross table, Profile, Gear, Focus points, Files, Data quality), Comparison and Contexts, without it, are last. The Ctrl+number shortcuts follow the new order.
+
 ## [0.25.0-beta.1] - 2026-12-31
 
 Long focal lengths, asked on pixls.us.

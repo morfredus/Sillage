@@ -137,20 +137,20 @@ int takeHelpShots(const QString& catalog, const QString& outputDir) {
                 save(*panel, QDir(dir).filePath(QStringLiteral("filters.png")), written);
             }
             auto* tabs = window.findChild<QTabWidget*>();
-            const char* names[] = {"counts", "cross", "profile", "quality", "files", "compare"};
-            for (int i = 0; tabs && i < tabs->count() && i < 6; ++i) {
+            const char* names[] = {"counts", "cross", "profile", "gear", "focus", "files", "quality"};
+            for (int i = 0; tabs && i < tabs->count() && i < 7; ++i) {
                 tabs->setCurrentIndex(i);
                 save(window, QDir(dir).filePath(QStringLiteral("%1.png").arg(QLatin1String(names[i]))), written);
             }
-            // The Contexts tab, last: the same editor as in the settings, shown with the example rules (not applied).
-            if (auto* editor = window.findChild<ContextRulesEditor*>(); editor && tabs && tabs->count() > 6) {
-                editor->setRules(rules);
-                tabs->setCurrentIndex(6);
-                save(window, QDir(dir).filePath(QStringLiteral("contexts-tab.png")), written);
-            }
             if (tabs && tabs->count() > 7) {
                 tabs->setCurrentIndex(7);
-                save(window, QDir(dir).filePath(QStringLiteral("gear.png")), written);
+                save(window, QDir(dir).filePath(QStringLiteral("compare.png")), written);
+            }
+            // The Contexts tab, last: the same editor as in the settings, shown with the example rules (not applied).
+            if (auto* editor = window.findChild<ContextRulesEditor*>(); editor && tabs && tabs->count() > 8) {
+                editor->setRules(rules);
+                tabs->setCurrentIndex(8);
+                save(window, QDir(dir).filePath(QStringLiteral("contexts-tab.png")), written);
             }
             // The profile with the two periods compared: the box at the top ticked.
             if (tabs && tabs->count() > 2) {

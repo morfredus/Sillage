@@ -279,6 +279,14 @@
         <source>Gear</source>
         <translation>Matériel</translation>
     </message>
+    <message>
+        <source>Foc&amp;us points</source>
+        <translation>&amp;Points de mise au point</translation>
+    </message>
+    <message>
+        <source>Focus points</source>
+        <translation>Mise au point</translation>
+    </message>
 </context>
 <context>
     <name>sillage::app::PreferencesDialog</name>
@@ -2323,6 +2331,96 @@ Son disque ou son partage réseau n'est peut-être pas connecté, ou il a été 
     <message>
         <source>A RAW, its JPEG twin and the copies saved by digiKam are one shot. &quot;At shortest&quot; and &quot;At longest&quot;: share of the shots of a zoom made at the shortest and longest focal length seen in the photos, from 30 shots. Edited, rating and crop are stated only where the sidecars say so. Contexts read &quot;Portrait: 12 of 40&quot;: 12 of the 40 portrait shots were made with this lens. Focal lengths are the real ones; a phone gathers several lenses under one name and can read as a zoom.</source>
         <translation>Un RAW, son JPEG et les copies enregistrées par digiKam font une seule prise de vue. « En butée courte » et « En butée longue » : part des prises de vue d&apos;un zoom faites à la plus courte et à la plus longue focale vues dans les photos, à partir de 30 prises de vue. Retouche, note et recadrage ne sont donnés que là où les sidecars le disent. « Portrait : 12 sur 40 » : 12 des 40 prises de vue de portrait ont été faites avec cet objectif. Les focales sont les focales réelles ; un téléphone réunit plusieurs objectifs sous un seul nom et peut se lire comme un zoom.</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::AfFrame</name>
+    <message>
+        <source>No photo</source>
+        <translation>Aucune photo</translation>
+    </message>
+    <message>
+        <source>Most used cell: column %1, row %2, %3</source>
+        <translation>Case la plus utilisée : colonne %1, ligne %2, %3</translation>
+    </message>
+</context>
+<context>
+    <name>sillage::app::AfView</name>
+    <message>
+        <source>Only count the photos with an AF position</source>
+        <translation>Ne compter que les photos qui ont une position AF</translation>
+    </message>
+    <message>
+        <source>Where the camera placed its autofocus area, not where the picture is sharp: if you focus and then recompose, the map shows where you focused, not where the subject ended up. Use the filters panel to look at one camera, lens or context.</source>
+        <translation>Là où le boîtier a placé sa zone de mise au point, pas là où l&apos;image est nette : si vous faites la mise au point puis recadrez, la carte montre où vous avez visé, pas où le sujet s&apos;est retrouvé. Le panneau des filtres permet de regarder un boîtier, un objectif ou un contexte.</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Boîtier</translation>
+    </message>
+    <message>
+        <source>Shots</source>
+        <translation>Prises de vue</translation>
+    </message>
+    <message>
+        <source>With a position</source>
+        <translation>Avec une position</translation>
+    </message>
+    <message>
+        <source>AF area mode</source>
+        <translation>Mode de zone AF</translation>
+    </message>
+    <message>
+        <source>Horizontal photos</source>
+        <translation>Photos horizontales</translation>
+    </message>
+    <message>
+        <source>Vertical photos</source>
+        <translation>Photos verticales</translation>
+    </message>
+    <message>
+        <source>Horizontal photos: %1</source>
+        <translation>Photos horizontales : %1</translation>
+    </message>
+    <message>
+        <source>Vertical photos: %1</source>
+        <translation>Photos verticales : %1</translation>
+    </message>
+    <message>
+        <source>Open a catalog (File, Open catalog) to start.</source>
+        <translation>Ouvrez un catalogue (Fichier, Ouvrir un catalogue) pour commencer.</translation>
+    </message>
+    <message>
+        <source>No shot of the selection says where the AF area was. Some cameras do not record it, or Sillage does not read it yet; photos indexed by an earlier version must be read again (Index, Reindex everything).</source>
+        <translation>Aucune prise de vue de la sélection ne dit où était la zone AF. Certains boîtiers ne l&apos;enregistrent pas, ou Sillage ne le lit pas encore ; les photos indexées par une version précédente doivent être relues (Index, Tout réindexer).</translation>
+    </message>
+    <message>
+        <source>Position known for %1 of %2 shots (%3).</source>
+        <translation>Position connue pour %1 prises de vue sur %2 (%3).</translation>
+    </message>
+    <message>
+        <source>Typical AF area: %1 of the frame.</source>
+        <translation>Zone AF typique : %1 du cadre.</translation>
+    </message>
+    <message>
+        <source>Photos</source>
+        <translation>Photos</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Colonne</translation>
+    </message>
+    <message>
+        <source>Row</source>
+        <translation>Ligne</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontale</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Verticale</translation>
     </message>
 </context>
 </TS>

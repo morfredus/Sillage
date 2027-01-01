@@ -76,6 +76,12 @@ In the order told to the forum, no dates:
    JPEG twin). Left: a real / effective switch in the other charts (the dimension is there, the charts of the Counts and Matrix tabs can pick it), the rule for a
    crop that changes the ratio (area for now). Done after that: DigiKam (read level 7). Then ask the person on pixls.us for his own sidecars.
 
+## AF position map (from the forum)
+
+The "Focus points" tab is done (branch `dev/0.26.0`). Left: try a Nikon Z and a Panasonic on real files, confirm the
+off-center frames, place Nikon DSLRs (one table per body), Canon and Pentax. Tags:
+[docs/en/AF_POINTS.md](docs/en/AF_POINTS.md).
+
 ## Vocabulary of the cataloguers
 
 Started in 0.12.0-beta.1: the glossary ([docs/en/GLOSSARY.md](docs/en/GLOSSARY.md)) lists every label with what the darktable French
