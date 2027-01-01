@@ -121,6 +121,15 @@ private:
             node->kind = DopNode::String;
             return parseString(&node->str);
         }
+        // A long string, "[[text]]": PhotoLab writes a path or a notice this way, with no escapes.
+        if (s_.substr(pos_, 2) == "[[") {
+            const std::size_t end = s_.find("]]", pos_ + 2);
+            if (end == std::string_view::npos) return false;
+            node->kind = DopNode::String;
+            node->str = text::validUtf8(std::string(s_.substr(pos_ + 2, end - pos_ - 2)));
+            pos_ = end + 2;
+            return true;
+        }
         // number or boolean
         const std::size_t start = pos_;
         while (!atEnd() && (isIdent(peek()) || peek() == '.' || peek() == '-' || peek() == '+')) ++pos_;

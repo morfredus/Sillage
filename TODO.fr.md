@@ -52,6 +52,11 @@ La première version, qui demandait les balises une par une, coûtait +40 %. Tou
 l'ISO d'un Kodak DX6490 : 80 (EXIF) au lieu de 79 (note du fabricant). Non vérifié sur de vrais fichiers : Pentax, Nikon Z, la
 détection du sujet.
 
+### 0.26.0-beta.3 : positions et corrections (fait)
+
+- [x] Colonnes Latitude et Longitude (degrés décimaux) dans l'onglet Fichiers et son export CSV (demandé sur pixls.us).
+- [x] ISO lus dans les données du constructeur quand la balise standard manque ; sidecars DxO avec des textes `[[ ]]` ; noms d'objectifs « Unknown » et « 0mm f/0 ».
+
 ### 0.27.0-beta.1 : montrer les données
 
 Sans réindexation, ordre libre, en plusieurs bêtas si besoin.
@@ -219,6 +224,8 @@ Reste à faire :
 
 - **Des vignettes pour vérifier une règle** : quelques photos du contexte qu'elle donne, en lecture seule, gardées dans un cache
   et jamais à côté des photos ; un RAW utilise son aperçu intégré.
+- **Des vignettes dans l'onglet Fichiers** (proposé sur pixls.us) : une colonne d'aperçus, chargés pour les seules lignes
+  affichées, dans le même cache.
 - **Le nom de la nouvelle dimension** : à décider, pour ne pas la confondre avec le contexte de morfPhoto (7 valeurs) tant que
   les deux existent. La compatibilité avec morfPhoto reste à valider ; quelqu'un qui utilise Sillage a peu de chances d'utiliser
   aussi morfPhoto et morfAnalytics, ce n'est donc pas une contrainte de conception.

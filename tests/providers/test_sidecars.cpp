@@ -183,6 +183,8 @@ int main() {
     CHECK(!readSidecarDop("Sidecar = { Source = { Items = { { Rating = 0 } } } }", 0).rating);   // 0 = "not rated": says nothing
     CHECK(!readSidecarDop("Sidecar = { Source = { Items = { { Rating = 2 } } } }", 0).edited);
     CHECK(readSidecarDop("garbage", 0).source.empty());
+    CHECK(readSidecarDop("Sidecar = { Source = { Items = { { IPTC = { contentDescription = [[DCIM\\100MEDIA\\a.JPG]], }, Rating = 4 } } } }", 0).rating == 4);
+    CHECK(readSidecarDop("Sidecar = { Source = { Items = { { Name = [[never closed", 0).source.empty());
     CHECK(readSidecarDop("Sidecar = { Source = { Items = { { Rating = 9 } } } }", 0).rating == std::nullopt);
 
     // RawTherapee: a synthetic profile, with the sections of the real format.

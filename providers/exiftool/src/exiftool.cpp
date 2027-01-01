@@ -34,7 +34,10 @@ const char* const kTags[] = {
     "-ShutterSpeed",   // readable shutter speed, "1/250"
     // ISO: the standard EXIF tag, explicitly. A bare "-ISO#" lets ExifTool pick among duplicates, and on
     // Ricoh and Pentax it returns the maker note's raw index (9 for ISO 200) instead of the value.
-    "-ExifIFD:ISO#", "-Kodak:ISO#", "-ExposureCompensation#", "-Rating", "-GPSLatitude#", "-GPSLongitude#",
+    "-ExifIFD:ISO#", "-Kodak:ISO#",
+    // Only when the standard tag is absent (the first one found is kept): old Canon compacts, a Nikon at an extended
+    // sensitivity or a file saved again by Nikon Editor give it in the maker note alone.
+    "-Nikon:ISO#", "-Canon:ISO#", "-Composite:ISO#", "-ExposureCompensation#", "-Rating", "-GPSLatitude#", "-GPSLongitude#",
     // How the photo was shot: the exposure mode as a number (language independent), and the picture style, which
     // every make keeps under its own name. Explicit groups, so that a tag of the same name used for something else
     // by another make (PictureMode is an exposure mode on Fujifilm and Pentax) is not read as a style.
@@ -434,6 +437,12 @@ ExifRecord parseExifOutput(std::string_view input, bool libraryTags) {
     r.shutterText = firstStr(o, {"ShutterSpeed"});
     r.shutterSeconds = numVar(o, "ExposureTime");
     r.iso = intVar(o, "ISO");
+    // Nikon's own tag holds two numbers, "1 3200": the value is the second.
+    if (const auto it = o.find("ISO"); it != o.end() && it->is_string()) {
+        const std::string written = it->get<std::string>();
+        if (const auto space = written.find_last_of(' '); space != std::string::npos)
+            if (const auto value = text::toDouble(written.substr(space + 1))) r.iso = static_cast<int>(*value);
+    }
     r.exposureCompensation = numVar(o, "ExposureCompensation");
     r.rating = intVar(o, "Rating");
     r.latitude = numVar(o, "GPSLatitude");

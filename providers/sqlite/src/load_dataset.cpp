@@ -74,7 +74,10 @@ using sqlite_internal::Stmt;
 std::string lensGroupName(const std::string& lens) {
     static const std::regex phone(R"(^\s*(.+?)\s+(?:back|rear|front)\s+camera\b)", std::regex::icase);
     std::smatch m;
-    return std::regex_search(lens, m, phone) ? text::trim(m[1].str()) : lens;
+    if (std::regex_search(lens, m, phone)) return text::trim(m[1].str());
+    // ExifTool writes "Unknown 5-16mm" for a lens it has no name for: the focal lengths are the name.
+    if (lens.size() > 8 && lens.compare(0, 8, "Unknown ") == 0 && lens[8] >= '0' && lens[8] <= '9') return lens.substr(8);
+    return lens;
 }
 
 // A serial number that can tell a lens from another: "0", "00000000" or a few characters are placeholders some bodies write.
@@ -412,11 +415,12 @@ LoadResult loadDataset(const Database& database, LoadOptions options) {
         }
         p.lens = q.str(2);
         // "----" is what Sony bodies write when no lens talks to them (an adapted or manual lens): no lens is stated, which is not a
-        // lens named "----".
-        if (!q.isNull(2) && text::trim(q.text(2)).find_first_not_of('-') == std::string::npos) p.lens = Value<std::string>::absent();
+        // lens named "----". Nikon writes "0mm f/0" in the same case.
+        if (!q.isNull(2) && (text::trim(q.text(2)).find_first_not_of('-') == std::string::npos || text::trim(q.text(2)) == "0mm f/0")) p.lens = Value<std::string>::absent();
         else if (!q.isNull(2)) {
-            const auto shown = lensShown.find(text::lensKey(lensGroupName(q.text(2))));
-            if (shown != lensShown.end()) p.lens = Value<std::string>::known(shown->second);
+            const std::string grouped = lensGroupName(q.text(2));
+            const auto shown = lensShown.find(text::lensKey(grouped));
+            p.lens = Value<std::string>::known(shown != lensShown.end() ? shown->second : grouped);
         }
         p.fileType = q.str(3);
         p.focalLength = q.dbl(4);

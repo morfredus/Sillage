@@ -24,6 +24,11 @@ int main() {
     for (const std::string& a : plain) hasIso = hasIso || a == "-ExifIFD:ISO#";   // never a bare -ISO#
     CHECK(hasIso);
 
+    // The standard ISO tag first; without it, the maker note's, with Nikon's two numbers read as the second.
+    CHECK(parseExifOutput(R"([{"ExifIFD:ISO":100,"Nikon:ISO":"1 3200","Composite:ISO":141}])").iso == 100);
+    CHECK(parseExifOutput(R"([{"Nikon:ISO":"1 3200"}])").iso == 3200);
+    CHECK(parseExifOutput(R"([{"Composite:ISO":141}])").iso == 141);
+
     // Protocol guards
     CHECK(exifPathProblem("/p/a.jpg", true).empty());
     CHECK(!exifPathProblem("/p/a\n-overwrite_original.jpg", true).empty());   // would inject an argument

@@ -7,7 +7,7 @@ it, through a process, and interprets the answer. This page covers both halves (
 ## What is asked
 
 One JSON answer per image. ExifTool is asked for **every** tag (`-all -G1:4 -a`) and Sillage keeps those of a fixed list
-(`kTags` and `kLibraryTags`, `providers/exiftool/src/exiftool.cpp`): 144 entries, that is 129 tag names, 17 entries of them for
+(`kTags` and `kLibraryTags`, `providers/exiftool/src/exiftool.cpp`): 147 entries, that is 129 tag names, 17 entries of them for
 the library (XMP and IPTC). Asking for tags one by one cost about 0.15 to 0.3 ms per tag and per photo; only the 28 whose
 numeric value is needed (`#`) are still named, before `-all`. Tags are stored under their bare name: when several share a
 name, the first of the list wins, and with no group asked it is the one ExifTool prefers. The date is asked in ISO form

@@ -9,7 +9,7 @@ l'indexation autonome.
 ## Ce qui est demandé
 
 Une réponse JSON par image. ExifTool est interrogé pour **toutes** les balises (`-all -G1:4 -a`) et Sillage garde celles
-d'une liste fixe (`kTags` et `kLibraryTags`, `providers/exiftool/src/exiftool.cpp`) : 144 entrées, soit 129 noms de balises,
+d'une liste fixe (`kTags` et `kLibraryTags`, `providers/exiftool/src/exiftool.cpp`) : 147 entrées, soit 129 noms de balises,
 dont 17 entrées de la photothèque (XMP et IPTC). Demander les balises une par une coûtait environ 0,15 à 0,3 ms par balise et
 par photo ; seules les 28 dont il faut la valeur numérique (`#`) sont encore nommées, avant `-all`. Les balises sont rangées
 sous leur nom seul : quand plusieurs portent le même nom, la première de la liste l'emporte, et sans groupe demandé c'est

@@ -6,7 +6,7 @@ one per format, and merges them field by field. The engine itself never names a 
 
 Some programs keep this in a database of their own and write no file unless asked to. The libraries of digiKam, darktable and
 Lightroom Classic can be read too, as more providers (`digikam`, `darktable-db`, `lightroom`) merged by the same rules: see
-[INDEXING.md](INDEXING.md). Lightroom Classic is not checked on a real catalog yet.
+[INDEXING.md](INDEXING.md).
 
 ## What is read
 

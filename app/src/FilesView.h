@@ -18,7 +18,7 @@ namespace sillage::app {
 
 class FilesModel;
 
-// The files the filters keep: name, folder, date, camera and lens, and a way to each of them in the file manager.
+// The files the filters keep: name, folder, date, camera, lens and position, and a way to each of them in the file manager.
 // The engine knows no path: the window hands over the paths read from the catalog, one per row of the dataset.
 class FilesView : public QWidget {
     Q_OBJECT

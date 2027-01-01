@@ -5,6 +5,22 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.26.0-beta.3] - 2027-01-01
+
+Positions in the Files tab, and four defects found on a library of 41,000 photos and on files sent from pixls.us.
+
+### Added
+
+- **Latitude and Longitude columns** in the Files tab and its CSV export, in decimal degrees with a point, ready for a GIS program.
+
+### Fixed
+
+- **ISO** is no longer missing on old Canon compacts, on a Nikon at an extended sensitivity and on files saved again by Nikon Editor: the maker note is read when the standard tag is absent. Photos already indexed get it after "Reindex everything", which is not required.
+- **DxO PhotoLab sidecars** holding a text between double square brackets were refused whole, ratings and keywords included. "Update the index" reads the `.dop` files again.
+- A lens ExifTool has no name for is listed as "5-16mm", no longer "Unknown 5-16mm".
+- A lens with no electronics, written "0mm f/0" by Nikon bodies, is no longer listed as a lens of that name.
+- The indexing screen no longer says the Lightroom Classic reading is not checked on a real catalog: it is, since 0.26.0-beta.2.
+
 ## [0.26.0-beta.2] - 2027-01-01
 
 More metadata read, detailed short focal lengths, Lightroom crops.

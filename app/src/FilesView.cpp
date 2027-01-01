@@ -29,7 +29,7 @@
 namespace sillage::app {
 
 namespace {
-enum Column { Name, Folder, Date, Camera, Lens, ColumnCount };
+enum Column { Name, Folder, Date, Camera, Lens, Latitude, Longitude, ColumnCount };
 
 // Wall-clock seconds as the dataset keeps them: no time zone is applied, and the text sorts like the time.
 QString dateText(std::int64_t seconds) {
@@ -37,6 +37,11 @@ QString dateText(std::int64_t seconds) {
     if (rest < 0) --day, rest += 86400;
     return QDate::fromJulianDay(2440588 + day).toString(Qt::ISODate) + QLatin1Char(' ') +
            QTime::fromMSecsSinceStartOfDay(static_cast<int>(rest) * 1000).toString(QStringLiteral("HH:mm"));
+}
+
+// Decimal degrees with a point in every language, as a map or a GIS program reads them.
+QString degrees(const sillage::Column<double>& column, std::size_t i) {
+    return column.known(i) ? QString::number(column.value(i), 'f', 6) : QString();
 }
 }  // namespace
 
@@ -59,23 +64,31 @@ public:
     int rowCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : static_cast<int>(rows_.size()); }
     int columnCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : ColumnCount; }
     QVariant data(const QModelIndex& index, int role) const override {
-        if (!index.isValid() || (role != Qt::DisplayRole && role != Qt::ToolTipRole)) return {};
+        if (!index.isValid() || (role != Qt::DisplayRole && role != Qt::ToolTipRole && role != Qt::UserRole)) return {};
         if (role == Qt::ToolTipRole) return path(index.row());
         const std::size_t i = rows_[static_cast<std::size_t>(index.row())];
         const QString p = path(index.row());
         const qsizetype slash = p.lastIndexOf(QDir::separator());
+        // The sort order: a position sorts as a number (west of Greenwich is negative), the rest as its text.
+        if (role == Qt::UserRole && index.column() >= Latitude) {
+            const sillage::Column<double>& c = index.column() == Latitude ? data_->latitude : data_->longitude;
+            return c.known(i) ? QVariant(c.value(i)) : QVariant();
+        }
         switch (index.column()) {
             case Name: return p.mid(slash + 1);
             case Folder: return p.left(slash);
             case Date: return data_->takenAt.known(i) ? dateText(data_->takenAt.value(i)) : QString();
             case Camera: return data_->camera.known(i) ? cameraLabel(data_->camera.text(i)) : QString();
             case Lens: return data_->lens.known(i) ? QString::fromStdString(data_->lens.text(i)) : QString();
+            case Latitude: return degrees(data_->latitude, i);
+            case Longitude: return degrees(data_->longitude, i);
         }
         return {};
     }
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override {
         if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return QAbstractTableModel::headerData(section, orientation, role);
-        const QString titles[] = {FilesView::tr("Name"), FilesView::tr("Folder"), FilesView::tr("Date"), FilesView::tr("Camera"), FilesView::tr("Lens")};
+        const QString titles[] = {FilesView::tr("Name"), FilesView::tr("Folder"), FilesView::tr("Date"), FilesView::tr("Camera"), FilesView::tr("Lens"),
+                                  FilesView::tr("Latitude"), FilesView::tr("Longitude")};
         return titles[section];
     }
     void retranslate() { emit headerDataChanged(Qt::Horizontal, 0, ColumnCount - 1); }
@@ -113,6 +126,7 @@ FilesView::FilesView(QWidget* parent) : QWidget(parent) {
     sorted_ = new QSortFilterProxyModel(this);
     sorted_->setSourceModel(model_);
     sorted_->setSortCaseSensitivity(Qt::CaseInsensitive);
+    sorted_->setSortRole(Qt::UserRole);
     caption_ = new QLabel;
     table_ = new QTableView;
     table_->setModel(sorted_);
@@ -125,8 +139,8 @@ FilesView::FilesView(QWidget* parent) : QWidget(parent) {
     table_->setWordWrap(false);
     table_->verticalHeader()->hide();
     table_->horizontalHeader()->setStretchLastSection(true);
-    const int widths[] = {290, 230, 130, 140};
-    for (int i = 0; i < 4; ++i) table_->setColumnWidth(i, widths[i]);
+    const int widths[] = {290, 230, 130, 140, 220, 90};
+    for (int i = 0; i < 6; ++i) table_->setColumnWidth(i, widths[i]);
     auto* layout = new QVBoxLayout(this);
     auto* top = new QHBoxLayout;
     all_ = new QPushButton;
