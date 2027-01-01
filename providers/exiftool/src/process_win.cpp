@@ -57,7 +57,9 @@ bool ChildProcess::start(const std::vector<std::string>& argv, bool pipeInput) {
     SECURITY_ATTRIBUTES sa = {sizeof sa, nullptr, TRUE};  // inheritable: the child's ends
     HANDLE inRead = nullptr, inWrite = nullptr, outRead = nullptr, outWrite = nullptr;
     HANDLE nul = ::CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
-    bool ok = nul != INVALID_HANDLE_VALUE && ::CreatePipe(&outRead, &outWrite, &sa, 0);
+    // A large output pipe: the answer to one file (every tag) is about 10 KB, and with the default 4 KB ExifTool would stop
+    // at each full pipe until the next look of `read`, some 15 ms later.
+    bool ok = nul != INVALID_HANDLE_VALUE && ::CreatePipe(&outRead, &outWrite, &sa, 1 << 20);
     if (ok) ok = ::CreatePipe(&inRead, &inWrite, &sa, 0);
     if (ok) {  // our ends must not be inherited
         ::SetHandleInformation(outRead, HANDLE_FLAG_INHERIT, 0);

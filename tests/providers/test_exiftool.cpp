@@ -11,13 +11,15 @@ using namespace sillage;
 
 int main() {
     // Arguments
-    const auto plain = exifArguments("/p/a.jpg", false, false);
+    const auto plain = exifArguments("/p/a.jpg", false);
     CHECK_EQ(plain.front(), std::string("-json"));
     CHECK_EQ(plain.back(), std::string("/p/a.jpg"));
-    const auto once = exifArguments("/p/a.jpg", false, true);
+    const auto once = exifArguments("/p/a.jpg", true);
     CHECK_EQ(once.size(), plain.size() + 1);
     CHECK_EQ(once[once.size() - 2], std::string("--"));          // one-shot run only
-    CHECK(exifArguments("x", true, false).size() > plain.size());  // library tags are extra
+    bool asksAll = false;
+    for (const std::string& a : plain) asksAll = asksAll || a == "-all";
+    CHECK(asksAll && plain[plain.size() - 2] == "-all");            // after the numeric tags, so that their value is the one kept
     bool hasIso = false;
     for (const std::string& a : plain) hasIso = hasIso || a == "-ExifIFD:ISO#";   // never a bare -ISO#
     CHECK(hasIso);
@@ -51,9 +53,17 @@ int main() {
     CHECK(!parseExifOutput(R"([{"SourceFile":"a.jpg","Error":"File is empty"}])").ok);
     CHECK(!parseExifOutput(R"([{"SourceFile":"a.jpg","FileType":"TXT"}])").ok);
     CHECK(parseExifOutput(R"([{"SourceFile":"a.jpg","FileType":"JPEG","Warning":"JPEG format error"}])").ok);
-    bool asksError = false;
-    for (const std::string& a : plain) asksError = asksError || a == "-Error";
-    CHECK(asksError);
+    // The answer to `-all`, keys under their group: only the listed tags are kept, under their bare name.
+    const std::string all = R"([{"SourceFile":"a.jpg","ExifTool:Error":"File is empty"}])";
+    CHECK(!parseExifOutput(all).ok);
+    const ExifRecord grouped = parseExifOutput(R"([{"SourceFile":"a.jpg","ExifIFD:Copy1:WhiteBalance":0,"Nikon:WhiteBalance":"Auto1",
+      "ExifIFD:ISO":800,"Nikon:Copy1:ISO":801,"Composite:Copy1:FocalLength":302,"ExifIFD:FocalLength":300,"XMP-photoshop:City":"Lyon",
+      "File:FileSize":"1 MB"}])");
+    CHECK(grouped.rawJson.find("\"WhiteBalance\":\"Auto1\"") != std::string::npos);   // the make is listed before EXIF
+    CHECK(grouped.iso && *grouped.iso == 800 && grouped.focalLength && *grouped.focalLength == 300);
+    CHECK(grouped.rawJson.find("FileSize") == std::string::npos);                       // not listed
+    CHECK(grouped.rawJson.find("Lyon") != std::string::npos);
+    CHECK(parseExifOutput(R"([{"XMP-photoshop:City":"Lyon"}])", false).rawJson.find("Lyon") == std::string::npos);   // library off
 
     // Aliases, empty values, rounding
     const ExifRecord alias = parseExifOutput(R"([{"CreateDate":"2020-01-02 03:04:05","LensID":"Some lens","Model":"  ","ISO":199.5}])");
@@ -89,7 +99,7 @@ int main() {
         CHECK(share && *share > 0.42 && *share < 0.423);
     }
     bool frameAsked = false;
-    for (const std::string& arg : exifArguments("x", false, false)) frameAsked = frameAsked || arg == "-DefaultCropSize#";
+    for (const std::string& arg : exifArguments("x", false)) frameAsked = frameAsked || arg == "-DefaultCropSize#";
     CHECK(frameAsked);
 
     // digiKam: the history it writes in the file it saves (read level 7). The crop is in it, in pixels of the image it cropped; the absolute path of
@@ -137,9 +147,10 @@ int main() {
         CHECK(!digikamHistory(parseExifOutput(answer(R"(<history><file type="original"><fileParams filePath="/p/"/></file></history>)")).rawJson));
         CHECK(digikamHistory(parseExifOutput(answer(R"(<history><file type="original"><fileParams fileName="C:\a\b &amp; c.NEF"/></file></history>)")).rawJson)->original == "b & c.NEF");
         CHECK(!digikamHistory(R"({"FocalLength":42})") && !digikamHistory("") && !digikamHistory("garbage"));
-        bool historyAsked = false;
-        for (const std::string& arg : exifArguments("x", false, false)) historyAsked = historyAsked || arg == "-XMP-digiKam:ImageHistory";
-        CHECK(historyAsked);
+        // Asked with every tag, it comes back under its group.
+        std::string asked = answer(head + crop + "</history>");
+        asked.replace(asked.find("\"ImageHistory\""), 14, "\"XMP-digiKam:ImageHistory\"");
+        CHECK(digikamHistory(parseExifOutput(asked).rawJson)->crop);
     }
 
     // Failures

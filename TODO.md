@@ -4,21 +4,90 @@ What is planned, in no fixed order. French version: [TODO.fr.md](TODO.fr.md).
 
 ## Goal: 1.0.0-rc.1
 
-Decided on 2027-01-01. In order:
+Decided on 2027-01-01: the inventory of what is missing (filters, ranges, data not handled) is dealt with **before** 1.0, in
+three pieces of work, each published as a beta. Versions are the ones aimed at, with no dates. In order:
 
-1. **0.26.0-beta.2**, next piece of work: try Lightroom Classic on a real catalog, filter the focus map by AF area mode,
-   check the D7200 positions.
-2. **Decide** what 1.0 promises: Lightroom Classic (supported, or announced as experimental) and the compatibility of the
-   catalog, the rule and filter files and the API.
-3. **1.0.0-rc.1**: feature freeze, fixes only.
+### 0.26.0-beta.2: read the new tags
 
-Cameras with no test files do not block the RC: the limit is written down. Thumbnails to qualify a folder come after 1.0.
+First, so that this beta is the only one asking for a reindex (`kReadLevel`). The catalog keeps the raw tags: what shows them can
+then come in any order. So the list must be complete before publishing, make by make, shutter count included (shown after 1.0).
+Each make is to be checked on real files; what could not be is written down as a limit and does not block.
 
-## Lightroom Classic: to be checked on a real catalog
+- [x] Flash.
+- [x] White balance.
+- [x] Metering mode.
+- [x] Burst and drive mode.
+- [x] Focus mode (AF-S, AF-C, manual).
+- [x] Orientation (portrait, landscape) and aspect ratio.
+- [x] Share of shots wide open for each lens (first check that the maximum aperture is available).
 
-Reading the `.lrcat` (0.19.0-beta.1) was only tried on a made-up base. Needed: the schema of a real catalog
-(`sqlite3 copy.lrcat .schema`, with no photo nor path), then a small test catalog for the flag, the label names, the plain and
-straightened crops, the virtual copies. Then: the straightened crop and the "edited" state.
+**In reserve, read at the same time**, with no display planned: enough to answer a remark quickly without asking for another
+reindex.
+
+- Exposure: maximum aperture, flash and its compensation, color temperature, exposure mode, scene type, light value, HDR and
+  multiple exposure.
+- Focus: subject distance, subject detection, Canon and Pentax AF modes and areas.
+- Shooting: frame number in the burst, electronic or mechanical shutter, stabilisation, fractions of a second and time offset
+  of the date.
+- Image and gear: quality and compression, bit depth, color space, teleconverter, software, firmware.
+- Place: GPS altitude and direction, country, region, city and location from IPTC and XMP (with the other library tags).
+
+Rules: nothing more that is personal (owner name, contact details of the author); no bulky data (previews, curves, maker
+tables). Before publishing, compare on the same library the indexing time and the catalog size with and without these tags
+(reference at the bottom of the page); drop what weighs.
+
+- [x] Detailed short focal lengths (a checkbox on Counts and Cross table).
+
+**Measured on 2027-01-01**, read level 10, on 733 photos of about fifteen makes, Windows, idle machine:
+
+| | Before (level 9) | After (level 10) |
+|---|---|---|
+| List entries (tag names) | 64 (60) | 144 (129) |
+| Full indexing, mean of 3 | 25.3 s | 27.2 s (+7.5%) |
+| ExifTool per photo (245 photos) | 24.2 ms | 26.7 ms |
+| Catalog | 1.19 MB | 1.65 MB (+38%) |
+
+The first version, which asked for the tags one by one, cost +40%. Every value already read is the same, except the ISO of one
+Kodak DX6490: 80 (EXIF) instead of 79 (maker note). Not checked on real files: Pentax, Nikon Z, subject detection.
+
+### 0.27.0-beta.1: show the data
+
+No reindex, free order, in several betas if needed.
+
+- [ ] "Exact focal length" grouping (announced on the forum).
+- [ ] End ranges: apertures below f/2 (f/1.2, f/1.4, f/1.8), ISO above 8000, exposures longer than 1 s, speeds faster than
+      1/1000.
+- [ ] Keyword filter in the panel.
+- [ ] Hour and day of the week as groupings and filters (today only in the Profile).
+- [ ] Free ranges in the filters for aperture, ISO and shutter speed (today focal length only).
+- [ ] AF position map filtered by AF area mode, and the D7200 check.
+- [ ] Flash, white balance, metering, burst, focus mode, orientation and ratio, wide open share: show them.
+- [ ] Prime or zoom: read the lens name first ("70-200mm", "400mm"), with the focal lengths used as a fallback. A 400 mm with a
+      1.4x teleconverter is told as a zoom today. No reindex (promised on pixls.us).
+- [ ] A lens named only by its focal length and aperture ("200.0-500.0 mm f/5.6", exported JPEG) joins the full name seen on the
+      same camera ("AF-S Nikkor 200-500mm f/5.6E ED VR"), only when there is a single candidate (promised on the ART forum).
+- [ ] The 135-400 mm lens that does not exist (pixls.us): wait for the `exiftool -G1 -a -s "-*Lens*" -FocalLength` output asked
+      for, and check the priority given to `LensID`.
+
+### 0.28.0-beta.1: settle what 1.0 promises
+
+- [ ] Lightroom Classic: finish the checks below, then "supported" or "experimental".
+- [ ] Name of the "context" dimension (visible in the API).
+- [ ] Period in saved filters (changes their file).
+- [ ] Compatibility of the rule files, the filter files and the API. For the catalog the risk is low (numbered migrations,
+      proven): upgraded automatically, at worst with a reindex; an older Sillage refuses a newer catalog.
+- [ ] Vocabulary of the labels (Profile page and charts), help, documentation and screenshots up to date.
+
+### 1.0.0-rc.1
+
+Feature freeze, fixes only. Cameras with no test files do not block it: the limit is written down. The rest of this page
+(thumbnails, context hierarchy, shutter count and so on) comes after 1.0.
+
+## Lightroom Classic: checked on a real catalog
+
+Checked on 2027-01-01 on a test catalog of 1,972 images (2025 and 2026): ratings 1 to 5, picked and rejected flags, green, blue,
+purple and red labels, hierarchical keywords, virtual copy, plain and straightened crops. The yellow label was checked on another
+catalog. Left: the "edited" state, not read.
 
 ## Next, from the forum (0.14.0-beta.4 and after)
 
@@ -27,8 +96,8 @@ In the order told to the forum, no dates:
 1. **Make of the camera**: done in 0.14.0-beta.4 (Make category, Camera filter in two levels). The make reads in front of the model in
    the tables and charts since 0.15.0-beta.1.
 2. **Duplicate lenses**: spelling differences (case, spaces, number format) are merged since 0.14.0-beta.4 (`lensKey`). Left: a
-   lens named differently by the LensID and by the LensModel, or with the make in front. Wait for a real `exiftool -G1 -a -s` of a raw and
-   its exported JPEG before deciding what to fold.
+   lens named differently by the LensID and by the LensModel, or with the make in front. The example received from the ART forum (200-500 mm)
+   gave the rule listed under 0.27.0-beta.1.
 3. **Serial numbers** (body, lens) as an extra hint when present, never a mandatory key. They need the tags `SerialNumber` and
    `LensSerialNumber` read again. Done in 0.15.0-beta.1: the tags are read
    (read level 2) and two lens names that share a serial number are one lens. Left: the body serial is only kept (two bodies of

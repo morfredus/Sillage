@@ -4,22 +4,94 @@ Ce qui est prévu, sans ordre fixe. Version anglaise : [TODO.md](TODO.md).
 
 ## Cap : 1.0.0-rc.1
 
-Décision du 2027-01-01. Dans l'ordre :
+Décision du 2027-01-01 : l'inventaire des manques (filtres, tranches, données non gérées) est traité **avant** la 1.0, en trois
+chantiers, chacun publié en bêta. Les versions sont envisagées, sans dates. Dans l'ordre :
 
-1. **0.26.0-beta.2**, prochain chantier : essayer Lightroom Classic sur un vrai catalogue, filtrer la carte de mise au point
-   par mode de zone AF, vérifier les positions du D7200.
-2. **Décider** ce que la 1.0 promet : Lightroom Classic (pris en charge, ou annoncé expérimental) et la compatibilité du
-   catalogue, des fichiers de règles et de filtres et de l'API.
-3. **1.0.0-rc.1** : gel des fonctions, corrections seulement.
+### 0.26.0-beta.2 : lire les nouvelles balises
 
-Les boîtiers sans fichiers d'essai ne bloquent pas la RC : la limite est écrite. Les miniatures pour qualifier un dossier
-viendront après la 1.0.
+En premier, pour que cette bêta soit la seule à demander une réindexation (`kReadLevel`). Les balises brutes sont gardées dans
+le catalogue : ce qui les affiche peut ensuite venir dans n'importe quel ordre. La liste doit donc être complète avant de publier,
+marque par marque, avec le nombre de déclenchements (affiché après la 1.0). Chaque marque est à vérifier sur de vrais fichiers ;
+ce qui n'a pas pu l'être est écrit comme une limite et ne bloque pas la suite.
 
-## Lightroom Classic : à vérifier sur un vrai catalogue
+- [x] Flash.
+- [x] Balance des blancs.
+- [x] Mode de mesure.
+- [x] Rafale et mode de déclenchement.
+- [x] Mode de mise au point (AF-S, AF-C, manuel).
+- [x] Orientation (portrait, paysage) et format d'image.
+- [x] Part des photos à pleine ouverture par objectif (d'abord vérifier que l'ouverture maximale est disponible).
 
-La lecture du `.lrcat` (0.19.0-beta.1) n'a été essayée que sur une base fabriquée. Il faut : le schéma d'un vrai catalogue
-(`sqlite3 copie.lrcat .schema`, sans aucune photo ni chemin), puis un petit catalogue d'essai pour le drapeau, les noms des
-labels, le recadrage droit et redressé, les copies virtuelles. Ensuite : le recadrage redressé et l'état « retouchée ».
+**En réserve, lues en même temps**, sans affichage prévu : de quoi répondre vite à une remarque sans redemander une réindexation.
+
+- Exposition : ouverture maximale, flash et sa correction, température de couleur, mode d'exposition, type de scène, indice de
+  lumination, HDR et exposition multiple.
+- Mise au point : distance du sujet, détection du sujet, modes et zones AF de Canon et Pentax.
+- Prise de vue : numéro de vue dans la rafale, obturateur électronique ou mécanique, stabilisation, fractions de seconde et
+  décalage horaire de la date.
+- Image et matériel : qualité et compression, profondeur de couleur, espace colorimétrique, téléconvertisseur, logiciel,
+  micrologiciel.
+- Lieu : altitude et direction GPS, pays, région, ville et lieu en IPTC et XMP (avec les autres balises de la photothèque).
+
+Règles : rien de personnel en plus (nom du propriétaire, coordonnées de l'auteur) ; pas de données volumineuses (aperçus,
+courbes, tables des fabricants). Avant de publier, comparer sur la même photothèque la durée d'indexation et la taille du
+catalogue avec et sans ces balises (référence en bas de page) ; retirer ce qui pèse.
+
+- [x] Focales courtes détaillées (case à cocher sur Comptages et Tableau croisé).
+
+**Mesuré le 2027-01-01**, niveau de lecture 10, sur 733 photos d'une quinzaine de marques, Windows, machine au calme :
+
+| | Avant (niveau 9) | Après (niveau 10) |
+|---|---|---|
+| Entrées de la liste (noms de balises) | 64 (60) | 144 (129) |
+| Indexation complète, moyenne de 3 | 25,3 s | 27,2 s (+7,5 %) |
+| ExifTool par photo (245 photos) | 24,2 ms | 26,7 ms |
+| Catalogue | 1,19 Mo | 1,65 Mo (+38 %) |
+
+La première version, qui demandait les balises une par une, coûtait +40 %. Toutes les valeurs déjà lues sont identiques, sauf
+l'ISO d'un Kodak DX6490 : 80 (EXIF) au lieu de 79 (note du fabricant). Non vérifié sur de vrais fichiers : Pentax, Nikon Z, la
+détection du sujet.
+
+### 0.27.0-beta.1 : montrer les données
+
+Sans réindexation, ordre libre, en plusieurs bêtas si besoin.
+
+- [ ] Regroupement « Focale exacte » (annoncé au forum).
+- [ ] Tranches extrêmes : ouverture sous f/2 (f/1.2, f/1.4, f/1.8), ISO au-delà de 8000, poses de plus de 1 s, vitesses plus
+      courtes que 1/1000.
+- [ ] Filtre par mot-clé dans le panneau.
+- [ ] Heure et jour de la semaine comme regroupements et filtres (aujourd'hui seulement dans le Profil).
+- [ ] Plages libres dans les filtres pour l'ouverture, les ISO et la vitesse (aujourd'hui la focale seule).
+- [ ] Carte des positions AF filtrée par mode de zone AF, et vérification du D7200.
+- [ ] Flash, balance des blancs, mode de mesure, rafale, mise au point, orientation et format, pleine ouverture : les montrer.
+- [ ] Fixe ou zoom : lire d'abord le nom de l'objectif (« 70-200mm », « 400mm »), les focales utilisées en repli. Un 400 mm avec
+      un multiplicateur 1,4 est aujourd'hui classé zoom. Sans réindexation (promis sur pixls.us).
+- [ ] Un objectif nommé seulement par sa focale et son ouverture (« 200.0-500.0 mm f/5.6 », JPEG exporté) est rattaché au nom
+      complet vu sur le même boîtier (« AF-S Nikkor 200-500mm f/5.6E ED VR »), seulement s'il n'y a qu'un candidat (promis sur le
+      forum d'ART).
+- [ ] L'objectif 135-400 mm qui n'existe pas (pixls.us) : attendre la sortie `exiftool -G1 -a -s "-*Lens*" -FocalLength`
+      demandée, et vérifier la priorité donnée au `LensID`.
+
+### 0.28.0-beta.1 : arrêter ce que la 1.0 promet
+
+- [ ] Lightroom Classic : finir les vérifications ci-dessous, puis « pris en charge » ou « expérimental ».
+- [ ] Nom de la dimension « contexte » (visible dans l'API).
+- [ ] Période dans les filtres enregistrés (touche leur fichier).
+- [ ] Compatibilité des fichiers de règles, de filtres et de l'API. Pour le catalogue le risque est faible (migrations
+      numérotées, éprouvées) : mise à niveau automatique, au pire une réindexation ; un Sillage plus ancien refuse un
+      catalogue plus récent.
+- [ ] Vocabulaire des libellés (page Profil et graphiques), aide, documentation et captures d'écran à jour.
+
+### 1.0.0-rc.1
+
+Gel des fonctions, corrections seulement. Les boîtiers sans fichiers d'essai ne la bloquent pas : la limite est écrite. Le reste
+de cette page (vignettes, hiérarchie de contextes, nombre de déclenchements, etc.) vient après la 1.0.
+
+## Lightroom Classic : vérifié sur un vrai catalogue
+
+Vérifié le 2027-01-01 sur un catalogue d'essai de 1 972 images (2025 et 2026) : notes de 1 à 5, drapeaux retenu et rejeté,
+couleurs vertes, bleues, violettes et rouges, mots-clés hiérarchiques, copie virtuelle, recadrages droits et redressés.
+La couleur jaune a été vérifiée sur un autre catalogue. Reste : l'état « retouchée », non lu.
 
 ## Prochainement, venu du forum (0.14.0-beta.4 et après)
 
@@ -28,8 +100,8 @@ Dans l'ordre annoncé au forum, sans dates :
 1. **Marque du boîtier** : faite en 0.14.0-beta.4 (catégorie Marque, filtre Boîtier à deux niveaux). La marque se lit devant le modèle dans
    les tableaux et les graphiques depuis la 0.15.0-beta.1.
 2. **Objectifs en double** : les écarts d'écriture (casse, espaces, format des nombres) sont regroupés depuis la 0.14.0-beta.4
-   (`lensKey`). Reste : un objectif nommé autrement par le LensID et par le LensModel, ou avec la marque devant. Attendre un vrai `exiftool -G1 -a -s` d'un RAW et
-   de son JPEG exporté avant de décider quoi regrouper.
+   (`lensKey`). Reste : un objectif nommé autrement par le LensID et par le LensModel, ou avec la marque devant. L'exemple reçu du forum d'ART (200-500 mm)
+   a donné la règle inscrite en 0.27.0-beta.1.
 3. **Numéros de série** (boîtier, objectif) comme indice supplémentaire quand ils existent, jamais comme clé obligatoire. Ils
    demandent de relire les balises `SerialNumber` et `LensSerialNumber`. Fait en 0.15.0-beta.1 : les balises sont lues
    (niveau de lecture 2) et deux noms d'objectif qui partagent un numéro de série sont un seul objectif. Reste : le numéro du

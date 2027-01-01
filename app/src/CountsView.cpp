@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-sillage-Commercial
 #include "CountsView.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
 #include <QScrollArea>
+#include <QSettings>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
@@ -27,6 +29,9 @@ CountsView::CountsView(QWidget* parent) : QWidget(parent) {
     for (Choice c : countChoices()) group_->addItem(QString(), c);
     top->addWidget(groupLabel_);
     top->addWidget(group_);
+    detail_ = new QCheckBox;
+    detail_->setChecked(QSettings().value(QStringLiteral("view/shortFocalsCounts"), false).toBool());
+    top->addWidget(detail_);
     top->addStretch();
     layout->addLayout(top);
 
@@ -41,6 +46,10 @@ CountsView::CountsView(QWidget* parent) : QWidget(parent) {
     layout->addWidget(caption_);
 
     connect(group_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { refresh(); });
+    connect(detail_, &QCheckBox::toggled, this, [this](bool on) {
+        QSettings().setValue(QStringLiteral("view/shortFocalsCounts"), on);
+        refresh();
+    });
     retranslate();
 }
 
@@ -52,6 +61,7 @@ void CountsView::show(const Engine* engine, const Filter& filter) {
 
 void CountsView::retranslate() {
     groupLabel_->setText(tr("Group by:"));
+    detail_->setText(tr("Detailed short focal lengths"));
     // Changing the texts of the list must not look like the person choosing another grouping.
     const QSignalBlocker blocker(group_);
     for (int i = 0; i < group_->count(); ++i) group_->setItemText(i, choiceName(group_->itemData(i).toInt()));
@@ -65,13 +75,15 @@ void CountsView::changeEvent(QEvent* event) {
 
 void CountsView::refresh() {
     exported_.clear();
+    detail_->setVisible(isFocal(group_->currentData().toInt()));
     if (!engine_ || !engine_->dataset()) {
         chart_->setBars({});
         caption_->setText(tr("Open a catalog (File, Open catalog) to start."));
         return;
     }
     const Choice choice = group_->currentData().toInt();
-    const Counts counts = isNumeric(choice) ? engine_->histogram(filter_, axisOf(choice).num) : engine_->count(filter_, dimOf(choice));
+    const Counts counts = isNumeric(choice) ? engine_->histogram(filter_, axisOf(choice).num,
+                                                         detail_->isChecked() ? detailedRanges(axisOf(choice).num) : std::vector<Range>{}) : engine_->count(filter_, dimOf(choice));
 
     exported_.append({choiceName(choice), tr("Photos")});
     for (const CountRow& row : counts.rows)

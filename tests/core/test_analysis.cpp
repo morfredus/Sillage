@@ -89,6 +89,18 @@ int main() {
         const auto& spans = defaultRanges(NumDim::FocalLength);
         CHECK_EQ(std::count_if(spans.begin(), spans.end(), [mm](const Range& r) { return mm >= r.min && mm <= r.max; }), 1);
     }
+    // Detailed short focal lengths: still one span for every value, 7, 9 and 14 mm apart, and nothing changes from 16 mm up.
+    const auto& fine = detailedRanges(NumDim::FocalLength);
+    for (const double mm : {4.5, 7.0, 7.9, 8.0, 9.0, 14.0, 15.9, 16.0, 400.0})
+        CHECK_EQ(std::count_if(fine.begin(), fine.end(), [mm](const Range& r) { return mm >= r.min && mm <= r.max; }), 1);
+    const auto spanOf = [&fine](double mm) {
+        return std::find_if(fine.begin(), fine.end(), [mm](const Range& r) { return mm >= r.min && mm <= r.max; })->label;
+    };
+    CHECK_EQ(spanOf(7.0), std::string("≤7 mm"));
+    CHECK_EQ(spanOf(9.0), std::string("8-9 mm"));
+    CHECK_EQ(spanOf(14.0), std::string("14-15 mm"));
+    CHECK_EQ(spanOf(16.0), std::string("16-19 mm"));
+    CHECK_EQ(detailedRanges(NumDim::Iso).size(), defaultRanges(NumDim::Iso).size());
     const Counts iso = histogram(*ds, all, NumDim::Iso);
     CHECK_EQ(iso.unusable, 1u);
     CHECK_EQ(iso.known, 0u);

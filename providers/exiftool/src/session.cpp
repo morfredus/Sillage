@@ -40,7 +40,7 @@ struct ExifToolSession::Impl {
         const std::string marker = "{ready" + std::to_string(number) + "}";
         // One argument per line, then the numbered order to run.
         std::string payload;
-        for (const std::string& a : exifArguments(path, options.libraryTags, false)) payload += a + "\n";
+        for (const std::string& a : exifArguments(path, false)) payload += a + "\n";
         payload += "-execute" + std::to_string(number) + "\n";
         if (!child->write(payload)) {
             close();
@@ -57,7 +57,7 @@ struct ExifToolSession::Impl {
                 return failure("ExifTool: no answer for " + path);
             }
         }
-        return parseExifOutput(std::string_view(buffer).substr(0, static_cast<std::size_t>(at)));
+        return parseExifOutput(std::string_view(buffer).substr(0, static_cast<std::size_t>(at)), options.libraryTags);
     }
 
     ExifRecord readOnce(const std::string& path) {
@@ -65,7 +65,7 @@ struct ExifToolSession::Impl {
         // read a non-ASCII file name from the command line, but it does from an argument stream. The
         // input is closed after them, which tells it to run; no `-execute`, so `--` is safe here.
         std::string payload;
-        for (const std::string& a : exifArguments(path, options.libraryTags, true)) payload += a + "\n";
+        for (const std::string& a : exifArguments(path, true)) payload += a + "\n";
         detail::ChildProcess proc;
         if (!proc.start({options.binary, "-@", "-"}, true)) return failure("ExifTool: cannot start " + options.binary);
         if (!proc.write(payload)) return failure("ExifTool: process gone before " + path);
@@ -79,7 +79,7 @@ struct ExifToolSession::Impl {
         }
         proc.wait(options.timeoutMs, nullptr);
         if (text::trim(out).empty()) return failure("ExifTool: no output for " + path);
-        return parseExifOutput(out);
+        return parseExifOutput(out, options.libraryTags);
     }
 };
 

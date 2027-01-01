@@ -5,6 +5,22 @@ The project follows [Semantic Versioning](https://semver.org/) (the `VERSION` fi
 
 ## [Unreleased]
 
+## [0.26.0-beta.2] - 2027-01-01
+
+More metadata read, detailed short focal lengths, Lightroom crops.
+
+### Added
+
+- **Detailed short focal lengths**: a checkbox on the Counts and Cross table tabs splits "≤15 mm" into ≤7, 8-9, 10-11, 12-13 and 14-15 mm. Asked on pixls.us for Micro Four Thirds.
+
+### Changed
+
+- **More metadata is read** (read level 10): flash, white balance and color temperature, metering and exposure mode, maximum aperture, focus mode and distance, Canon and Pentax AF data, drive and burst, shutter type and count, stabilisation, fractions of a second and time offset, quality, firmware, GPS altitude and direction, and the place written in IPTC or XMP. Most is not shown yet: it is kept so that later versions need no new reread. Photos must be read again. ExifTool is now asked for every tag and the listed ones are picked, which keeps a full indexing within 7.5% of the former time (64 list entries before, 144 now).
+
+### Fixed
+
+- **Lightroom crops**: straightened crops are now read, and crops with an edge left in place are no longer unknown. An uncropped photo counts as not cropped.
+
 ## [0.26.0-beta.1] - 2027-01-01
 
 Where in the frame the camera focused.

@@ -131,6 +131,11 @@ QString topText(const std::vector<CountRow>& rows) {
 Choice choiceOf(Dim dim) { return static_cast<Choice>(dim); }
 Choice choiceOf(NumDim num) { return kNumericBase + static_cast<Choice>(num); }
 bool isNumeric(Choice choice) { return choice >= kNumericBase; }
+bool isFocal(Choice choice) {
+    if (!isNumeric(choice)) return false;
+    const NumDim n = axisOf(choice).num;
+    return n == NumDim::FocalLength || n == NumDim::FocalLength35 || n == NumDim::FocalLengthEffective;
+}
 Dim dimOf(Choice choice) { return static_cast<Dim>(choice); }
 
 Axis axisOf(Choice choice) {

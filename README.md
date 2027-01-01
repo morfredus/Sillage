@@ -4,7 +4,7 @@
 
 *Read in another language: **English** (this document) · [Français](README.fr.md).*
 
-[![Version](https://img.shields.io/badge/version-0.26.0--beta.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.26.0--beta.2-blue)](CHANGELOG.md)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
 ![Build](https://img.shields.io/badge/CMake-3.22+-064F8C?logo=cmake)
 ![License](https://img.shields.io/badge/License-GPL--3.0--only%20or%20commercial-blue)
@@ -48,7 +48,7 @@ this repository or by vendoring the folders it needs, as morfPhoto does (see
 
 ## Status
 
-**0.26.0-beta.1, a pre-release.**
+**0.26.0-beta.2, a pre-release.**
 
 What exists today:
 
@@ -56,7 +56,7 @@ What exists today:
   command line: filters, counts, histograms, cross tables, group summaries and a data quality report. Its results are
   checked against the Photo page of morfAnalytics.
 - **Indexing**: it reads photo folders on its own (ExifTool, the sidecars of darktable, generic XMP, Lightcraft, DxO
-  PhotoLab, RawTherapee and ART, the context file of each folder, and on request the libraries of digiKam, darktable and Lightroom Classic, read only; Lightroom not checked on a real catalog yet) into a
+  PhotoLab, RawTherapee and ART, the context file of each folder, and on request the libraries of digiKam, darktable and Lightroom Classic, read only; Lightroom checked on a real catalog) into a
   catalog that morfPhoto can read too.
 - **The application** (Qt 6 Widgets, English and French) opens a catalog and offers filters, counts, a cross table
   drawn as a heat map (focal lengths real or in 35 mm equivalent), a focal length filter, contexts made from keywords (a tab of their own), a Gear tab that shows what each lens is used for (in which focal lengths and contexts, without advising; the more keywords are filled in, the more it means), a Focus points tab that shows where the camera aimed in the frame, the data quality report, the comparison of two groups and the list of the files kept, with their

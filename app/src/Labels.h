@@ -19,6 +19,7 @@ Choice choiceOf(Dim dim);
 Choice choiceOf(NumDim num);
 Axis axisOf(Choice choice);
 bool isNumeric(Choice choice);
+bool isFocal(Choice choice);  // a grouping by focal length, which can be shown with detailed short focals
 Dim dimOf(Choice choice);
 QString choiceName(Choice choice);
 

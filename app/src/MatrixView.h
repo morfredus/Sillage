@@ -6,6 +6,7 @@
 #include "CsvTable.h"
 #include "sillage/engine.h"
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 
@@ -38,6 +39,7 @@ private:
     QComboBox* rows_ = nullptr;
     QComboBox* cols_ = nullptr;
     QComboBox* measure_ = nullptr;
+    QCheckBox* detail_ = nullptr;  // detailed short focal lengths, shown when an axis is a focal length
     HeatMap* map_ = nullptr;
     QLabel* caption_ = nullptr;
 };
