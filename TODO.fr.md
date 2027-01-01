@@ -2,6 +2,19 @@
 
 Ce qui est prévu, sans ordre fixe. Version anglaise : [TODO.md](TODO.md).
 
+## Cap : 1.0.0-rc.1
+
+Décision du 2027-01-01. Dans l'ordre :
+
+1. **0.26.0-beta.2**, prochain chantier : essayer Lightroom Classic sur un vrai catalogue, filtrer la carte de mise au point
+   par mode de zone AF, vérifier les positions du D7200.
+2. **Décider** ce que la 1.0 promet : Lightroom Classic (pris en charge, ou annoncé expérimental) et la compatibilité du
+   catalogue, des fichiers de règles et de filtres et de l'API.
+3. **1.0.0-rc.1** : gel des fonctions, corrections seulement.
+
+Les boîtiers sans fichiers d'essai ne bloquent pas la RC : la limite est écrite. Les miniatures pour qualifier un dossier
+viendront après la 1.0.
+
 ## Lightroom Classic : à vérifier sur un vrai catalogue
 
 La lecture du `.lrcat` (0.19.0-beta.1) n'a été essayée que sur une base fabriquée. Il faut : le schéma d'un vrai catalogue
