@@ -50,6 +50,11 @@ tables). Before publishing, compare on the same library the indexing time and th
 The first version, which asked for the tags one by one, cost +40%. Every value already read is the same, except the ISO of one
 Kodak DX6490: 80 (EXIF) instead of 79 (maker note). Not checked on real files: Pentax, Nikon Z, subject detection.
 
+### 0.26.0-beta.3: positions and fixes (done)
+
+- [x] Latitude and Longitude columns (decimal degrees) in the Files tab and its CSV export (asked on pixls.us).
+- [x] ISO read from the maker note when the standard tag is absent; DxO sidecars with `[[ ]]` texts; "Unknown" and "0mm f/0" lens names.
+
 ### 0.27.0-beta.1: show the data
 
 No reindex, free order, in several betas if needed.
@@ -206,6 +211,8 @@ Still open:
 
 - **Thumbnails to check a rule**: a few photos of the context it gives, read-only, kept in a cache and never next to the
   photos; a RAW uses its embedded preview.
+- **Thumbnails in the Files tab** (suggested on pixls.us): a column of previews, loaded for the rows on screen only, from the
+  same cache.
 - **Name of the new dimension**: to decide, to avoid confusing it with the morfPhoto context (7 values) while both exist.
   Compatibility with morfPhoto still has to be validated; someone who uses Sillage is unlikely to use morfPhoto and
   morfAnalytics as well, so it is not a constraint on the design.

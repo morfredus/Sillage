@@ -425,7 +425,12 @@ std::string libraryFingerprint(const std::vector<SidecarRef>& refs, const std::v
     std::vector<std::string> parts;
     for (const SidecarRef& s : refs) parts.push_back(s.name + "|" + std::to_string(s.size) + "|" + std::to_string(s.mtime));
     std::sort(parts.begin(), parts.end());
-    return detail::sha1Hex("lib4;" + text::join(providers, ',') + ";" + (preferred.empty() ? "newest" : "prefer:" + preferred) + ";" +
+    // A .dop read before long strings were understood was refused: read those again, once.
+    const bool dop = std::any_of(refs.begin(), refs.end(), [](const SidecarRef& s) {
+        const std::string n = text::lowerAscii(s.name);
+        return n.size() > 4 && n.compare(n.size() - 4, 4, ".dop") == 0;
+    });
+    return detail::sha1Hex((dop ? "dop2;" : "") + std::string("lib4;") + text::join(providers, ',') + ";" + (preferred.empty() ? "newest" : "prefer:" + preferred) + ";" +
                            text::join(parts, ';') + (extra.empty() ? std::string() : ";dk:" + extra));
 }
 

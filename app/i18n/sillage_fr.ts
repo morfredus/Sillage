@@ -2137,10 +2137,6 @@ Les paquets Linux sont signés : la signature et les sommes de contrôle sont su
 <context>
     <name>sillage::app::LibraryBaseBox</name>
     <message>
-        <source>Also read the library of %1 (read only, not checked on a real catalog)</source>
-        <translation>Lire aussi la bibliothèque de %1 (lecture seule, non vérifié sur un vrai catalogue)</translation>
-    </message>
-    <message>
         <source>Choose the base file of %1 (%2), or untick the box.</source>
         <translation>Choisir le fichier de base de %1 (%2), ou décocher la case.</translation>
     </message>
@@ -2236,6 +2232,14 @@ Son disque ou son partage réseau n'est peut-être pas connecté, ou il a été 
     <message>
         <source>Profile, %1: %2 shots (a RAW and its JPEG count as one, the RAW is listed).</source>
         <translation>Profil, %1 : %2 prises de vue (un RAW et son JPEG comptent pour une, le RAW est listé).</translation>
+    </message>
+    <message>
+        <source>Latitude</source>
+        <translation>Latitude</translation>
+    </message>
+    <message>
+        <source>Longitude</source>
+        <translation>Longitude</translation>
     </message>
 </context>
 <context>

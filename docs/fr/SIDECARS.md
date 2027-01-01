@@ -7,8 +7,7 @@ logiciel.
 
 Certains logiciels gardent cela dans leur propre base de données et n'écrivent aucun fichier sans qu'on le leur demande. Les
 bibliothèques de digiKam, darktable et Lightroom Classic peuvent aussi être lues, comme des fournisseurs de plus (`digikam`,
-`darktable-db`, `lightroom`) fusionnés selon les mêmes règles : voir [INDEXING.md](INDEXING.md). Lightroom Classic n'est pas encore
-vérifié sur un vrai catalogue.
+`darktable-db`, `lightroom`) fusionnés selon les mêmes règles : voir [INDEXING.md](INDEXING.md).
 
 ## Ce qui est lu
 

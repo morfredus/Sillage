@@ -215,6 +215,8 @@ int main() {
                        "(14,1,'/p/a/14.nef','/p/a','14.nef',1,1,'present','t','t','t','Tamron 90mm Macro','{\"LensSerialNumber\":\"00000000\"}'), "
                        "(15,1,'/p/a/15.nef','/p/a','15.nef',1,1,'present','t','t','t','Other 50mm','{\"LensSerialNumber\":\"00000000\"}'), "
                        "(16,1,'/p/a/16.arw','/p/a','16.arw',1,1,'present','t','t','t','----','{\"LensID\":\"E-Mount, T-Mount, Other Lens or no lens\"}'), "
+                       "(27,1,'/p/a/27.nef','/p/a','27.nef',1,1,'present','t','t','t','0mm f/0','{}'), "
+                       "(28,1,'/p/a/28.jpg','/p/a','28.jpg',1,1,'present','t','t','t','Unknown 5-16mm','{}'), "
                        "(17,1,'/p/a/17.nef','/p/a','17.nef',1,1,'present','t','t','t','TAMRON AF 16-300mm F3.5-6.3 Di II VC PZD B016N','{\"LensID\":\"Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)\"}'), "
                        "(18,1,'/p/a/18.nef','/p/a','18.nef',1,1,'present','t','t','t','Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)','{\"LensID\":\"Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)\"}'), "
                        "(19,1,'/p/a/19.nef','/p/a','19.nef',1,1,'present','t','t','t','Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)','{\"LensID\":\"Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)\"}'), "
@@ -238,7 +240,7 @@ int main() {
             CHECK(!cat.needsReread(2) && cat.needsReread(3));
         }
         const Dataset& d = *r.dataset;
-        CHECK_EQ(d.rows(), 26u);
+        CHECK_EQ(d.rows(), 28u);
         // one lens in three spellings is one lens, shown as the most used spelling; the "E" version is another lens
         CHECK_EQ(d.lens.text(6), std::string("AF-S Nikkor 24-70mm f/2.8G ED"));
         CHECK_EQ(d.lens.text(8), std::string("AF-S Nikkor 24-70mm f/2.8G ED"));
@@ -247,12 +249,14 @@ int main() {
         CHECK_EQ(d.lens.text(12), std::string("Sigma 35mm F1.4 DG HSM | A"));
         CHECK(d.lens.text(13) != d.lens.text(14));                                                      // ...and a placeholder serial joins nothing
         CHECK(!d.lens.known(15));                                                                       // "----": no lens stated, not a lens
+        CHECK(!d.lens.known(26));                                                                       // "0mm f/0": the same on a Nikon
+        CHECK_EQ(d.lens.text(27), std::string("5-16mm"));                                               // a lens ExifTool cannot name
         CHECK_EQ(d.lens.text(16), d.lens.text(17));                                                     // a model and its lens ID are one lens
         CHECK_EQ(d.lens.text(17), std::string("Tamron 16-300mm f/3.5-6.3 Di II VC PZD (B016)"));        // under the most used of the two
         CHECK_EQ(d.lens.text(19), std::string("Pixel 7 Pro"));                                          // the cameras of a phone are one piece of equipment
         CHECK_EQ(d.lens.text(21), std::string("Pixel 7 Pro"));
         CHECK_EQ(d.lens.text(22), std::string("AF-S DX VR Zoom-Nikkor 18-105mm f/3.5-5.6G ED"));        // the full name wins over the more used short one
-        CHECK_EQ(d.lens.dictionary().size(), 8u);                                                       // all undated: in the order of the files
+        CHECK_EQ(d.lens.dictionary().size(), 9u);                                                       // all undated: in the order of the files
         CHECK_EQ(d.camera.text(0), std::string("D700"));
         CHECK_EQ(d.camera.text(1), std::string("D700"));                              // one camera for the two spellings
         CHECK_EQ(d.make.text(0), std::string("Nikon"));

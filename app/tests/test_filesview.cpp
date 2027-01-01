@@ -18,6 +18,8 @@ int main(int argc, char** argv) {
     builder.add(photo);
     photo.camera = Value<std::string>::known("X-T5");
     photo.takenAt = Value<std::int64_t>::absent();
+    photo.latitude = Value<double>::known(48.85802);
+    photo.longitude = Value<double>::known(-2.295215);
     builder.add(photo);
     Engine engine;
     engine.load(builder.build());
@@ -34,6 +36,11 @@ int main(int argc, char** argv) {
     CHECK(table.size() == 2 && table[1][0].toString() == QStringLiteral("one.nef"));
     CHECK(table.size() == 2 && table[1][1].toString() == QDir::toNativeSeparators(QStringLiteral("/photos/a")));
     CHECK(table.size() == 2 && table[1][2].toString() == QStringLiteral("1970-01-02 01:01"));
+    // A position in decimal degrees with a point; nothing where the photo has none.
+    CHECK(table.size() == 2 && table[0][5].toString() == QStringLiteral("Latitude") && table[1][5].toString().isEmpty());
+    view.show(&engine, Filter{}, &paths);
+    const CsvTable all = view.exportTable();
+    CHECK(all.size() == 3 && all[2][5].toString() == QStringLiteral("48.858020") && all[2][6].toString() == QStringLiteral("-2.295215"));
     view.show(nullptr, Filter{}, nullptr);
     CHECK_EQ(view.exportTable().size(), 1);
     return TEST_RESULT();
